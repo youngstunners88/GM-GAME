@@ -1,5 +1,9 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-26 (newest): **Rich & Utah's menu: one Borchardt, and no weapon has Lil Blunt's hands on it** (ready, ships on the next train). Before (left) / after (right): `docs/captures/armory-no-hands/before_after.jpg`.
+  - The tabs HELD C93 and HELD TOMMY are gone (the plain Borchardt and Gold Tommy stay). The pickaxe is shown alone, its handle whole.
+  - Seven cards have new pictures of the gun alone. The turning case shows the gun alone for guns he does not own yet too.
+  - The weapon tab he opens in play and the first-person views keep his hands. **Gate:** `EP2_ARMORY_CHAIN` checks tabs, cards and case. **Not checked:** a browser, a phone.
 - 2026-12-26 (newest): **Inferno Bar fixes: Rich keeps selling, Utah waits, people really drink, nothing in town can be walked through, Inferno's own stance, darts with a real throw** (ready, ships on the next train). Before / after: `docs/captures/bar-fixes/`.
   - **Rich:** he sells after his lesson and in every later part of the town, and the offer shows at his counter. **Utah** invites Lil Blunt to the Gatling only once the purchase is over.
   - **The bar:** nine townspeople got finger bones. The glass stands on the table or the bar, the hand closes round it, the rim meets the lips.

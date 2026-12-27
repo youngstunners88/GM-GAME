@@ -36,7 +36,6 @@ var footer_b: String = "NO FREE IRON IN THIS TOWN"
 
 const SHOWCASE_SPEED := 0.55                 # rad/s
 const SHOWCASE_TILT := 0.16
-const WINCHESTER_MODEL := "res://src/episode2/assets/weapons/winchester_1886_founder.glb"   # his GM lever rifle
 const REMINGTON_MODEL := "res://src/episode2/assets/weapons/armory/remington_1875_gold.glb"
 var showcase_key: String = ""                # which model is in the case now ("" = empty case); tests read it
 var showcase_spin: float = 0.0               # radians the current piece has turned
@@ -50,16 +49,24 @@ const BOW_MIN_Z := 1.12                      # its limbs reach a long way forwar
 var _case_min_z: float = 0.72                # the nearest the camera may come and still show the whole piece
 const TAB_DIR := Ep2Extras.SHOWCASE_DIR
 const SHIPMENT_ICON := TAB_DIR + "shipment_icon.png"
+## The cards' pictures: the gun alone, nobody's hands on it (tools/ep2_shots/counter_card_shot.gd draws them from the case's models).
+const CARD_ART := {
+	Ep2ArmoryState.WIN: TAB_DIR + "card_winchester.png",
+	Ep2ArmoryState.REM: TAB_DIR + "card_remington.png",
+	Ep2ArmoryState.BOW: TAB_DIR + "card_bow.png",
+	Ep2ArmoryState.BORCH: TAB_DIR + "card_borchardt.png",
+	Ep2ArmoryState.SHOT: TAB_DIR + "card_coach_shotgun.png",
+	Ep2ArmoryState.MP18: TAB_DIR + "card_mp18.png",
+	Ep2ArmoryState.TOMMY: TAB_DIR + "card_thompson.png",
+}
 const WEAPON_TABS: Array = [
 	{"key": Ep2ArmoryState.BUFF, "label": "SHARPS", "row": Ep2ArmoryState.SHARPS_ITEM, "model": Ep2Extras.SHARPS_SCOPED, "yaw": 0.0},
 	{"key": Ep2ArmoryState.WIN, "label": "WINCHESTER", "row": Ep2ArmoryState.WIN, "model": TAB_DIR + "winchester_1886.glb", "yaw": PI * 0.5},
 	{"key": Ep2ArmoryState.REM, "label": "REMINGTON", "row": Ep2ArmoryState.REM, "model": TAB_DIR + "gold_remington.glb", "yaw": PI * 0.5},
 	{"key": Ep2ArmoryState.BORCH, "label": "BORCHARDT", "row": Ep2ArmoryState.BORCH, "model": TAB_DIR + "borchardt.glb", "yaw": PI * 0.5},
-	{"key": Ep2ArmoryState.BORCH + "_held", "label": "HELD C93", "row": Ep2ArmoryState.BORCH, "model": TAB_DIR + "borchardt_held.glb", "yaw": PI * 0.5},
 	{"key": Ep2ArmoryState.SHOT, "label": "W. 1887", "row": Ep2ArmoryState.SHOT, "model": TAB_DIR + "coach_shotgun.glb", "yaw": PI * 0.5},
 	{"key": Ep2ArmoryState.MP18, "label": "MP18", "row": Ep2ArmoryState.MP18, "model": TAB_DIR + "machine_gun.glb", "yaw": PI * 0.5},
 	{"key": Ep2ArmoryState.TOMMY, "label": "GOLD TOMMY", "row": Ep2ArmoryState.TOMMY, "model": TAB_DIR + "golden_tommy.glb", "yaw": PI * 0.5},
-	{"key": Ep2ArmoryState.TOMMY + "_held", "label": "HELD TOMMY", "row": Ep2ArmoryState.TOMMY, "model": TAB_DIR + "golden_tommy_held.glb", "yaw": PI * 0.5},
 	{"key": Ep2ArmoryState.PICK, "label": "PICKAXE", "row": "", "model": TAB_DIR + "war_pick_held.glb", "yaw": 0.0},
 ]
 const TAB_WIDE_MIN := 600.0                  # from this width the tabs are one strip; narrower they stack three across
@@ -102,9 +109,9 @@ static func _model_ready(path: String) -> bool:
 
 
 ## Does Lil Blunt have this tab's weapon in hand now? The pickaxe always (his own tool: never bought, never kept by the Sheriff, who hands
-## it back with "Take your pick"); a gun only while he owns it and the Sheriff is not holding it. A "_held" tab follows its gun.
+## it back with "Take your pick"); a gun only while he owns it and the Sheriff is not holding it.
 static func tab_owned(armory_state: Ep2ArmoryState, tab: Dictionary) -> bool:
-	var id: String = str(tab["key"]).trim_suffix("_held")
+	var id: String = str(tab["key"])
 	if id == Ep2ArmoryState.PICK:
 		return true
 	return armory_state != null and armory_state.owns(id) and not armory_state.is_held(id)
@@ -169,9 +176,19 @@ func _showcase_key_for(item: Dictionary) -> String:
 	return ""
 
 
-## A fresh instance of the showcase model for `key` (null = nothing to show).
+## The case's own model of `key`, owned or not ({} = it has none).
+static func _case_entry(key: String) -> Dictionary:
+	for tab in WEAPON_TABS:
+		if str(tab["key"]) == key:
+			return tab
+	return {}
+
+
+## A fresh instance of the showcase model for `key`, never with hands on it (null = nothing to show).
 func _showcase_model(key: String) -> Node3D:
-	var tab: Dictionary = _tab_for_key(key)
+	if key == Ep2ArmoryState.PICK:
+		return Ep2PickDisplay.make()
+	var tab: Dictionary = _case_entry(key)
 	if not tab.is_empty() and Ep2Extras.has(str(tab["model"])):
 		var laid := Node3D.new()                     # the streamed gun-only model, turned so it comes in broadside like the rest
 		var gun: Node3D = (load(str(tab["model"])) as PackedScene).instantiate() as Node3D
@@ -184,8 +201,6 @@ func _showcase_model(key: String) -> Node3D:
 		return Ep2ShipmentCrate.model()                    # the same hero crate Tabs spins and the day-88 river carries
 	var path: String = ""
 	match key:
-		Ep2ArmoryState.WIN:
-			path = WINCHESTER_MODEL
 		Ep2ArmoryState.REM:
 			return Ep2RemingtonView.make_held()
 		Ep2ArmoryState.BOW:
@@ -286,7 +301,9 @@ func _kept(path: String) -> Texture2D:
 func _card_art(id: String) -> Texture2D:
 	if id == Ep2ArmoryState.GATE_ITEM:
 		return _kept(SHIPMENT_ICON)
-	return Ep2WeaponSelector.ICONS.get(Ep2ArmoryState.BUFF if id == Ep2ArmoryState.SHARPS_ITEM else id) as Texture2D
+	if CARD_ART.has(id):
+		return _kept(str(CARD_ART[id]))
+	return Ep2WeaponSelector.ICONS[Ep2ArmoryState.BUFF] as Texture2D if id == Ep2ArmoryState.SHARPS_ITEM else null
 
 
 func _ready() -> void:
@@ -805,8 +822,6 @@ func _draw() -> void:
 			shown = str(shown_tab["label"]) + "  ·  IN HAND"           # sold nowhere: named by its tab, never by the highlighted row
 		elif index >= 0 and index < rows.size():
 			shown = str(rows[index]["name"])
-			if showcase_key.ends_with("_held"):
-				shown += "  ·  IN HAND"
 		_text(shown, Vector2(case_rect.get_center().x, case_rect.end.y - 9.0), 11 if compact else 13, BRASS, true)
 	for i in rows.size():
 		_draw_item(i, rows[i], compact)

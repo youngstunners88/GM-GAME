@@ -105,7 +105,7 @@ func _test_tabs() -> void:
 	var keys: Dictionary = {}
 	for tab in tabs:
 		keys[str(tab["key"])] = true
-	_check("ten tabs once he owns every gun: one per supplied model, nine guns and his pickaxe", tabs.size() == 10 and keys.size() == 10 and tabs.size() == Ep2ArmoryShop.WEAPON_TABS.size() and shop._tab_btns.size() == 10, "%d tabs, %d buttons" % [tabs.size(), shop._tab_btns.size()])
+	_check("eight tabs once he owns every gun: one per gun and his pickaxe, no gun twice", tabs.size() == 8 and keys.size() == 8 and tabs.size() == Ep2ArmoryShop.WEAPON_TABS.size() and shop._tab_btns.size() == 8, "%d tabs, %d buttons" % [tabs.size(), shop._tab_btns.size()])
 	for i in tabs.size():
 		shop._tab_btns[i].pressed.emit()
 		for f in 3:
@@ -122,6 +122,7 @@ func _test_tabs() -> void:
 		await get_tree().process_frame
 	_check("the Shipment row shows the crate, and no gun tab is lit", shop.showcase_key == Ep2ArmoryState.GATE_ITEM and shop.active_tab() == -1)
 	await _check_case_bow(shop)
+	await _check_no_hands(layer)
 	for screen in [Vector2i(1920, 1080), Vector2i(1280, 720), Vector2i(844, 390), Vector2i(667, 375), Vector2i(390, 844)]:
 		get_window().size = screen
 		for f in 3:
@@ -148,6 +149,72 @@ func _test_tabs() -> void:
 	_check("Dude's patch has no weapon tabs and never asks for the Shipment", patch._tab_btns.is_empty() and patch.tabs_height() == 0.0 and patch._lock_note("buds_two") == "")
 	layer.queue_free()
 	await get_tree().process_frame
+
+
+## Nothing on the counter shows Lil Blunt's hands: not a tab, not a card's picture, not the case, for a gun he owns or not.
+func _check_no_hands(layer: CanvasLayer) -> void:
+	var seen_models: Dictionary = {}
+	for tab in Ep2ArmoryShop.WEAPON_TABS:
+		seen_models[str(tab["row"]) + str(tab["key"]).trim_suffix("_held")] = true
+	_check("no weapon has two tabs", seen_models.size() == Ep2ArmoryShop.WEAPON_TABS.size())
+	for owned in [true, false]:
+		var st := Ep2ArmoryState.post_hideout() if owned else Ep2ArmoryState.new()
+		if owned:
+			for id in Ep2ArmoryState.IDS:
+				st.acquire(id)
+		var shop := Ep2ArmoryShop.new()
+		layer.add_child(shop)
+		shop.open_shop(st, 50)
+		await get_tree().process_frame
+		for id in Ep2ArmoryState.IDS + [Ep2ArmoryState.PICK]:
+			var piece: Node3D = shop._showcase_model(id)
+			_check("%s (%s): the case has its model, and it is the weapon alone" % [id, "owned" if owned else "not owned"], piece != null and _hands_on(piece).is_empty(), str(_hands_on(piece)) if piece != null else "no model")
+			if piece != null:
+				piece.free()
+		shop.queue_free()
+	var cards := Ep2ArmoryShop.new()
+	for row in Ep2ArmoryState.SHOP:
+		var id: String = str(row["id"])
+		if id == Ep2ArmoryState.GATE_ITEM or Ep2ArmoryState.SHOP_AMMO.has(id) or id == "sniper_ammo":
+			continue
+		var art: Texture2D = cards._card_art(id)
+		_check("%s: its card has a picture of its own, not the selector's (his gloves are on those)" % id, art != null and (id == Ep2ArmoryState.SHARPS_ITEM or art != Ep2WeaponSelector.ICONS[id]))
+		if art != null and not id in [Ep2ArmoryState.WIN, Ep2ArmoryState.BOW]:      # these two carry the green GM emblem
+			_check("%s: no green sleeve in it" % id, _green_share(art) < 0.002, "%.4f" % _green_share(art))
+	cards.free()
+
+
+## The parts of a model that are a hand, glove or arm: by name, by surface, or a scan known to carry them.
+func _hands_on(piece: Node3D) -> Array:
+	var out: Array = []
+	for n in [piece] + piece.find_children("*", "", true, false):
+		var file: String = str(n.scene_file_path)
+		if file.contains("/meshy/") or file.contains("_held") or file.ends_with("winchester_1886_founder.glb") or file.ends_with("lil_blunt_gun_hand.glb"):
+			out.append(file)
+		if str(n.name).contains("Hand") or str(n.name).contains("Glove"):
+			out.append(str(n.name))
+		if n is MeshInstance3D:
+			for i in (n as MeshInstance3D).mesh.get_surface_count():
+				var m: Material = (n as MeshInstance3D).mesh.surface_get_material(i)
+				if m != null and m.resource_name.begins_with("LilBlunt"):
+					out.append(m.resource_name)
+	return out
+
+
+func _green_share(tex: Texture2D) -> float:
+	var img: Image = tex.get_image()
+	if img.is_compressed():
+		img.decompress()
+	var opaque: int = 0
+	var green: int = 0
+	for y in range(0, img.get_height(), 2):
+		for x in range(0, img.get_width(), 2):
+			var c: Color = img.get_pixel(x, y)
+			if c.a >= 0.5:
+				opaque += 1
+				if c.g > 0.20 and c.g > c.r * 1.10 and c.g > c.b * 1.30:
+					green += 1
+	return float(green) / maxf(opaque, 1.0)
 
 
 ## The case shows the bow he holds: braced, strung tip to tip, no arrow, no hands, and whole in the picture at every turn.
