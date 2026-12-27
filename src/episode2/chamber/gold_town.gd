@@ -209,6 +209,8 @@ var _ladder_prompt: String = ""
 var _hotel: Ep2GrandHotel = null
 var _hotel_prompt: String = ""
 var _hotel_owns_ground: bool = false
+var _night: Ep2HotelNight = null                # the blackout of a night with company
+var _assay: Ep2AssayOffice = null
 var _upstairs: Ep2ArmoryUpstairs = null               # the Armory's stair and showroom
 var _upstairs_owns_ground: bool = false
 var _sheriff: Ep2TownFolk = null
@@ -555,6 +557,12 @@ func _step_town() -> void:
 		if Ep2Slice.due(): await Ep2Slice.next()
 	_ladder = _town_col.get("ladder")
 	_hotel = _town_col.get("hotel")
+	if _hotel != null:
+		_hotel.town = self
+		_hotel.street = _street_way
+		_night = Ep2HotelNight.new()
+		_night.name = "HotelNight"
+		add_child(_night)
 	if Ep2Slice.due(): await Ep2Slice.next()
 	_darts = Ep2SaloonDarts.build(_visuals)
 	_darts.sfx = _town_sfx
@@ -671,6 +679,8 @@ func _step_people_after() -> void:
 	_build_jail_folk()
 	if Ep2Slice.due(): await Ep2Slice.next()
 	await _build_shopkeepers()
+	await Ep2Slice.warm(Ep2AssayOffice.MODEL)
+	_assay = Ep2AssayOffice.build(_visuals, self)
 	if Ep2Slice.due(): await Ep2Slice.next()
 	if _bull == null:
 		_bull = _build_bull(Ep2GoldTown.door_world("Bldg_B", 0.8), PI * 0.5)
@@ -2975,7 +2985,9 @@ func _tick(delta: float) -> void:
 	var indoors_or_script: bool = _show_active or _hold > 0.0 or _at_claim_office()
 	_tick_hotel(delta, indoors_or_script)
 	_tick_upstairs()
-	var hotel_focus: bool = _hotel != null and _hotel.owns_dialogue_space(_player_pos)
+	if _assay != null:
+		_assay.tick(delta, _player_pos, _in_room("Bldg_C", -0.4), indoors_or_script or _shop_open or _beat in [Beat.SQUARE_UP, Beat.DRAW])
+	var hotel_focus: bool = _hotel != null and _hotel.owns_dialogue_space(_player_pos) or _assay != null and _assay.owns_dialogue_space()
 	var scene_speaks: bool = indoors_or_script or hotel_focus or _shop_open \
 		or _beat in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW, Beat.OFFICE, Beat.WON, Beat.JOB, Beat.BODY, Beat.JAIL]
 	if _miners != null: _miners.set_foreground_speech(scene_speaks)
@@ -3775,7 +3787,7 @@ func _opp_fires() -> void:
 		_hud.objective = ""
 
 func has_player_control() -> bool:
-	return super.has_player_control() and (_law == null or not _law.blocks_control())
+	return super.has_player_control() and (_law == null or not _law.blocks_control()) and (_night == null or not _night.busy())
 
 ## A checkpoint rollback frees the attempt's marks; the back-lot heaps the miners dug since go back to their first size too (F3).
 func clear_attempt_fx() -> void:
@@ -4029,6 +4041,9 @@ func _tick_hotel(delta: float, story_busy: bool = false) -> void:
 		if not _hotel.company_revealed_here.is_connected(_on_company_revealed):
 			_hotel.company_revealed_here.connect(_on_company_revealed)
 	_hotel.tick(delta, _player_pos, _look_yaw, story_busy)
+	_night.step(delta)
+	if has_player_control() and not _mounted and _hotel.night_begins(_player_pos):
+		_hotel_try()
 	if not _climbing() and not _on_balcony() and not _mounted and not _depart_mounted:
 		var inside: bool = _hotel.inside(_player_pos) or _hotel.on_stair(_player_pos)
 		if inside or _hotel_owns_ground:
@@ -4061,10 +4076,12 @@ func _hotel_try() -> bool:
 		return false
 	match _hotel.try_rent(_player_pos):
 		"paid":
+			Ep2LbSays.say(self, "hotel_lb_rent", _hotel._clerk_talk + 0.2, true)
 			if _hud != null:
 				_hud.toast("ROOM 2 - UPSTAIRS. PAID %d BTC" % Ep2GrandHotel.ROOM_BTC, 2.2)
 			return true
 		"short":
+			Ep2LbSays.say(self, "hotel_lb_short", _hotel._clerk_talk + 0.2, true)
 			if _hud != null:
 				_hud.toast("A ROOM IS %d BTC A NIGHT - YOU HAVE %s BTC" % [Ep2GrandHotel.ROOM_BTC, GameManager.purse_btc_text()], 2.6)
 			return true
@@ -4086,12 +4103,41 @@ func _hotel_try() -> bool:
 		"done":
 			return true
 	var guests := _hotel.guest_names()
-	if _hotel.try_sleep(_player_pos):
-		_hotel_rest(guests)
-		return true
+	if guests.is_empty():
+		if _hotel.try_sleep(_player_pos):
+			_hotel_rest(guests)
+			return true
+		return false
+	if _hotel.at_bed(_player_pos) and _hotel.nights_paid > 0:
+		return _night.start(func() -> void:
+			_hotel.try_sleep(_player_pos)
+			_hotel_rest(guests), _hotel_morning)
 	return false
 
+## The light is back: what he has to say for himself.
+func _hotel_morning() -> void:
+	Ep2LbSays.say(self, ["hotel_lb_morning", "hotel_lb_morning_2"][(_night.nights - 1) % 2], 0.4, true)
+
+## The way over the street between two doors, round whatever stands in it.
+func _street_way(from: Vector2, to: Vector2) -> Array:
+	return _people.navigation.path(from, to) if _people != null and _people.navigation != null else []
+
+## Scarlett and Daisy's night: black, and in the morning Daisy goes over to the bathhouse to freshen up.
 func _hotel_company_night() -> void:
+	_night.start(func() -> void:
+		_player_pos = _hotel.world_of(Ep2GrandHotel.WAKE_AT)
+		_hotel.wake_girls()
+		look_at_now(_hotel.world_of(Ep2GrandHotel.DAISY_WAKES + Vector3(0.0, 1.35, 0.0)))
+		_company_saved(), func() -> void:
+		_hotel_morning()
+		_hotel.daisy_goes_to_wash())
+
+func look_at_now(at: Vector3) -> void:
+	var d: Vector3 = at - (_player_pos + Vector3.UP * eye_height)
+	_look_yaw = atan2(d.x, d.z)
+	_look_pitch = clampf(atan2(d.y, Vector2(d.x, d.z).length()), -0.6, 0.4)
+
+func _company_saved() -> void:
 	var saved: bool = false
 	var n: Node = self
 	while n != null:
@@ -4109,7 +4155,7 @@ func _on_company_revealed(rounds: int) -> void:
 	if _hud != null and rounds > 0:
 		_hud.toast("+%d ROUNDS - THE GRAND HOTEL GIRLS' FAVOUR" % rounds, 3.0)
 
-## A night in the Grand Hotel (Q-J4 default): a full heal and a save, at once - no fade and no wait.
+## A night in the Grand Hotel: a full heal and a save. Alone it is done at once; with company it happens in the dark (Ep2HotelNight).
 func _hotel_rest(guests: String) -> void:
 	GameManager.heal(GameManager.max_health)
 	var saved: bool = false

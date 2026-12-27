@@ -59,7 +59,9 @@ K.mat("LampGlass", (0.85, 0.86, 0.84), 0.05, 0.0, alpha=0.25)
 K.mat("Flame", (1.0, 0.70, 0.30), 0.5, 0.0, emit=4.0)
 K.mat("Glow", (1.0, 0.42, 0.10), 0.5, 0.0, emit=3.0)
 for n, c, r, mt in [("Burlap", (0.42, 0.33, 0.20), 0.95, 0.0), ("Gold", (0.83, 0.62, 0.22), 0.25, 1.0), ("RedCloth", (0.50, 0.06, 0.05), 0.9, 0.0),
-                    ("GoldCloth", (0.78, 0.58, 0.18), 0.8, 0.0)]:          # the auction house's claim board, bars and bunting
+                    ("GoldCloth", (0.78, 0.58, 0.18), 0.8, 0.0),
+                    ("BathWater", (0.22, 0.36, 0.38), 0.08, 0.0), ("Copper", (0.60, 0.26, 0.13), 0.28, 0.9), ("Porcelain", (0.84, 0.83, 0.78), 0.22, 0.0), ("Foam", (0.90, 0.91, 0.90), 0.9, 0.0),
+                    ("Towel", (0.78, 0.71, 0.58), 0.95, 0.0), ("Brick", (0.36, 0.15, 0.10), 0.92, 0.0), ("Ore", (0.22, 0.18, 0.15), 0.9, 0.1)]:  # the auction house's claim board, bars and bunting, the bathhouse, the assay office
     K.mat(n, c, r, mt)
 SC = bpy.context.scene
 
