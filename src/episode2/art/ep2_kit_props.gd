@@ -120,9 +120,9 @@ static func upgrade_pending() -> int:
 			keep.append_array(_pending.slice(_i))
 			break
 		var slot: Array = _pending[_i]
-		var holder: Node3D = slot[0]
-		if not is_instance_valid(holder):
+		if not is_instance_valid(slot[0]):
 			continue
+		var holder: Node3D = slot[0]
 		if not available(str(slot[1]) if str(slot[1]) != "@chain" else ""):
 			keep.append(slot)
 			continue

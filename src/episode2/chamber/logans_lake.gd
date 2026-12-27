@@ -145,6 +145,9 @@ func _init() -> void:
 
 func _chamber_id() -> String: return "logans_lake"
 func _beat_label(b: int) -> String: return Beat.keys()[clampi(b, 0, Beat.size() - 1)]
+func _gun_in_the_sun() -> bool:
+	return true
+
 func _build_steps() -> Array:
 	return [_light] + _hold_steps(Ep2LakeLandscape.GROUND_ART) + [_land] + _hold_steps(Ep2LakeShorePath.art()) + Ep2LakeShorePath.steps(_visuals) + [_water] \
 		+ _hold_steps([DOCK]) + [_dock, _shore_sign.bind(0), _shore_sign.bind(1), _shore_sign.bind(2), _shore_sign.bind(3), _build_cargo_ramp, _build_logan_camp] \

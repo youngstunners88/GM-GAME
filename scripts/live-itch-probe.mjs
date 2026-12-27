@@ -16,14 +16,16 @@ const wantLogan = args.includes('--logan');
 const shot = opt('--shot');
 const PAGE = process.env.ITCH_PAGE || 'https://youngstunners88.itch.io/smokerealm';
 
-// playwright: the npx cache copy (no project install needed), else a local node_modules
-function loadPlaywright() {
+// playwright: the npx cache copy (no project install needed), else the shared loader's (a cloud container keeps it outside the project)
+async function loadPlaywright() {
   const npx = join(homedir(), '.npm', '_npx');
   if (existsSync(npx)) for (const d of readdirSync(npx)) {
     const p = join(npx, d, 'node_modules', 'playwright', 'index.mjs');
     if (existsSync(p)) return import(p);
   }
-  return import('playwright');
+  const shared = await import('./lib/pw.mjs');
+  if (existsSync(shared.CHROMIUM_BIN)) process.env.CHROMIUM_BIN ||= shared.CHROMIUM_BIN;
+  return shared;
 }
 const { chromium } = await loadPlaywright();
 const chrome = join(homedir(), '.cache', 'ms-playwright');

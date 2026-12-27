@@ -261,6 +261,9 @@ func _init() -> void:
 
 func _chamber_id() -> String: return "river_cover"
 func _beat_label(b: int) -> String: return Beat.keys()[clampi(b, 0, Beat.size() - 1)]
+func _gun_in_the_sun() -> bool:
+	return true
+
 ## Each step stays short (ep2-no-blackouts: a step over ~100 ms is a visible hitch in the room he is walking through), so the ridge's
 ## overlooks and dressing are steps of their own.
 func _build_steps() -> Array: return [_light, _build_land, _build_river, _build_ridge, _build_overlooks, _dress_ridge, _build_far_wood, _build_near_wood, _build_marker, _build_dock,

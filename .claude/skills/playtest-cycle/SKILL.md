@@ -9,6 +9,8 @@ a new session with the prompt in `ops/playtest/ROUTINE.md`.
 
 1. **Is it time?** `python3 scripts/live-playtest.py pending`. WAIT or NOTHING TO PLAY: say so in one line and end.
    PLAY NOW: `python3 scripts/live-playtest.py turn`. NOT YOURS means the other account has this build: end.
+   Then `python3 scripts/crash-report.py --hours 24`: a crash on the live build that no session owns is the first brief of step 4, whatever the
+   plans show. Exit 2 (could not read) goes in the report.
 2. **Choose what to play**, in this order: fixes to retest, fixed looks at risk, the founder's newest corrections, this train's goals, then
    the plans last marked unclear. Write what you leave out in the report.
 3. **Play and judge** with `train-playtest`; fixed looks with `founder-eye`. Record, run `quality-lane.py check playtest`, and commit before

@@ -563,7 +563,12 @@ func _draw_hidden_room(vp: SubViewport, room: Node, while_building: bool) -> voi
 		var due: bool = while_building and Engine.get_process_frames() % HIDDEN_DRAW_EVERY == 0
 		vp.render_target_update_mode = SubViewport.UPDATE_ONCE if due else SubViewport.UPDATE_DISABLED
 	else:
-		vp.render_target_update_mode = SubViewport.UPDATE_ONCE if (room as Ep2Interlude).take_look_change() else SubViewport.UPDATE_DISABLED
+		# Two callers can come here in one frame (`_process` and the loading bar): a call without a new look must leave the draw the other
+		# one asked for, or no shader is prepared. UPDATE_ONCE ends by itself after its draw.
+		if (room as Ep2Interlude).take_look_change():
+			vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		elif vp.render_target_update_mode == SubViewport.UPDATE_ALWAYS:
+			vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
 func _drive_prebuild(budget_ms: float) -> void:

@@ -198,6 +198,9 @@ func _init() -> void:
 
 func _chamber_id() -> String: return "auction_road"
 func _beat_label(b: int) -> String: return Beat.keys()[clampi(b, 0, Beat.size() - 1)]
+func _gun_in_the_sun() -> bool:
+	return true
+
 ## J11: the house takes one call per slice (shell, furniture, then its people one small job a frame), so it gets BUILD_CALLS steps.
 func _build_steps() -> Array:
 	var steps: Array = [_light, _ground, _road_props, _far_markers, _build_wagon, _build_shade_trees, _build_spook, _build_gate, _build_horse]
