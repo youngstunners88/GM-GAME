@@ -30,3 +30,5 @@ The enemy's goal is to get the Shipment off the river. `_crate_board / BOARD_TIM
 
 ## Gate
 `tests/ep2_hammer_men_river_test.tscn -- haul`, `ep2_river_cover`, `ep2_ridge_persists`, `ep2_river_run_escort`. Look: `hammer_ridge_river_shot.tscn -- part=haul`.
+
+His hands on the rope, and the gun put away meanwhile: `ep2-rope-hands`.

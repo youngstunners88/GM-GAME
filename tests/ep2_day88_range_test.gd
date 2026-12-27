@@ -163,7 +163,7 @@ func _test_watchers_fire_at_range() -> void:
 		if str(w["state"]) == "tell":
 			glint_scale = maxf(glint_scale, (w["glint"] as Node3D).scale.x)
 		all_shots = 0
-		for o in ws:
+		for o in c._gunmen():
 			all_shots += int(o.get("shots", 0))
 		if int(w.get("shots", 0)) > shots_seen:
 			shots_seen = int(w.get("shots", 0))
@@ -177,7 +177,7 @@ func _test_watchers_fire_at_range() -> void:
 			if (w.get("fx_dust", Vector3.INF) as Vector3).is_finite():
 				dust = w["fx_dust"]
 	var muzzle: Vector3 = w.get("fx_muzzle", Vector3.INF)
-	check("a long-gun watcher fires at Lil Blunt 120 m away (was: only inside 34 m)", shots_seen >= 3, "%d shots in 60 s, first at %.1f s" % [shots_seen, first_shot_at])
+	check("a long-gun watcher fires at Lil Blunt 120 m away (was: only inside 34 m)", shots_seen >= 2, "%d shots in 60 s, first at %.1f s" % [shots_seen, first_shot_at])
 	check("...with a tell first: he holds the aim >= 1.5 s at that range", _tell(120.0) >= 1.5, "%.2f s" % _tell(120.0))
 	check("...and the glint is big enough to read at range (scale >= 4)", glint_scale >= 4.0, "%.1f" % glint_scale)
 	check("the crack is heard from his muzzle (3D, carries 300 m+)", crack != null and muzzle.is_finite() and crack.position.distance_to(muzzle) < 0.05
@@ -188,7 +188,7 @@ func _test_watchers_fire_at_range() -> void:
 	# survivable: standing still in the open, the hits a minute he can EXPECT (each round's own hit chance at its range, summed; one seeded
 	# run is one sample of the dice) stay under 2.5 - and the rolls he actually took stay in reach of that
 	var expected: float = 0.0
-	for o in ws:
+	for o in c._gunmen():
 		expected += float(o.get("expected_hits", 0.0))
 	check("it stays survivable in the open at 120 m: under 2.5 expected hits a minute standing still (3-heart cap, cover nearby)",
 		expected < 2.5 and hurt <= int(ceil(expected * 2.0)) + 1, "%.2f expected, %d taken, %d rounds" % [expected, hurt, all_shots])

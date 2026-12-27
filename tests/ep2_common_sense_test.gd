@@ -472,7 +472,8 @@ func test_river_raft_health_falls_and_breaks() -> void:
 	var hp1: int = health.hp if health != null else -1
 	var scars: int = node.find_children("BulletScar*", "", true, false).size()
 	# Act 2: shot until it fails
-	var men_before: int = c._raiders_alive()
+	var men_before: int = (r["men"] as Array).size()
+	var others: int = c._raiders_alive() - men_before
 	var guard: int = 0
 	while not bool(r["broken"]) and guard < 20:
 		c.damage_raft(r, 1, node.global_position)
@@ -496,7 +497,7 @@ func test_river_raft_health_falls_and_breaks() -> void:
 	_check("it can fail: %d hits in all broke it up" % hits_to_break, bool(r["broken"]) and hits_to_break <= RiverCoverChamber.RAFT_HP)
 	_check("breaking it takes more bullets than its two men (shooting them stays the better answer)",
 		RiverCoverChamber.RAFT_HP > (r["men"] as Array).size() * 2 - 1)
-	_check("whoever was aboard goes into the river (%d of %d in the water)" % [men_wet, men_before], men_wet == men_before and c._raiders_alive() == 0)
+	_check("whoever was aboard goes into the river (%d of %d in the water)" % [men_wet, men_before], men_wet == men_before and c._raiders_alive() == others)
 	_check("the wreck's logs float awash and drift, its scars on them (log top %.2f vs water %.2f, %d scars left floating)" % [log_top, surface, stray_scars],
 		log_top > surface - 0.12 and stray_scars == 0)
 	_check("a broken raft lets go of the shipment and takes no more hits", not bool(r["hooked"]) and health.hp == hp_dead)
@@ -504,6 +505,6 @@ func test_river_raft_health_falls_and_breaks() -> void:
 	c._package_lost()
 	var fresh: Dictionary = c.get_rafts()[0] if not c.get_rafts().is_empty() else {}
 	_check("a retry after failing brings a whole raft with its men (no wreck, no floating bodies left over)", not fresh.is_empty() and not bool(fresh["broken"])
-		and Ep2CreatureHealth.of(fresh["node"]).hp == RiverCoverChamber.RAFT_HP and c.get_raiders().size() == 2)
+		and Ep2CreatureHealth.of(fresh["node"]).hp == RiverCoverChamber.RAFT_HP and c.get_raiders().size() == men_before + others)
 	c.queue_free()
 	await get_tree().process_frame

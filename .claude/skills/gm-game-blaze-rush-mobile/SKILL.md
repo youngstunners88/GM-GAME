@@ -214,3 +214,5 @@ Per stage (1 Smoke Realm needs 1500 pts at the portal, 2 needs 2500, 3 needs 400
 - The three weak L2 chains (above): founder decision pending.
 - `scene_router_reveal_test` exercises the NON-web threaded path; the web path (`change_scene_to_file` + `_play_in_transition`) shares the reveal code but is not reachable headless.
 - Not run in a real web export: `scroll_ignore_camera_zoom`, the portrait gradient/StyleBoxFlat path, haptics, iOS Safari, 90/120 Hz judder, real safe-area insets.
+
+The magic skateboard stretch of each course: `blaze-magic-board`.

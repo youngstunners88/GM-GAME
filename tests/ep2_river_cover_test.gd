@@ -202,7 +202,7 @@ func _test_full_run() -> void:
 	# gate 1: four swimmers and a bow bear on the far bank; then (J10) the river's first boulder holds the crate - nothing waits for him
 	_wave_out(c, 5)
 	check("gate 1 brings its wave off the banks (4 swimmers, 1 archer)", _wave_bears(c).size() == 5, str(_wave_bears(c).size()))
-	check("...and a raft of Hammer's men comes down behind the crate", c.get_rafts().size() == 1 and c.get_raiders().size() == 2)
+	check("...and two rafts of Hammer's men come down behind the crate", c.get_rafts().size() == 2 and c.get_raiders().size() == 3)
 	_kill_river_bears(c)
 	_advance(c, 70.0)
 	var rock0: Dictionary = c.get_obstacles()[0]
@@ -581,7 +581,7 @@ func _test_ranged_threat() -> void:
 
 func _retry_clears(c: RiverCoverChamber) -> bool:
 	c._package_lost()
-	return c.get_arrows().is_empty() and c.get_rafts().size() == 1 and c.get_raiders().size() == 2 and _wave_bears(c).size() == 1
+	return c.get_arrows().is_empty() and c.get_rafts().size() == 2 and c.get_raiders().size() == 3 and _wave_bears(c).size() == 1
 
 
 ## Founder River Assets 2026-11-15: Hammer's men are not one clone; some carry rifles; some rafts carry one man.

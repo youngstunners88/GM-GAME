@@ -124,6 +124,7 @@ func travel(session: Node, id: String, position: Vector3) -> bool:
   room.adopt_trail(previous)
  session._active=room
  session._chain_id=id
+ session._stand_trail_behind_lake()
  session._mode=session.Mode.CHAMBER
  if room.has_method("remember_retaliation_entry"): room.remember_retaliation_entry()
  if continuing_story:
@@ -156,8 +157,11 @@ func travel(session: Node, id: String, position: Vector3) -> bool:
     room._horse.visible=false;room._horse_state="gone"     # his horse stands at the auction rail, not back at the water
   Ep2DrawMusic.begin_lake(room)
  elif room is LakeTrailChamber:
-  if room.get_route_distance()>=room.get_route_length()-room.LAKE_REVEAL_DISTANCE:Ep2DrawMusic.begin_lake(room)
-  else:Ep2DrawMusic.begin_trail(room)
+  room.hold_music()
+  if previous is GoldTownChamber:Ep2DrawMusic.begin_trail(room)
+  else:Ep2DrawMusic.leave_lake(room)
+ elif room is RiverCoverChamber:
+  Ep2DrawMusic.leave_lake(room)
  else:
   Ep2DrawMusic.finish(room)
   if room is WoodsQuadChamber or room is MineLiftChamber: Ep2SectionMusic.enter(room,MineLiftChamber.MUSIC)

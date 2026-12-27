@@ -31,6 +31,8 @@ const LINES := [
 	"LOGAN: Never. Keep it deep and it keeps paying. That's all liquidity is, kid. Now go check the cargo at that staging marker.",
 ]
 const GREET_R := 6.5
+const THANKS_LINE := "LIL BLUNT: I owe you one, Logan. Sure is quiet out here."      # after the salve, in place of a second hello
+var _greeted: bool = false
 var _logan: Ep2TownFolk
 var _cargo: Node3D
 var _cargo_hands: Node3D           # Ep2PushArms while his hands are on (or coming off) the crate
@@ -155,6 +157,15 @@ func _build_steps() -> Array:
 		+ _hold_steps([LOGAN]) + [_people] + _hold_steps([Ep2LoganSkiff.MODEL]) + [_build_skiff] \
 		+ _hold_steps(Ep2LoganCabin.ART) + [_build_cabin, _build_ambience] + _hold_steps([HORSE_MODEL]) + [_build_horse, _build_stock]
 
+## The exposure of every outdoor room around the lake.
+const LAKE_EXPOSURE := 1.6
+
+## GL Compatibility draws an environment without glow or an adjustment about 1.6x brighter or not, depending on what the viewport drew before
+## (a resize resets it). A neutral adjustment keeps the picture on the post pass, where the same light always looks the same.
+static func hold_light_path(env: Environment) -> void:
+	env.adjustment_enabled = true
+	env.tonemap_exposure = LAKE_EXPOSURE
+
 func _light() -> void:
 	var env := Environment.new()
 	_env_node.environment = env
@@ -172,6 +183,7 @@ func _light() -> void:
 	env.ambient_light_color = Color(0.53, 0.65, 0.63)
 	env.ambient_light_energy = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	hold_light_path(env)
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.60, 0.69, 0.65)
 	env.fog_density = 0.0015
@@ -350,6 +362,7 @@ func _on_setup() -> void:
 	_look_pitch = float(handoff.get("lake_pitch",0.02))
 	_set_ground(0)
 	_line = 0
+	_greeted = false
 	_talk_t = 0
 	_staged = false
 	_stage_calls = 0
@@ -377,6 +390,7 @@ func _on_setup() -> void:
 	_vm.set_world_shadows(false)
 	# the same key on the held gun as on the trail he rides in from (and the town and woods): the gun does not darken at the shore
 	_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
+	_vm.match_scene(_env_node.environment)
 	_vm.set_key_lit(true)
 	if not _hud.search_requested.is_connected(start_rig):
 		_hud.search_requested.connect(start_rig)
@@ -503,8 +517,14 @@ func _on_beat_entered(b: int) -> void:
 		Beat.INVESTIGATE:
 			prebuild_requested.emit("river_cover")          # the ridge builds off screen from the first word: ready long before he walks on
 			_hud.objective = "Investigate the depth. Listen to Logan."
-			_say(LINES[0], 6.5)
-			_gesture("Greet", 2.5)
+			if _greeted and not armory.horse_is_sound():
+				_line = 1                                  # the hello is said and there is no salve to thank him for: on with the talk
+				_say(LINES[1], 6.5)
+			else:
+				_say(THANKS_LINE if _greeted else LINES[0], 6.5)
+			if not _greeted:
+				_gesture("Greet", 2.5)
+			_greeted = true
 		Beat.STAGE:
 			if armory.river_gear:
 				_build_staged_shipment()
@@ -923,14 +943,14 @@ func _tick(delta: float) -> void:
 		_cargo.position = _cargo_at(CARGO_END_Z)
 		_cargo.rotation = Vector3.ZERO
 	_logan.step(delta)
-	if _player_pos.distance_to(LOGAN_MARK) < 7:
+	if _flat_gap(_player_pos, _logan.position) < 8.0 and not _logan.is_walking() and (_skiff == null or _skiff.is_ashore() or _skiff.is_waiting()):
 		_logan.face_point(_player_pos)
 	_tick_patch(delta)
 	if _beat == Beat.ARRIVE and _player_pos.distance_to(LOGAN_MARK) < GREET_R and has_player_control() and not _horse_first():
 		_advance_to(Beat.INVESTIGATE)                    # he sees him: the talk begins by itself
 	if _gesture_t > 0:
 		_gesture_t -= delta
-		if _gesture_t <= 0: _logan.hold_clip("Idle")
+		if _gesture_t <= 0 and not _logan.is_walking(): _logan.hold_clip("Idle")
 	if _talk_t > 0:
 		_talk_t -= delta
 		if _talk_t <= 0:
@@ -971,7 +991,7 @@ func _tick(delta: float) -> void:
 		if _horse_needs_logan(): _skiff.call_ashore()
 		else: _skiff.release()
 		_skiff.may_sing = _talk_t <= 0.0
-		_skiff.advance(delta, _staged and _talk_t <= 0.0 and not (_patch != null and _patch.is_working()))
+		_skiff.advance(delta, _logan_may_go(), _staged)
 		_tick_fish_gag(delta)
 	if _beat == Beat.HANDOFF and _player_pos.z > 59:
 		_advance_to(Beat.OVERLOOK)
@@ -987,6 +1007,14 @@ func _tick(delta: float) -> void:
 	# the road to the auction is the same: riding (or walking, when the horse is gone) past the signpost IS leaving - no key
 	if _beat == Beat.ROAD and _on_road_start() and _can_leave_for_auction() and not _resolved and has_player_control() and _handoff_ok():
 		_leave_for_auction()
+
+## He sets off for his boat on his last words, still talking, and waits by it until the Shipment is on the water; then he steps in.
+func _logan_may_go() -> bool:
+	if _patch != null and _patch.is_working():
+		return false
+	if _staged:
+		return true
+	return armory.river_gear and (_beat == Beat.STAGE or (_beat == Beat.INVESTIGATE and _line == LINES.size() - 1))
 
 ## The gag waits for Logan settled on his line and the boat held in view for a moment, then plays once: out of the water on one side,
 ## over his hat, belly-flop on the other. He flinches and stays fishing.
@@ -1673,7 +1701,7 @@ func _build_stock() -> void:
 	_auction_sign.name = "AuctionSign"
 	_visuals.add_child(_auction_sign)
 	_auction_sign.position = Vector3(AUCTION_SIGN.x, Ep2LakeLandform.drawn_height(AUCTION_SIGN.x, AUCTION_SIGN.z), AUCTION_SIGN.z)
-	var wood: StandardMaterial3D = _plain(Color(0.36, 0.24, 0.13), 0.9)
+	var wood: Material = _tex(TIMBER_TEX, Color(0.50, 0.33, 0.18), 0.5)
 	# C7: the auction road forks off the TRAIL (the region map); this post points him back down it
 	Ep2Signpost.standard(_auction_sign, "< AUCTION: TRAIL FORK", Vector3.ZERO, 0.0, 2.6, wood, 1.85, 0.46, 2.1, Color(0.95, 0.88, 0.7))
 	_auction_sign.visible = after_day88
@@ -1824,8 +1852,13 @@ func _tick_patch(delta: float) -> void:
 	if _horse_state == "led":
 		_say_horse_objective()
 		if not _horse_line_said and _beat != Beat.INVESTIGATE and _talk_t <= 0.0 and _flat_gap(_player_pos, _logan.position) < GREET_R:
-			_horse_line_said = true
-			_say(HORSE_SHOT_LINE, 5.0)
+			if not _greeted and _beat == Beat.ARRIVE:
+				_greeted = true
+				_say(LINES[0], 6.5)                          # hello first, then the horse
+				_gesture("Greet", 2.5)
+			else:
+				_horse_line_said = true
+				_say(HORSE_SHOT_LINE, 5.0)
 
 
 ## The dressing is on: the horse walks itself down to the water and drinks.
@@ -1844,7 +1877,7 @@ func _on_horse_patched() -> void:
 ## Coming in with a shot horse on the reins, the horse is seen to before the talk.
 func _horse_first() -> bool:
 	return (_horse_state == "led" and not _salve_refused) or _horse_state == "patch" or (_patch != null and _patch.is_working()) \
-		or (armory.horse_is_sound() and _horse_line_said and _talk_t > 0.0)
+		or (armory.horse_is_sound() and _greeted and _beat == Beat.ARRIVE and _talk_t > 0.0)
 
 
 func salve_running() -> bool:
