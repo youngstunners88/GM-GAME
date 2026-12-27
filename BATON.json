@@ -14,22 +14,12 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261227-1052-10aa7f29",
-      "sha": "10aa7f29ed40a687fe9707cfa2ca901954ff3018",
-      "aboard": [
-        [
-          "claude/nice-thompson-woft1p",
-          "261254ac60517a2b11874b1655bcbb33e423c7fd"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "11dccdd924449be327ab5b5be1491a805df13510",
+      "sha": "10aa7f29ed40a687fe9707cfa2ca901954ff3018",
       "branches": [
-        "claude/charming-knuth-opllgs"
-      ],
-      "live": true
+        "claude/nice-thompson-woft1p"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
