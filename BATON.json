@@ -25,7 +25,8 @@
           "claude/live-playtest",
           "af8aee5379eeaf657e919206aa3b23ae6795963a"
         ]
-      ]
+      ],
+      "retried": true
     },
     "landed": {
       "sha": "e8af50ece075af886716ab4f191ce93958c52b6c",
