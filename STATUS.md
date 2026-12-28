@@ -1,5 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-28 (newest): **The auction waiters carry their trays level on the hand** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/auction-waiters/`.
+  - **Fault:** both waiters held the tray on edge beside the leg, through skirt and trousers. The tray itself was also built wrong: the plate stood crosswise in its rim (the "loose ring"), and the drink lay sideways in the glasses.
+  - **Fix:** the right forearm stays up with the palm under the tray, walking and standing. Plate and rim are one flat tray and the drink is in the glasses.
+  - **Same as before:** who they are, their routes and pauses, the guests, and the robbery: the trays drop to the floor, the arms come down, and a retry puts the trays back.
+  - **Tested:** new `ep2_auction_waiter_tray_test`, 18 checks: the tray is level at 1.000 at worst (1 is level); the previous build falls to -0.97 and fails 14 checks. Not checked: a browser, a phone, a waiter who is shot.
 - 2026-12-28 (newest): **Lil Blunt's own hands on the rope and on the Shipment** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bare-hands-9ce3/`.
   - **Colour:** his bare hands were never matched to the brighter lake and ridge light, as the guns were. Now they are. Glove on the rope 100-113 red (was 179-193); bracer 105-168 (was 181-239); glove on the Shipment 101-115 (was 145-164).
   - **Stripes, holes, black bits:** the glove was cut off a pistol. The grip's filling and a spare trigger finger were still in the fist, and his wrist came through the bracer. All gone; the fist is closed round the line.

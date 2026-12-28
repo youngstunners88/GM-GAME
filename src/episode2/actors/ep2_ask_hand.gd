@@ -10,6 +10,8 @@ const FALL := 0.6                     # seconds to let it down
 const UPPER_DIR := Vector3(0.16, -0.78, 0.6)       # the upper arm hangs a little forward and out
 const FORE_DIR := Vector3(0.18, 0.22, 0.96)        # the forearm reaches forward, just above level
 
+var upper_dir: Vector3 = UPPER_DIR
+var fore_dir: Vector3 = FORE_DIR
 var amount: float = 0.0
 var _hold: float = 0.0
 var _up: bool = false
@@ -102,8 +104,8 @@ func _process_modification() -> void:
 	var hips_side: Vector3 = shoulder - sk.get_bone_global_pose(maxi(sk.get_bone_parent(a), 0)).origin
 	if hips_side.dot(right) < 0.0:
 		right = -right
-	var want_u: Vector3 = (right * UPPER_DIR.x + up * UPPER_DIR.y + fwd * UPPER_DIR.z).normalized()
-	var want_f: Vector3 = (right * FORE_DIR.x + up * FORE_DIR.y + fwd * FORE_DIR.z).normalized()
+	var want_u: Vector3 = (right * upper_dir.x + up * upper_dir.y + fwd * upper_dir.z).normalized()
+	var want_f: Vector3 = (right * fore_dir.x + up * fore_dir.y + fwd * fore_dir.z).normalized()
 	# upper arm
 	var ga: Transform3D = sk.get_bone_global_pose(a)
 	var gf: Transform3D = sk.get_bone_global_pose(f)
