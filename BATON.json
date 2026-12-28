@@ -17,7 +17,8 @@
           "claude/fix-auction-papers-hands-f4e1",
           "269c3bd96be518ad47236ea0efa9cc94e2a2eb0a"
         ]
-      ]
+      ],
+      "retried": true
     },
     "landed": {
       "sha": "472ed5c682a9f20240f7e55a93deab8a67d0767d",
