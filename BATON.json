@@ -23,7 +23,8 @@
       "sha": "58e098f8e53308b7bd8edba37211f5a24c164104",
       "branches": [
         "claude/fix-auction-papers-hands-f4e1"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
