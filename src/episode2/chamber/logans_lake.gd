@@ -1715,7 +1715,7 @@ func get_stock_count() -> int:
 
 func _road_objective() -> void:
 	if armory.horse_is_sound() or _horse_state == "dead":
-		_hud.objective = "Ride back down the trail · the auction road forks off it, signposted."
+		_hud.objective = LakeTrailChamber.AUCTION_OBJECTIVE
 	else:
 		_hud.objective = "Your horse is shot · walk it to Logan (0.5 BTC / WBTC), or Dude's swap (1 BTC) back up the trail."
 
