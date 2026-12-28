@@ -149,6 +149,16 @@ func _ready() -> void:
 	c.set_move_input(Vector2.ZERO)
 	var lp: Vector3 = Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_Certificates")).affine_inverse() * c.get_player_position()
 	_check("the office front wall is solid beside the door", lp.z > -0.05, "local z %.2f" % lp.z)
+	# The wall probe is inside the greeting radius. Test before walking back from the street.
+	_check("the Sheriff starts his greeting", _until(c, 5.0, func(): return said.has("vo_sheriff_1")))
+	var listening_at := c.get_player_position()
+	var listening_yaw := c._look_yaw
+	c.look(Vector2(80, 0))
+	_check("can turn during the greeting", c._look_yaw != listening_yaw)
+	c.set_move_input(Vector2(1, 0), true)
+	_run(c, 0.25)
+	c.walk_stop()
+	_check("cannot run or jump during the greeting", c.get_player_position().is_equal_approx(listening_at) and not c.jump())
 	c._player_pos = Ep2GoldTown.DROP_POINT + Vector3(-2.2, 0.0, 0.6)
 	# ---- the office
 	var at_door: bool = _walk_to(c, Ep2GoldTown.door_world("Bldg_Certificates", 1.2))
@@ -566,8 +576,19 @@ func _ready() -> void:
 	_until(c, 40.0, func(): return not mike.is_walking())
 	_check("Mike Dean has walked back behind his counter", (office_xf.affine_inverse() * mike.position).z < -3.0, str(office_xf.affine_inverse() * mike.position))
 	var to_office: bool = _walk_to(c, Ep2GoldTown.door_world("Bldg_Certificates", 1.5), 40.0)
-	to_office = _walk_to(c, Ep2GoldTown.local_to_world("Bldg_Certificates", GoldTownChamber.OFFICE_SPOT), 20.0) and to_office
-	_check("he walks back into the certificate office", to_office, str(c.get_player_position()))
+	# Mike starts speaking as soon as the player crosses the threshold.
+	var into_office := Ep2GoldTown.door_world("Bldg_Certificates", -3.0) - c.get_player_position()
+	c._look_yaw = atan2(into_office.x, into_office.z)
+	c.set_move_input(Vector2(0, 1))
+	to_office = _until(c, 5.0, func(): return c._minister2_said) and to_office
+	_check("he walks back into the certificate office", to_office and c._in_room("Bldg_Certificates", GoldTownChamber.OFFICE_ENTER_Z), str(c.get_player_position()))
+	listening_at = c.get_player_position()
+	listening_yaw = c._look_yaw
+	c.look(Vector2(80, 0))
+	_check("can turn during Mike Dean's greeting", c._look_yaw != listening_yaw)
+	_run(c, 0.25)
+	c.walk_stop()
+	_check("held forward stops at Mike Dean's greeting", c.get_player_position().is_equal_approx(listening_at))
 	var m2_budget: float = 6.0
 	for line in GoldTownChamber.MINISTER2_LINES:
 		m2_budget += Ep2TownVoiceBank.seconds(Ep2TownVoiceBank.id_for(c._town_speaker(str(line[0])), str(line[1]))) + 4.0
