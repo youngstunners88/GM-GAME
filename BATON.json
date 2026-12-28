@@ -5,11 +5,20 @@
   "session": "github-robot",
   "seen": 1798436208.1008227,
   "lease_until": 1798440708.1008227,
-  "train": "claude/train-20261228-0541-a24778f5",
+  "train": "claude/train-20261228-0554-aed68e33",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261228-0554-aed68e33",
+      "sha": "aed68e333f7a3a0fbee521c6547b9a4d86f6187e",
+      "aboard": [
+        [
+          "claude/fix-bar-inferno-arm-eyes-f4e1",
+          "b848d599fa53ff967c43bceace406ffe6a283350"
+        ]
+      ]
+    },
     "landed": {
       "sha": "7b15ad0de1d8ded9cd99c7a7cec7346abdbaeae9",
       "branches": [
