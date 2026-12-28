@@ -1325,13 +1325,6 @@
       "session": "79ef007d-51f9-5c71-b616-15d9afbf16e7",
       "state": "working",
       "at": 1798403858.67323
-    },
-    "claude/jolly-thompson-bqlhc7": {
-      "brief": "Task: install the founder's two documents (measured micro-optimisation loop; Code Mode) as docs/performance/, scripts/perf.py and the skill measured-speedup. Context: Code Mode is already in ops/token; perf-profile only estimates. Constraints: no check dropped or loosened, the game looks and plays the same, no second gate list. Done: perf.py profiles, benchmarks before/after and refuses a win without numbers or with changed output; its test passes; one real speedup logged; route row, routers rebuilt, STATUS line.",
-      "holder": "acct-dc90a8",
-      "session": "5bb847d7-17a4-5095-8d2e-8739ae4563e9",
-      "state": "working",
-      "at": 1798455894.5376394
     }
   },
   "playtest": {
