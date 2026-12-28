@@ -23,7 +23,8 @@
       "sha": "7b15ad0de1d8ded9cd99c7a7cec7346abdbaeae9",
       "branches": [
         "claude/fix-bar-inferno-arm-eyes-f4e1"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
