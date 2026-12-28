@@ -1,5 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-28 (newest): **A method for making things faster, with proof** (ready, ships on the next train). Nothing in the game changed.
+  - **Speed document:** `docs/performance/` holds a ranked list of what is slow, and `scripts/perf.py` measures before and after. It refuses a gain when the result changed or the difference is only noise. New skill: `measured-speedup`.
+  - **First proven gain:** the security scan takes 7.5 s instead of 16.2 s (measured on a cloud machine). It also finds keys in files with a space in their name, which it skipped before.
+  - **Code Mode document:** was already installed (`ops/token/`); added how to keep the list of connected tools short.
+  - **Tested:** 10 checks for the tool, 11 planted secrets and look-alikes for the scan.
+  - **Seen, not changed:** the scan does not see a key hidden inside a model or picture file; it did not before either.
 - 2026-12-28 (newest): **Inferno's arm stays black at the saloon bar, seen from Lil Blunt's own eyes** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bar-inferno-arm-eyes/`.
   - **Fault:** the pale patch and the long slit were light, not paint and not a hole. His skin was whole and black there; as he bends, the lamps behind him flared on fur that was shaded as if it faced them.
   - **Fix:** while his rifle is off his hands at the bar, the black fur of his left side is shaded by its real surface and loses its gloss edge-on. It fades in and out over half a second.

@@ -32,4 +32,9 @@ only in an interactive terminal session: not in cloud, Desktop or VS Code sessio
 bash ops/token/enable-code-mode.sh
 ```
 
-`--off` turns it off. Subagents with a `tools:` list need `REPL` in it to use Code Mode.
+It asks before it turns on; look for the line `Code Mode (experimental) is on`. Continue such a session only with the setting still on.
+Ctrl+O shows the program it wrote. `--off` turns it off. Subagents with a `tools:` list need `REPL` in it to use Code Mode.
+
+## MCP servers: few and lean
+Every server adds its tools to each session. Keep in `.mcp.json` only what the game's work uses, and check with `claude mcp list`.
+For a new one prefer a server with two or three tools (search, then run) over one with fifty. Add none for a service the game does not use.

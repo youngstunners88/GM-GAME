@@ -1,6 +1,7 @@
 {
   "max_description_chars": 200,
-  "core": ["account-shift","account-sync","always-ship-live","blotch-forensics","blotch-repair-gate","browser-verify-game","check-that-bites","clean-my-rules","confess-the-gaps","context-md-upkeep","ep2-fort-knox-arc","ep2-hyperreal-scene-pipeline","ep2-model-routing","ep2-world-common-sense","game-security-sentinel","itch-deploy","night-job","no-comment-poisoning","one-mistake","opus-offload","search-until-dry","ship-handover","ship-lanes","ship-visual-proof","token-efficiency"],
+  "core": ["account-shift","account-sync","always-ship-live","blotch-forensics","blotch-repair-gate","browser-verify-game","check-that-bites","clean-my-rules","confess-the-gaps","context-md-upkeep","ep2-fort-knox-arc","ep2-hyperreal-scene-pipeline","ep2-model-routing","ep2-world-common-sense","game-security-sentinel","itch-deploy",
+  "measured-speedup","night-job","no-comment-poisoning","one-mistake","opus-offload","search-until-dry","ship-handover","ship-lanes","ship-visual-proof","token-efficiency"],
   "name_only": ["architecture-decision","balance-check","brainstorm","bug-report","changelog","code-review","design-review","estimate","milestone-review","patch-notes","release-checklist","scope-check","sprint-plan","tech-debt"],
   "routes": [
     {"name": "route-founder-fixes", "title": "Founder fix lists and regressions",
