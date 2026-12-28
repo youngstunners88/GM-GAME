@@ -24,7 +24,8 @@
       "branches": [
         "claude/fix-auction-waiters-4df6",
         "claude/fix-lake-shipment-push-4df6"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
