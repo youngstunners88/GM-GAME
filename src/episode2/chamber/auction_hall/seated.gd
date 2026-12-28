@@ -23,7 +23,7 @@ const POOL := ["auction_guest_bidder", "townsman_clerk", "townswoman_lady", "tow
 	"townswoman_dressmaker", "townsman_rancher", "townsgirl_braided", "townsman_bald_worker", "auction_guest_matron", "townsman_youth"]
 const HEIGHTS := {"townsgirl_bob": 1.62, "townsgirl_braided": 1.6, "townswoman_lady": 1.64, "townswoman_dressmaker": 1.62,
 	"auction_guest_bidder": 1.76, "auction_guest_matron": 1.6, "townsman_youth": 1.78, "townsman_grandfather": 1.72}
-## Ways people walk that a sitter's knees must not reach (house-local): Jack's way in and out (extras/auction/heist.gd JACK_WAY / OUT_WAY).
+## Ways people walk that a sitter's knees must not reach (house-local): Jack's way in and out (chamber/auction_hall/heist.gd JACK_WAY / OUT_WAY).
 const KEEP_OFF := [[Vector3(-7.9, 0, 20.3), Vector3(-6.5, 0, 20.0)], [Vector3(-6.5, 0, 20.0), Vector3(-4.6, 0, 20.45)],
 	[Vector3(-4.6, 0, 20.45), Vector3(-3.6, 0, 22.3)], [Vector3(-6.95, 0, 23.55), Vector3(-9.8, 0, 25.45)]]
 const CLIP := "AudienceSit"                          # "sit" in the name: Ep2TownFolk leaves a seated clip's height alone
@@ -58,7 +58,7 @@ static func populate_steps(house: Node3D, out: Array) -> Array:
 			for i in route.size():
 				walks.append([route[i], route[(i + 1) % route.size()]]))
 	for spot in [_clerk_spot()] + _bench_spots() + _bleacher_spots():
-		steps.append(func() -> void: _seat_one(house, spot, st))
+		steps.append(func() -> void: await _seat_one(house, spot, st))
 	steps.append(func() -> void:
 		out.append_array((st.made as Array).map(func(m: Array) -> Array: return [m[0], m[1], m[2]])))
 	return steps
@@ -89,8 +89,10 @@ static func _seat_one(house: Node3D, spot: Array, st: Dictionary) -> void:
 			break
 	if model == "":
 		return
+	await Ep2Slice.warm(model if model.begins_with("res://") else Ep2AuctionHouse.PEOPLE + model + ".glb")
 	var f: Ep2TownFolk = house.call("_person", model, Vector3(seat.x, seat.y, seat.z), float(HEIGHTS.get(model, 1.76)) * rng.randf_range(0.97, 1.03))
 	f.name = "Seated%d" % made.size()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	f.facing = atan2(fwd.x, fwd.z)
 	f.rotation.y = f.facing
 	var hip_y: float = _install(f, float(spot[2]) + HIP_ABOVE - 0.07, float(spot[3]))
@@ -192,7 +194,7 @@ static func _seg(p: Vector3, a: Vector3, b: Vector3) -> float:
 
 
 ## Build this person's seated clip from their own skeleton; returns the seated hips' height over the root (<= 0: not buildable).
-## The same reading the heist's surrey uses (extras/auction/heist.gd _install_clips).
+## The same reading the heist's surrey uses (chamber/auction_hall/heist.gd _install_clips).
 static func _install(f: Ep2TownFolk, drop: float, reach: float) -> float:
 	if f.model == null:
 		return -1.0

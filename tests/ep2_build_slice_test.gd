@@ -32,6 +32,8 @@ func _ready() -> void:
 	_freed_half_way()
 	_ground()
 	await _town()
+	await _auction_road()
+	_herd()
 	print("EP2_BUILD_SLICE_TEST: %s" % ("ALL PASS" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
 
@@ -123,3 +125,55 @@ func _town() -> void:
 			break
 	check("and holds the same nodes in the same places", digests[0] == digests[1], "nodes=%d/%d %s" % [digests[0].size(), digests[1].size(), first])
 	check("with the same walls, solids and doors", surveys[0] == surveys[1], str(surveys))
+
+
+## The auction road and its hall: the same rooms, people and props whether built in small pieces on the ride or all at once.
+func _auction_road() -> void:
+	var digests: Array = []
+	var turns: int = 0
+	for sliced in [true, false]:
+		seed(7)
+		var room: AuctionRoadChamber = load("res://src/episode2/chamber/auction_road.tscn").instantiate()
+		var vp := SubViewport.new()
+		vp.own_world_3d = true
+		add_child(vp)
+		if sliced:
+			room.prebuild_begin()
+			vp.add_child(room)
+			while room.is_prebuilding() and turns < 200000:
+				room.prebuild_step(0.0)
+				turns += 1
+		else:
+			room.prebuild_begin()
+			vp.add_child(room)
+			room.prebuild_finish()
+		var out := PackedStringArray()
+		_digest(room, "", out)
+		digests.append(out)
+		vp.free()
+		await get_tree().process_frame
+	check("the auction road is built in many small pieces", turns > 500, "turns=%d" % turns)
+	var first: String = ""
+	var differ: int = 0
+	for i in mini(digests[0].size(), digests[1].size()):
+		if digests[0][i] != digests[1][i]:
+			differ += 1
+			if first == "": first = "%s | %s" % [digests[0][i], digests[1][i]]
+	check("and holds the same nodes in the same places", digests[0] == digests[1], "nodes=%d/%d differ=%d %s" % [digests[0].size(), digests[1].size(), differ, first])
+
+
+## The bison made ahead of the run are the herd that a run without them builds.
+func _herd() -> void:
+	var digests: Array = []
+	for ahead in [true, false]:
+		var herd := Ep2Stampede.new()
+		add_child(herd)
+		if ahead:
+			for i in Ep2Stampede.COUNT + 3: herd.ready_one()
+			check("made ahead, the bison stand hidden", herd.get_child_count() == Ep2Stampede.COUNT and not (herd.get_child(0) as Node3D).visible)
+		herd.begin(Vector3(5, 0, 40), Vector3(0, 0, 1), -1.0)
+		var out := PackedStringArray()
+		_digest(herd, "", out)
+		digests.append(out)
+		herd.free()
+	check("and run as the same herd", digests[0] == digests[1], "nodes=%d/%d" % [digests[0].size(), digests[1].size()])

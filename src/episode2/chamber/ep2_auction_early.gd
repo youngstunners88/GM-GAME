@@ -62,10 +62,10 @@ func _drop_rig() -> void:
 
 
 func _road() -> void: _rig.draw_road()
-func _props() -> void: _rig._road_props()
+func _props() -> void: await _rig._road_props()
 func _markers() -> void: _rig._far_markers()
 func _gate() -> void: _rig._build_gate()
-func _shade() -> void: _rig._build_shade_trees()
+func _shade() -> void: await _rig._build_shade_trees()
 
 
 func _hall() -> void:
@@ -99,6 +99,7 @@ func _bar() -> void:
 
 
 func _men() -> void:
+	await Ep2Slice.warm(AuctionRoadChamber.clerk_model_path() if clerk == null else AuctionRoadChamber.officer_model_path())
 	if clerk == null and Ep2Extras.has(AuctionRoadChamber.clerk_model_path()):
 		clerk = _rig._person("ClaimClerk", AuctionRoadChamber.clerk_model_path(), _rig.at(AuctionRoadChamber.CLAIM_S - 2.6, -2.2))
 	elif officer == null and Ep2Extras.has(AuctionRoadChamber.officer_model_path()):

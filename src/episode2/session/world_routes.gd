@@ -37,11 +37,16 @@ func park(session: Node, room: Node) -> void:
  session.add_child(vp)
  room.reparent(vp)
  room.process_mode = Node.PROCESS_MODE_DISABLED
- var sounds: Array = []
+ hush(room)
+ rooms[id] = {"node":room,"viewport":vp,"sounds":room.get_meta("hushed")}
+ room.remove_meta("hushed")
+## Stop the room's sounds and note on it where each one was, so a later visit takes them up again.
+func hush(room: Node) -> void:
+ var sounds: Array = room.get_meta("hushed",[])
  for sound in room.find_children("*","AudioStreamPlayer3D",true,false):
   if sound.playing:
    sounds.append([sound,sound.get_playback_position()]);sound.stop()
- rooms[id] = {"node":room,"viewport":vp,"sounds":sounds}
+ room.set_meta("hushed",sounds)
 func travel(session: Node, id: String, position: Vector3) -> bool:
  if not rooms.has(id): return false
  var previous: Node = session._active

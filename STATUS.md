@@ -1,5 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-28 (newest): **The ride to the auction no longer freezes while the auction house is built** (ready, ships on the next train). Same road, same hall, same people.
+  - **Before:** eight freezes of 0.1 to 0.3 seconds on the lake trail. **Now:** none over 0.09 seconds. People, props and models are made one at a time.
+  - **At the fork:** 0.12 seconds instead of 0.15. A small hitch can remain there.
+  - **Bison:** the herd is made ready before it charges: 0.04 to 0.07 seconds instead of 0.07 to 0.08.
+  - **After Continue at the lake:** one 0.3 second freeze is now three shorter ones, about 0.1 seconds each.
+  - **Tested:** a road built in small pieces matches one built at once, all 1,704 parts. Measured on a cloud computer, not in a browser or on a phone.
 - 2026-12-28 (newest): **The slowest build checks take about half the time** (ready, ships on the next train). Players should see no difference; every check still runs.
   - **Picture checks:** the town and stable-yard pictures now draw only the frames that are kept. Measured here: one town part 88 s instead of 172 s, the yard 31 s instead of 67 s. All 32 yard pictures match to the pixel on a fixed clock; the town pictures differ no more than two runs of the old code do.
   - **Town test:** 136 s instead of 199 s. The game worked out where buildings and saloon seats are again and again on every frame; now it looks them up. Same answers at 216,720 points.

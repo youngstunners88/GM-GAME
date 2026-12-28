@@ -184,24 +184,30 @@ func setup_steps(owner_house: Node3D) -> Array:
 	for i in CREW.size():
 		steps.append(func() -> void:
 			var row: Array = CREW[i]
+			await Ep2Slice.warm(str(row[0]) if str(row[0]).begins_with("res://") else Ep2AuctionHouse.PEOPLE + str(row[0]) + ".glb")
 			var f: Ep2TownFolk = house.call("_person", str(row[0]), row[1], float(row[3]))
 			f.name = "HammerCrew%d" % i
+			if Ep2Slice.due(): await Ep2Slice.next()
 			_dress_crew(f, i)
 			house.call("lend", f, DUDE, {"Run": "run_001"})
+			if Ep2Slice.due(): await Ep2Slice.next()
 			f.face_point(Vector3(-0.4, 0, 26.0))
 			crew.append(f)
 			_rig_hands(f))
 	steps.append(func() -> void:
 		_rig_hands(house.get("jack"))
-		_build_rig())
+		await _build_rig())
 	steps.append(func() -> void:
+		await Ep2Slice.warm(str(DRIVER_MODEL) if str(DRIVER_MODEL).begins_with("res://") else Ep2AuctionHouse.PEOPLE + str(DRIVER_MODEL) + ".glb")
 		driver = house.call("_person", DRIVER_MODEL, RIG_AT, 1.78)
 		driver.name = "HammerDriver"
+		if Ep2Slice.due(): await Ep2Slice.next()
 		_dress_crew(driver, 3)
 		_rig_hands(driver))
 	steps.append(func() -> void:
 		for f in crew + [driver, house.get("jack")]:
 			_seat_hips[f] = _install_clips(f)
+			if Ep2Slice.due(): await Ep2Slice.next()
 		reset())
 	return steps
 
@@ -1053,17 +1059,22 @@ func _tick_falls(delta: float) -> void:
 func _build_rig() -> void:
 	if not ResourceLoader.exists(RIG_PATH):
 		return
+	await Ep2Slice.warm(RIG_PATH)
 	rig = (load(RIG_PATH) as PackedScene).instantiate() as Node3D
 	rig.name = "Getaway"
 	add_child(rig)
 	rig.position = RIG_AT
 	rig.rotation.y = RIG_YAW
+	if Ep2Slice.due(): await Ep2Slice.next()
 	Ep2CarriageLook.dress(rig)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	var horse_scene: PackedScene = load(LogansLakeChamber.HORSE_MODEL) if ResourceLoader.exists(LogansLakeChamber.HORSE_MODEL) else null
 	_horses = Ep2CarriageLook.hitch_team(rig, horse_scene, ["black", "brown"], false)
 	for h in _horses:
 		_team_players.append_array((h as Node).find_children("*", "AnimationPlayer", true, false))
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_split_wheels()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_hooves = AudioStreamPlayer3D.new()
 	_hooves.bus = "SFX"
 	_hooves.unit_size = 9.0

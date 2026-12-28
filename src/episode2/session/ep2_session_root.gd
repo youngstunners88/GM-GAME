@@ -36,6 +36,9 @@ const CHAMBER_SCENES := {
 	"river_cover": preload("res://src/episode2/chamber/river_cover.tscn"),
 	"auction_road": preload("res://src/episode2/chamber/auction_road.tscn"),
 }
+## The auction hall's big scripts, compiled when Episode 2 loads: read on the ride, each is one long frame.
+const HALL_SCRIPTS := [preload("res://src/episode2/chamber/auction_hall/heist.gd"), preload("res://src/episode2/chamber/auction_hall/seated.gd"),
+	preload("res://src/episode2/chamber/auction_hall/band_play.gd")]
 const DEFAULT_CHAMBER := "miner_shaft"
 
 const DEFAULT_GOLD_PRINCIPAL := 1000
@@ -359,7 +362,8 @@ func _enter_chamber_chained(segment: int) -> void:
 		if old is LogansLakeChamber: old.return_trail()   # K8: the lent trail goes home before the lake goes anywhere
 		_persist_town()
 		if old.get_parent() == self and not adopt_town:
-			if seamless and old is LakeTrailChamber and c is LogansLakeChamber:
+			if seamless and old is LakeTrailChamber and (c is LogansLakeChamber or c is AuctionRoadChamber):
+				if c is AuctionRoadChamber: world_routes.hush(old)       # its ground is lent to the road below: seen there, not heard
 				old.hide()
 				if old._hud_layer != null: old._hud_layer.hide()     # its HUD is a canvas layer: hiding the room does not reach it
 				old.process_mode = Node.PROCESS_MODE_DISABLED

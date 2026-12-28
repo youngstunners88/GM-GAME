@@ -18,7 +18,7 @@ not hold.** Every new seat, walker or room goes into one of the two checks below
   another 10 cm deep, so the body ends up inside the wood. The **hip joints** belong 7 to 16 cm over the board.
 - Street benches: `Ep2TownPeople.sit_now` / `_step_bench` (turn, sit down, sit, get up). Clips: `Ep2SeatPose.install(folk, seat_top, over,
   prefix)`, made on the person's own rig; `BENCH_OVER` holds the depth of each body.
-- Saloon chairs: `Ep2DrinkPose.HIPS_OVER`. Auction: `HIP_ABOVE` in `extras/auction/seated.gd`. Miner's crate: `_seat_crate` cuts the crate to him.
+- Saloon chairs: `Ep2DrinkPose.HIPS_OVER`. Auction: `HIP_ABOVE` in `chamber/auction_hall/seated.gd`. Miner's crate: `_seat_crate` cuts the crate to him.
 - A board higher than the knees (over about 0.46 m) makes the legs stick out: lower the seat, do not lift the person.
 - Greeting, talking and being startled happen from the seat. Walking or fleeing starts with standing up.
 - Measure: `Ep2SeatFit.measure(folk, seat_triangles, ahead)` gives the hip joints over the board and the back through the backrest, in cm.

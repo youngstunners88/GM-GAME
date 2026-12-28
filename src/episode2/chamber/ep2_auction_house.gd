@@ -109,15 +109,15 @@ const BAND := [
 ]
 const BAND_SIZE := 3
 const BAND_Y := STAGE_H + 0.02                       # they stand on the stage's boards
-const BAND_PLAY := "res://src/episode2/extras/auction/band_play.gd"
+const BAND_PLAY := "res://src/episode2/chamber/auction_hall/band_play.gd"
 const SPECTACLE := "res://src/episode2/extras/auction/spectacle.gd"
 const CROWD_EXTRAS := "res://src/episode2/extras/auction/crowd_extras.gd"   # five more people in the hall (MPFB2, streamed)
-const HEIST := "res://src/episode2/extras/auction/heist.gd"
+const HEIST := "res://src/episode2/chamber/auction_hall/heist.gd"
 const GRAND_DRESS := "res://src/episode2/extras/auction/grand_dress.gd"
 const CROWD_MORE := "res://src/episode2/extras/auction/crowd_more.gd"
 const NEW_PEOPLE := "res://src/episode2/extras/auction/new_people.gd"
 const AUCTION_CHATTER := "res://src/episode2/extras/auction/auction_chatter.gd"   # their ambient positional chatter
-const SEATED := "res://src/episode2/extras/auction/seated.gd"
+const SEATED := "res://src/episode2/chamber/auction_hall/seated.gd"
 ## Two landmark oaks flanking the grounds' gate (z -44), staggered, clear of the lit road in, the tents, the visitor rigs and the heist's
 ## road out. [house-local trunk position, seed, size]. Procedural (extras/auction/oak/auction_oak.gd), streamed.
 const OAK := "res://src/episode2/extras/auction/oak/auction_oak.gd"
@@ -239,11 +239,12 @@ func build_sliced() -> void:
 			await _warm_cast()
 			_people_started = true
 			_people_jobs = _people_job_list()
+			if Ep2Slice.due(): await Ep2Slice.next()
 		# cheap jobs (a seat spot that is skipped) share a call; one that makes a person ends it
 		var t0: int = Time.get_ticks_usec()
 		var kids: int = get_child_count()
 		while not _people_jobs.is_empty():
-			(_people_jobs.pop_front() as Callable).call()
+			await (_people_jobs.pop_front() as Callable).call()
 			if get_child_count() != kids or Time.get_ticks_usec() - t0 > JOB_SHARE_US:
 				break
 	_step += 1
@@ -266,6 +267,9 @@ func _warm_cast() -> void:
 			continue
 		await Ep2Slice.warm(path)
 		_cast_scenes.append(load(path))
+	for part in [CROWD_MORE, NEW_PEOPLE, AUCTION_CHATTER]:
+		await Ep2Slice.warm(part)
+		if ResourceLoader.exists(part): _cast_scenes.append(load(part))
 
 
 ## Back to the start of the visit (a retry / a resumed road): Jack at the claim board, Renegade at the block, the floor at work.
@@ -464,8 +468,11 @@ static func far_shell() -> Node3D:
 ## The hall, the stage, the signage and the light: what the road already sees from the gate.
 func _shell() -> void:
 	_kit = (load(KIT) as PackedScene).instantiate() as Node3D
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_kit_piece("Auc_Building", Vector3.ZERO)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_kit_piece("Auc_Stage", Vector3.ZERO)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_xaut_crate = _kit_piece("Auc_Strongbox", XAUT_CRATE_POS, -0.3)              # mirrored with it (C9): angled to the room
 	if _xaut_crate != null:
 		_solid(XAUT_CRATE_POS.x, XAUT_CRATE_POS.z, 0.56, 0.45)
@@ -536,11 +543,11 @@ func _shell() -> void:
 
 ## Block, claim board and Jack's poster, the rail and side seating, the floor's benches, chandeliers, bunting, the grounds.
 func _furnish() -> void:
-	_furnish_room()
-	_crowd_extras()
-	_furnish_grounds()
-	_visitors()
-	_oaks()
+	await _furnish_room()
+	await _crowd_extras()
+	await _furnish_grounds()
+	await _visitors()
+	await _oaks()
 
 
 ## J11: the furniture in five slices (the room, its five extra people, the grounds, the visitors' carriages, the oaks), one per build_next call.
@@ -556,6 +563,7 @@ func _furnish_room() -> void:
 		poster.rotation.y = PI * 0.5
 		add_child(poster)
 	for side in [-1.0, 1.0]:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		for i in 6:
 			_kit_piece("Auc_Rail", Vector3(side * (2.1 + i), 0.12, RAIL_Z))
 		for k in 3:
@@ -563,6 +571,7 @@ func _furnish_room() -> void:
 		_solid(side * 4.9, RAIL_Z, 3.3, 0.08)                # bays from the aisle gap (1.6) to the seating (8.2)
 		_solid(side * (BLEACH.position.x + BLEACH.size.x * 0.5), BLEACH.position.y + BLEACH.size.y * 0.5, BLEACH.size.x * 0.5, BLEACH.size.y * 0.5)
 		for z in [15.2, 18.6]:
+			if Ep2Slice.due(): await Ep2Slice.next()
 			for x in [3.6, 6.6]:
 				var pew: Node3D = _kit_piece("Auc_Pew", Vector3(side * x, 0.12, z))
 				if pew == null:
@@ -572,11 +581,13 @@ func _furnish_room() -> void:
 						add_child(pew)
 				if pew != null:
 					_solid(side * x, z, 0.95, 0.3)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	for z in PENDANT_Z:                                  # oil lamps on chains from the tie beams, over the seats
 		for side in [-1.0, 1.0]:
 			var lamp: Node3D = _kit_piece("Auc_PendantLamp", Vector3(side * PENDANT_X, Ep2AuctionHouse.TIE_BEAM_Y, z))
 			if lamp != null:
 				lamp.scale = Vector3.ONE * PENDANT_SCALE
+	if Ep2Slice.due(): await Ep2Slice.next()
 	for z in [9.0, 18.5]:
 		var ch: Node3D = Ep2KitProps.instance("Twn_Chandelier")
 		if ch != null:
@@ -586,10 +597,12 @@ func _furnish_room() -> void:
 		_kit_piece("Auc_Bunting", Vector3(x + 1.0, 4.05, -0.05))
 	for row in SCONCES:
 		_kit_piece("Auc_Sconce", Vector3(float(row[0]) * (W * 0.5 - 0.22), 3.3, float(row[1])), 0.0 if int(row[0]) < 0 else PI)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	if ResourceLoader.exists(SPECTACLE):
 		grand = load(SPECTACLE).new()
 		add_child(grand)
 		grand.build(SCONCES, W * 0.5)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	if ResourceLoader.exists(GRAND_DRESS):
 		dress = load(GRAND_DRESS).new()
 		add_child(dress)
@@ -600,12 +613,18 @@ func _furnish_room() -> void:
 
 ## Five more people in the hall (their own slice: J11).
 func _crowd_extras() -> void:
-	if ResourceLoader.exists(CROWD_EXTRAS): add_child(load(CROWD_EXTRAS).new())
+	if not ResourceLoader.exists(CROWD_EXTRAS):
+		return
+	var five: Node3D = load(CROWD_EXTRAS).new()
+	five.in_slices = true
+	add_child(five)
+	await five.build()
 
 
 func _furnish_grounds() -> void:
 	# the grounds: lamp posts pooling warm light up the last stretch of road, the hitching rail with two horses already tied
 	for i in 6:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var side: float = -1.0 if i % 2 == 0 else 1.0
 		var z: float = -40.0 + i * 6.0
 		_kit_piece("Auc_LampPost", Vector3(side * 4.6, 0, z), 0.0 if side < 0 else PI)
@@ -619,6 +638,7 @@ func _furnish_grounds() -> void:
 	for dz in [-3.0, 3.0]:
 		if horse_scene == null:
 			break
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var h: Node3D = Node3D.new()
 		var m: Node3D = horse_scene.instantiate() as Node3D
 		m.rotation.y = -PI * 0.5
@@ -749,12 +769,14 @@ func _people_job_list() -> Array:
 	jobs.append(func() -> void:
 		renegade = _person(RENEGADE, RENEGADE_MARK, 1.82)
 		renegade.name = "Renegade"
+		if Ep2Slice.due(): await Ep2Slice.next()
 		renegade.turn_rate = 3.2                         # C10: a host turns with presence, not the 7/s whip (probe: 7.9 rad/s)
 		lend(renegade, JACK, {"Cheer": "cheer", "Clap": "clap", "Agree": "agree"})   # his own Idle/Talk/Greet/Point; the floor-work gestures lent
 		preload("res://src/episode2/actors/ep2_armory_pose.gd").install(renegade))
 	jobs.append(func() -> void:
 		jack = _person(JACK, JACK_MARK, 1.84)
 		jack.name = "JackHammer"
+		if Ep2Slice.due(): await Ep2Slice.next()
 		lend(jack, DUDE, {"Run": "run_001"}))
 	for row in BIDDERS:
 		jobs.append(func() -> void:

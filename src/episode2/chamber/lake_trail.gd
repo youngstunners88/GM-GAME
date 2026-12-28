@@ -1701,7 +1701,12 @@ func _tick(delta: float) -> void:
 
 func _tick_stampede(delta: float) -> void:
 	if _stampede == null:
-		if GameManager.ep2_stampede_done or not _mounted or _ending or _unhorse_active or _route_s < STAMPEDE_S or _route_s > RIDER_START_S - 20.0:
+		var herd_from: float = STAMPEDE_S
+		var herd_to: float = RIDER_START_S - 20.0
+		if GameManager.ep2_stampede_done or not _mounted or _ending or _unhorse_active:
+			return
+		if _route_s < herd_from or _route_s > herd_to:
+			if _route_s > herd_from - HERD_READY_M and _route_s < herd_to + HERD_READY_M: _ready_herd()
 			return
 		_begin_stampede()
 	_stampede.step(delta, _player_pos)
@@ -1710,10 +1715,22 @@ func _tick_stampede(delta: float) -> void:
 		var shake: float = _stampede.ground_shake()
 		_camera.v_offset = sin(_trail_time * 41.0) * 0.016 * shake * shake     # the ground itself, felt through the saddle
 
+## The herd is made hidden, one animal a frame, over the last stretch before it comes, from either end of the trail.
+const HERD_READY_M := 40.0
+var _herd_ready: Ep2Stampede = null
+func _ready_herd() -> void:
+	if _herd_ready == null:
+		_herd_ready = Ep2Stampede.new()
+		_herd_ready.name = "Stampede"
+		_visuals.add_child(_herd_ready)
+	_herd_ready.ready_one()
+
+
 func _begin_stampede() -> void:
-	_stampede = Ep2Stampede.new()
-	_stampede.name = "Stampede"
-	_visuals.add_child(_stampede)
+	if _herd_ready == null:
+		_ready_herd()
+	_stampede = _herd_ready
+	_herd_ready = null
 	var arrive: float = Ep2Stampede.TELEGRAPH + Ep2Stampede.START_DIST / Ep2Stampede.SPEED
 	var ahead: float = clampf(_route_s + maxf(_speed, 2.5) * arrive, _route_s + 8.0, _route_total - 30.0)
 	var sample: Array = _route_sample(ahead)

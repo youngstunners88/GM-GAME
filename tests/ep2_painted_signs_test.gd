@@ -9,7 +9,7 @@ const TOWN := preload("res://src/episode2/chamber/gold_town.tscn")
 const SIGN_WORDS := ["AUCTION", "CLAIM", "POT", "XAUT", "NUMBERS", "STOCKPILE", "LICENSES"]
 const KEYS := ["STOCKPILE", "AUCTIONHOUSE", "GOLDRUSH", "THISWEEK", "NOTICE_CLAIM", "XAUT", "AUCTIONGROUNDS", "CLAIMOFFICE", "POT"]
 const SOURCES := ["res://src/episode2/chamber/ep2_auction_house.gd", "res://src/episode2/chamber/auction_road.gd",
-	"res://src/episode2/extras/auction/heist.gd", "res://src/episode2/extras/stockpile/stockpile_site.gd"]
+	"res://src/episode2/chamber/auction_hall/heist.gd", "res://src/episode2/extras/stockpile/stockpile_site.gd"]
 var failures: int = 0
 
 

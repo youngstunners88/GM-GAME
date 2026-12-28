@@ -6,8 +6,9 @@ Take one: put your branch in "State". Method: `OPTIMIZATION.md`.
 ## What the player feels
 | # | What | Number | Source | State |
 |---|---|---|---|---|
-| G1 | Auction road is built during the ride on the trail: heavy steps | 100-250 ms in one frame, native | skill `ep2-prebuild-frame-budget`, 2026-12-23. Measure again first | open |
-| G2 | Hand-over at the fork to the auction road | about 120 ms, native | same | open |
+| G1 | Auction road is built during the ride on the trail: heavy steps | was 315 ms worst, 8 frames over 100 ms; now 60-88 ms worst, none over 100 ms, native | `auction_ride_audio.tscn -- long=25`, 2026-12-28 | done; browser not measured |
+| G2 | Hand-over at the fork to the auction road | was 148 ms, now 110-118 ms, native: the rest is moving the trail (4,000 nodes) and the new room's first frame | same | open, smaller |
+| G2b | A run resumed at the lake reads Inferno Bull on the trail for the forest behind him | was 324 ms in one frame, now three of 95-123 ms: one is a single large picture | same | open, smaller |
 | G3 | First play of a long song decodes it whole | about 0.7 MB a second of music, one frame | skill `ep2-browser-memory` | rule exists: start behind a wipe |
 
 ## From finished to live
