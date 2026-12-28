@@ -138,7 +138,6 @@ const FORK_LOOK_REACH := 20.0         # ...and riding forward while looking down
 const FORK_LOOK_CONE := 0.6           # radians either side of the branch
 const FORK_TELL := 45.0
 const LAKE_ASK_PAST := 90.0
-const AUCTION_OBJECTIVE := "Ride the trail to the AUCTION GROUNDS sign and turn onto the auction road."
 var auction_fork_open: bool = false
 var river_done: bool = false          # the river battle is behind him: this trail leads to the auction
 var _fork_prebuild_asked: bool = false
@@ -1363,7 +1362,7 @@ func _on_setup() -> void:
 		# J13: he is riding AWAY from the lake - the ride-in's "Bandits!" line and objective (route_s >= 94) belong to the ride in, not to
 		# the first frame at the shore; the lake's own objective carries on unchanged across the line.
 		_first_ambush_said = true
-		say_errand(AUCTION_OBJECTIVE)
+		say_errand(Ep2LakeRoad.AUCTION_OBJECTIVE)
 		_look_yaw = wrapf(float(handoff.get("yaw", _travel_yaw)) + lake_transform().basis.get_euler().y, -PI, PI)
 
 func has_player_control() -> bool:
@@ -2524,7 +2523,7 @@ func say_errand(lake_text: String = "") -> void:
 	if _hud == null:
 		return
 	if river_done and _horse_hp > 0:
-		_hud.objective = AUCTION_OBJECTIVE
+		_hud.objective = Ep2LakeRoad.AUCTION_OBJECTIVE
 	elif lake_text != "":
 		_hud.objective = lake_text
 
