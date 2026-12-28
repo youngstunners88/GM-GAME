@@ -1385,13 +1385,6 @@
       "session": "5bb847d7-17a4-5095-8d2e-8739ae4563e9",
       "state": "working",
       "at": 1798463556.8652442
-    },
-    "claude/trusting-sagan-q35d9z": {
-      "brief": "Task: add a skill for Treg's free API tier so research lookups stop spending paid credits. Context: founder, 2026-12-28, github.com/superdesigndev/treg and freeapi.now. Constraints: free calls only, never treg upload, never print the key. Done: skill, scripts/treg_free.py, its test, route row, shipped.",
-      "holder": "acct-dc90a8",
-      "session": "99113066-2eea-508a-bfdc-6e97343b0f5a",
-      "state": "working",
-      "at": 1798466183.5272803
     }
   },
   "playtest": {
