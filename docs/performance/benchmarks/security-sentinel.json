@@ -1,0 +1,33 @@
+{
+ "command": [
+  "bash",
+  "scripts/security-sentinel.sh",
+  "--fail-on=high"
+ ],
+ "ignore": "",
+ "machine": "Intel(R) Xeon(R) Processor @ 2.60GHz x4",
+ "before": {
+  "seconds": [
+   16.2229,
+   16.1705,
+   15.6638
+  ],
+  "typical": 16.1705,
+  "exit": 0,
+  "output": "3e3ee30918f5af60",
+  "commit": "452eaedd"
+ },
+ "after": {
+  "seconds": [
+   7.447,
+   7.4704,
+   7.5465
+  ],
+  "typical": 7.4704,
+  "exit": 0,
+  "output": "3e3ee30918f5af60",
+  "commit": "452eaedd"
+ },
+ "verdict": "WIN",
+ "why": "2.2x faster"
+}

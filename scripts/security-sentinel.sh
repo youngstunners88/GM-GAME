@@ -27,6 +27,8 @@
 # Exit codes: 0 = no blockers at the fail-on threshold. 1 = blockers found.
 
 set -uo pipefail
+# Compare bytes: every pattern here is ASCII, and in UTF-8 grep needs minutes for the game's binary files.
+export LC_ALL=C
 cd "$(dirname "$0")/.."
 
 JSON=0
@@ -137,7 +139,8 @@ fi
 # Same rule: only a "<name>sha256": "<64 hex>" field line is exempt; any other 64-hex literal in a receipt still fails.
 # scripts/install-blender.sh pins the Blender release tarball's PUBLISHED SHA-256 (from download.blender.org's sha256 list) so every
 # fresh session verifies the download (blender-install skill, 2026-12-10). Only its one SHA256="<64 hex>" assignment line is exempt.
-key_hits=$(git ls-files | xargs grep -nE "\b(0x)?[a-fA-F0-9]{64}\b" 2>/dev/null \
+# git grep names the tracked files that hold 64 hex digits in a row; only those are read with the full pattern.
+key_hits=$(git grep -lzE "[a-fA-F0-9]{64}" 2>/dev/null | xargs -0r grep -HnE "\b(0x)?[a-fA-F0-9]{64}\b" 2>/dev/null \
   | grep -vE '^scripts/install-blender\.sh:[0-9]+:SHA256="[a-f0-9]{64}"$' \
   | grep -vE '^assets/town-audio-generated\.json:[0-9]+:[[:space:]]*"(sha256|source_hash)": "[a-f0-9]{64}",?$' \
   | grep -vE '^docs/.*/release-receipt\.json:[0-9]+:[[:space:]]*"[a-z_]*sha256": "[a-f0-9]{64}",?$' \
