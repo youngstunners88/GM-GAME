@@ -1347,7 +1347,7 @@
       "since": 1798296450.5199106
     },
     "acct-dc90a8": {
-      "seen": 1798466183.5272768,
+      "seen": 1798472044.4045002,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -1363,6 +1363,13 @@
       "session": "79ef007d-51f9-5c71-b616-15d9afbf16e7",
       "state": "working",
       "at": 1798403858.67323
+    },
+    "claude/jolly-thompson-bqlhc7": {
+      "brief": "Task: remove the auction road stalls, rows G1 and G2 of docs/performance/ranked-bottlenecks.md. Context: skills measured-speedup, ep2-prebuild-frame-budget, ep2-auction-road-f9. Constraints: the road looks and plays the same; proof by per-frame times before and after. Done: worst frame on the ride and at the hand-over measured lower, gates green, ship.py ready.",
+      "holder": "acct-dc90a8",
+      "session": "5bb847d7-17a4-5095-8d2e-8739ae4563e9",
+      "state": "working",
+      "at": 1798472044.4045033
     }
   },
   "playtest": {
