@@ -95,12 +95,21 @@ static func grade(model: Node) -> void:
 
 ## Soft light on the side of him the viewer sees (0 = none), for a room whose lamps are all above or behind him.
 static func fill_light(model: Node, k: float) -> void:
+	_hide_set(model, "fill", k)
+
+
+## How far the fur of his left side is kept from flaring (0 to 1), for a pose that turns it from the viewer's side to the lamps behind it.
+static func backlit(model: Node, k: float) -> void:
+	_hide_set(model, "backlit", k)
+
+
+static func _hide_set(model: Node, what: String, k: float) -> void:
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var m: MeshInstance3D = mi
 		for i in m.get_surface_override_material_count():
 			var hide := m.get_surface_override_material(i) as ShaderMaterial
 			if hide != null and hide.shader == HIDE:
-				hide.set_shader_parameter("fill", k)
+				hide.set_shader_parameter(what, k)
 
 
 ## His skin's own material as the hide shader draws it.

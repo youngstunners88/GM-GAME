@@ -1,5 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-28 (newest): **Inferno's arm stays black at the saloon bar, seen from Lil Blunt's own eyes** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bar-inferno-arm-eyes/`.
+  - **Fault:** the pale patch and the long slit were light, not paint and not a hole. His skin was whole and black there; as he bends, the lamps behind him flared on fur that was shaded as if it faced them.
+  - **Fix:** while his rifle is off his hands at the bar, the black fur of his left side is shaded by its real surface and loses its gloss edge-on. It fades in and out over half a second.
+  - **Same as before:** in the woods and on the town street his pictures match the live build (5 pixels differ at most). His model and paint are untouched.
+  - **Tested:** new `ep2_bar_arm_light_test` counts pale pixels on the arm: 1,338 on the previous build, 15 now (limit 25). It needs a renderer and is not in GitHub's checks yet. Not checked: a browser, a phone.
+  - **Seen, not changed:** the same kind of flare shows on his left arm close up in the woods; a small brown fleck of strap leather shows on his side at the bar as he puts the glass down.
 - 2026-12-28 (newest): **The auction waiters carry their trays level on the hand** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/auction-waiters/`.
   - **Fault:** both waiters held the tray on edge beside the leg, through skirt and trousers. The tray itself was also built wrong: the plate stood crosswise in its rim (the "loose ring"), and the drink lay sideways in the glasses.
   - **Fix:** the right forearm stays up with the palm under the tray, walking and standing. Plate and rim are one flat tray and the drink is in the glasses.
