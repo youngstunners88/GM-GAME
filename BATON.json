@@ -14,22 +14,12 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261228-1416-9270b5b5",
-      "sha": "9270b5b5a31d835aa61d30c2ba83c2c62049dcd8",
-      "aboard": [
-        [
-          "claude/trusting-sagan-q35d9z",
-          "5ee00f6c82011b31f400a6e657c3490e722b6f43"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "7b61d7034219d028c4c695af0ff8cce0b11b6d24",
+      "sha": "9270b5b5a31d835aa61d30c2ba83c2c62049dcd8",
       "branches": [
-        "claude/dazzling-euler-elf45h"
-      ],
-      "live": true
+        "claude/trusting-sagan-q35d9z"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
