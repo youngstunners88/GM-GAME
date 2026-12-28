@@ -1367,13 +1367,6 @@
       "state": "working",
       "at": 1798459432.2455792
     },
-    "claude/dazzling-euler-elf45h": {
-      "brief": "Task: founder notes 2026-12-28 (lake/trail): V1 wounded horse shows blood and Logan visibly patches it; V2 trail music goes smoothly mount -> trail -> Hammer's men; V3 stray red blood marks in the sky; V4 after the river battle he can ride to the auction (HUD still says 'horse is shot, Logan waits'); V5 vultures fly better and are heard. Context: logans_lake.gd, lake_trail.gd, ep2_horse_patch.gd, ep2_trail_vultures.gd. Constraints: Episode 2 locks, no regressions, comments current intent only. Done: each has a gate that fails before and passes after, captures looked at, ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "becd3f10-59fd-5237-ae60-8461d0b3d59c",
-      "state": "working",
-      "at": 1798461458.6817367
-    },
     "claude/fervent-brahmagupta-ruizdl": {
       "brief": "Task: founder note 2026-12-28 (one world on the lake trail). W1 the forest (woods he came from + lake forest) must stand on the horizon all along the ride to Logan's Lake; W2 the auction grounds must be visible from the trail before the river battle; W3 a player who turns off to the auction before the river battle is stopped and turned back by the gentlemen there, who tell him he is way too early. Context: src/episode2/chamber/lake_trail.gd (fork, preview_road, adopt_departure), auction_road.gd, session/world_routes.gd; skills ep2-world-is-one-place, ep2-auction-road-f9. Constraints: story order unchanged, no fades/teleports, no freeze (ep2-freeze-prevention), front page locked. Done: before/after captures from the real session, a gate that fails on old master, skills + ROUTING row, STATUS.md, ship.py ready.",
       "holder": "acct-dc90a8",
