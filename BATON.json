@@ -1302,13 +1302,6 @@
       "session": "0b63f03f-3cdd-5abd-ae73-96aaaa6e11a2",
       "state": "working",
       "at": 1798418302.5526006
-    },
-    "claude/fix-lake-shipment-push-4df6": {
-      "brief": "Task: while both hands are on the Shipment at Logan's Lake no part of the gun is drawn, and the same gun comes back up after (plan lake_shipment_push). Context: logans_lake.gd sets _vm.put_away once the gun is down; built and tested. Constraints: gloves, forearms, push pose, crate slide and returned gun unchanged; plan, goal, verdict untouched. Done: ep2_logans_lake_test, ep2_bare_hands_light_test and the plan pass; before/after in docs/captures/lake-push-no-gun.",
-      "holder": "acct-dc90a8",
-      "session": "86f53d06-8395-545b-a601-a56151f7b087",
-      "state": "working",
-      "at": 1798419299.2387226
     }
   },
   "playtest": {
