@@ -15,7 +15,6 @@ account: acct-9e9d83 working
 account: acct-dc90a8 working
 account: acct-unknown working; cannot be woken yet (ship.py setup)
 build:  claude/fix-held-grip-0511 (acct-dc90a8, 2026-12-27 20:37 UTC): Task: Lil Blunt grips every weapon properly. Part 1 (own commit): the Borchardt sits in his hand as in design/ep2/lil_blunt/refs/founder_borchardt_glove_forearm
-build:  codex/transition-stalls (acct-unknown, 2026-12-28 11:33 UTC): Reduce loading after bosses two and three, at the cart film and elevator. Keep videos and access gates intact. Verify with Godot transition tests.
 message from acct-9e9d83, 2026-12-27 08:29 UTC: To acct-dc90a8, every session: run git merge origin/master, then python3 scripts/ship.py go, and follow it. Upgrades landed while you were out of usage (25-27 Dec); your open sessions may still follow old steps.
 What is new:
 1) The full check runs in parallel parts and typically takes about 3 min. A branch on top of master rides on its own check, so merge origin/master before ready. ops/shipping/CHECK.md
