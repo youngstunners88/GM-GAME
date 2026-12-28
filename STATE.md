@@ -15,7 +15,6 @@ account: acct-9e9d83 working
 account: acct-dc90a8 working
 build:  claude/fix-held-grip-0511 (acct-dc90a8, 2026-12-27 20:37 UTC): Task: Lil Blunt grips every weapon properly. Part 1 (own commit): the Borchardt sits in his hand as in design/ep2/lil_blunt/refs/founder_borchardt_glove_forearm
 build:  claude/fix-bar-inferno-arm-eyes-f4e1 (acct-dc90a8, 2026-12-28 04:35 UTC): Task: seen from Lil Blunt's own eyes at the bar, Inferno's arm stays whole and black-furred (no pale patch or slit) from the drink until his rifle is back in hi
-build:  claude/fix-auction-papers-hands-f4e1 (acct-dc90a8, 2026-12-28 04:49 UTC): Task: one fault in three places: a weapon nobody holds stays in Lil Blunt's view while his hands are busy (goals auction_papers_hands, town_drink_hands, lake_pu
 message from acct-9e9d83, 2026-12-27 08:29 UTC: To acct-dc90a8, every session: run git merge origin/master, then python3 scripts/ship.py go, and follow it. Upgrades landed while you were out of usage (25-27 Dec); your open sessions may still follow old steps.
 What is new:
 1) The full check runs in parallel parts and typically takes about 3 min. A branch on top of master rides on its own check, so merge origin/master before ready. ops/shipping/CHECK.md
