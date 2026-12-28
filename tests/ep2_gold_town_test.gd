@@ -149,15 +149,7 @@ func _ready() -> void:
 	c.set_move_input(Vector2.ZERO)
 	var lp: Vector3 = Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_Certificates")).affine_inverse() * c.get_player_position()
 	_check("the office front wall is solid beside the door", lp.z > -0.05, "local z %.2f" % lp.z)
-	c._player_pos = Ep2GoldTown.DROP_POINT + Vector3(-2.2, 0.0, 0.6)
-	# ---- the office
-	var at_door: bool = _walk_to(c, Ep2GoldTown.door_world("Bldg_Certificates", 1.2))
-	_walk_to(c, Ep2GoldTown.local_to_world("Bldg_Certificates", GoldTownChamber.OFFICE_SPOT), 4.0)
-	_check("he walks in through the open office door", at_door and c.get_beat_name() == "OFFICE", c.get_beat_name())
-	_check("-> OFFICE: the sheriff is behind the counter", c.get_beat_name() == "OFFICE" and c.get_minister() != null and c.get_sheriff().position.distance_to(Ep2GoldTown.local_to_world("Bldg_Certificates", GoldTownChamber.SHERIFF_OFFICE_AT)) < 0.3, c.get_beat_name())
-	var sheriff: Node3D = c.get_sheriff()
-	_check("The Sheriff is smoking his pipe (a curl of smoke) and stands at human height", sheriff.find_child("CigSmoke", true, false) != null and (sheriff.find_child("CigSmoke", true, false) as CPUParticles3D).emitting
-		and absf(sheriff.height_m - GoldTownChamber.SHERIFF_HEIGHT) < 0.01)
+	# The wall probe is inside the greeting radius. Test before walking back from the street.
 	_check("the Sheriff starts his greeting", _until(c, 5.0, func(): return said.has("vo_sheriff_1")))
 	var listening_at := c.get_player_position()
 	var listening_yaw := c._look_yaw
@@ -167,6 +159,15 @@ func _ready() -> void:
 	_run(c, 0.25)
 	c.walk_stop()
 	_check("cannot run or jump during the greeting", c.get_player_position().is_equal_approx(listening_at) and not c.jump())
+	c._player_pos = Ep2GoldTown.DROP_POINT + Vector3(-2.2, 0.0, 0.6)
+	# ---- the office
+	var at_door: bool = _walk_to(c, Ep2GoldTown.door_world("Bldg_Certificates", 1.2))
+	_walk_to(c, Ep2GoldTown.local_to_world("Bldg_Certificates", GoldTownChamber.OFFICE_SPOT), 4.0)
+	_check("he walks in through the open office door", at_door and c.get_beat_name() == "OFFICE", c.get_beat_name())
+	_check("-> OFFICE: the sheriff is behind the counter", c.get_beat_name() == "OFFICE" and c.get_minister() != null and c.get_sheriff().position.distance_to(Ep2GoldTown.local_to_world("Bldg_Certificates", GoldTownChamber.SHERIFF_OFFICE_AT)) < 0.3, c.get_beat_name())
+	var sheriff: Node3D = c.get_sheriff()
+	_check("The Sheriff is smoking his pipe (a curl of smoke) and stands at human height", sheriff.find_child("CigSmoke", true, false) != null and (sheriff.find_child("CigSmoke", true, false) as CPUParticles3D).emitting
+		and absf(sheriff.height_m - GoldTownChamber.SHERIFF_HEIGHT) < 0.01)
 	# the first visit now carries Mike Dean's five-line license soft gate (~47 s voiced): budget from the takes, not a guess
 	var office_budget: float = 30.0
 	for line in GoldTownChamber.MINISTER1_LINES:

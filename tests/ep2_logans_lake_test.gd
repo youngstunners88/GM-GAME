@@ -139,6 +139,9 @@ func _ready() -> void:
 	advance(c, 0.1)                                # he sees Lil Blunt on the shore: the talk starts by itself (founder 2026-11-15, no [E])
 	check("meeting starts investigation", c.get_beat() == LogansLakeChamber.Beat.INVESTIGATE)
 	check("cannot skip dialogue by spamming interact", not c.start_rig())
+	# Lil Blunt speaks first. Exercise movement on Logan’s reply.
+	advance(c, c._talk_t + 0.1)
+	check("Logan answers the greeting", c._line == 1)
 	var listening_at := c.get_player_position()
 	var listening_yaw := c._look_yaw
 	c.look(Vector2(80, 0))

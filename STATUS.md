@@ -1,5 +1,9 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-28 **Dialogue movement and Sharps grip** (ready for release)
+  - Walking, running and jumping pause for the Sheriff, Mike Dean, Dude, Logan, Rich and Inferno at the bar. Players can turn in place.
+  - The Sharps gloves now hold both thumbs alongside the rifle. Checked six Godot 4.3 first-person poses, all 19 grip checks, 104 lake checks and the Sheriff greeting with movement held. Full town and public build verification pending.
+
 - 2026-12-28 **Boss films, mine cart and elevator boarding** (ready for release)
   - The stage-three wipe no longer pauses for Episode 2. The game prepares it during the level, spacing out slow loads. A warmed story cut starts the cart without building the lift first.
   - The facility builds in smaller pieces during the film and resumes shader preparation after a slow frame. The lift and woods use smaller hidden views. Woods construction waits through the lever pull.

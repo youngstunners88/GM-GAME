@@ -1673,7 +1673,7 @@ func _on_beat_entered(b: int) -> void:
 			] + _minister_steps(MINISTER1_LINES, MINISTER_WALL_LINE) + [
 				{"do": "call", "fn": func() -> void: look_toward(_sheriff.position + Vector3(0.0, SHERIFF_HEIGHT * 0.9, 0.0), 2.4)},
 				FacilityShow._say("vo_sheriff_3", 0.3),
-				{"do": "call", "fn": release_look}], false)   # K4: he greets him in the doorway and Lil Blunt walks on in while he talks
+				{"do": "call", "fn": release_look}], false)   # the greeting holds his feet but leaves the camera free
 		Beat.TO_BAR:
 			if _hud:
 				_hud.objective = "Cross the street to the SALOON."
