@@ -6,6 +6,7 @@ const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
 const CREW := preload("res://src/episode2/extras/stockpile/stockpile_workers.gd")
 const DT := 1.0 / 30.0
 const ON_SHAFT := 0.08                   # m from a palm to the shaft's own line
+const GRIPS := 0.8                       # how far a finger is closed on the shaft (1 = a fist)
 const STILL := 0.03                      # m a sole may creep in a stroke
 var checks := 0
 var failures := 0
@@ -100,6 +101,13 @@ func _digger() -> void:
 	check("the digger was seen through a stroke", n > 60, "%d frames, left palm off the shaft %s" % [n, trace])
 	for side in ["Left", "Right"]:
 		check("his %s hand never leaves the shaft" % side.to_lower(), off[side] < ON_SHAFT, "%.3f m at %.2f s" % [off[side], at[side]])
+	var loose: Array = []
+	for man in [crew.hands.by_id.digger.m, crew.hands.by_id.barrowman.m]:
+		for side in ["Left", "Right"]:
+			if (man._finger[side] as Array).size() < 5: loose.append("%s's %s hand has no fingers" % [man.id, side.to_lower()])
+	for side in ["Left", "Right"]:
+		if (crew.hands.by_id.digger.m._curl[side] as Array).min() < GRIPS: loose.append("digger's %s hand is open: %s" % [side.to_lower(), crew.hands.by_id.digger.m._curl[side]])
+	check("his fingers are closed round the shaft, and the barrow man has fingers to close", loose.is_empty(), str(loose))
 	check("his leading hand goes down the shaft to lift and back up it to throw", near < 0.80 and far - near > 0.15, "%.2f to %.2f m from the blade's tip" % [near, far])
 	check("his right arm is never dragged behind his back", behind < 0.22, "%.2f m" % behind)
 	check("his soles stay where he set them", creep < STILL, "%.3f m" % creep)

@@ -1,5 +1,15 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-28 (newest): **The Stockpile and the women: your seven pictures** (ready, ships on the next train). Pictures: `docs/founder-feedback/2026-12-28_stockpile_and_women/`.
+  - **Shovel man and crew:** his hands had no fingers to close, so they lay flat on the shaft. He and the barrow man grip now. His leading hand slides on the shaft as he digs and lifts; the crew rest less and walk quicker.
+  - **Barrels through the floor:** 12 barrels, crates, rails and posts were sunk in the boards. All stand on them now, and a check fails if one sinks again.
+  - **The giant:** his mouth moves when he speaks, his gestures are calm and clear, and he has a belly laugh. A speaker without a moving mouth now fails the check.
+  - **The Bond Factory board:** much bigger, lit, and nothing stands in front of it.
+  - **The five women:** new arms for Daisy and Scarlett, new standing, talking and greeting for all five.
+  - **The hotel night:** she finishes speaking, the door shuts, the lamps go out, then it is black. His yell, then the springs, never together. In the morning he speaks first, then she does.
+  - **Not built:** the green slime on her after the blackout; the hotel stays suggestive, never explicit.
+  - **Not checked:** a browser, a phone, the sounds by ear.
+
 - 2026-12-28 **Boss films, mine cart and elevator boarding** (ready for release)
   - The stage-three wipe no longer pauses for Episode 2. The game prepares it during the level, spacing out slow loads. A warmed story cut starts the cart without building the lift first.
   - The facility builds in smaller pieces during the film and resumes shader preparation after a slow frame. The lift and woods use smaller hidden views. Woods construction waits through the lever pull.

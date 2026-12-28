@@ -11,6 +11,15 @@ description: World-aware speaking gestures for Episode 2 story NPCs (Sheriff, Mi
 - `Ep2TownFolk.gesture_yaw` turns the body when the aim is past the arm's arc. Walking, kneeling, riding or drawing drops the arm.
 - Rigs: Sheriff 15 bones and Mike Dean 20 (no fingers); Dude 65 (fingers curl). An unrigged fallback body gets no gesture.
 
+## The arms underneath: `Ep2TalkArms`
+A generated model's own Idle/Talk/Greet often puts a hand through the corset, an elbow behind the back or an arm straight up. Do not repaint those clips:
+`Ep2TalkArms.install(folk, "clasp" | "side" | "half", girth, clips, stance)` once after `setup()` lays the arms out by where each hand goes, clear of the body, one hand
+talking at a time, over the person's own stance. The hotel's five women and the Assay giant use it.
+- `stance`: a clip that stands on both feet (the giant's own Idle stands on one leg, so he uses "Observe"). `Shift` is the small change of stand, `Laugh` a belly laugh.
+- Gate: `tests/ep2_talk_arms_test.tscn` measures wrists, elbows and speed frame by frame (`-- own` measures the models' own clips: they fail).
+- Clip sheet from the front and the side: `tools/ep2_shots/clip_sheet_shot.tscn`.
+- Weak upper arms (thin, twisted, doubled mesh) are a mesh fault: `tools/ep2_motion/shape_arms.py`.
+
 ## Prove it
 - `tests/ep2_npc_gesture_test.tscn` (pinned in CI): words, places, aim error, return to rest, shock before prayer.
 - `tools/ep2_shots/npc_gesture_shot.tscn -- out=.farm/gestures only=<line id>` under xvfb: look at every picture. The aim test reads bones; only a picture (or a weight check) shows a mesh that does not follow them.
