@@ -11,15 +11,14 @@
     "suspects": [],
     "train": {
       "branch": "codex/transition-stalls",
-      "sha": "939f586d36351a44f01817c5590fc5bc7313d3a8",
+      "sha": "9e28e402da14b04e032b31292dce61b3aae6ae85",
       "aboard": [
         [
           "codex/transition-stalls",
-          "939f586d36351a44f01817c5590fc5bc7313d3a8"
+          "9e28e402da14b04e032b31292dce61b3aae6ae85"
         ]
       ],
-      "own": true,
-      "retried": true
+      "own": true
     },
     "landed": {
       "sha": "0081886f3290159ec0bef5b198b1c791cb578ad3",
