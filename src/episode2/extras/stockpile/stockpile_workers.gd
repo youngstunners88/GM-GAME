@@ -46,9 +46,9 @@ const SLEDGE_FACE := Vector3(0.0, 0.93, 0.125)      # the middle of its striking
 const OUT_PATH := [Vector2(-4.0, 4.85), Vector2(-2.9, 4.85), Vector2(-1.75, 4.25), Vector2(-0.95, 3.2), Vector2(-0.35, 2.66), Vector2(0.26, 2.6)]
 const HOME_PATH := [Vector2(-0.95, 2.72), Vector2(-0.95, 3.9), Vector2(-1.25, 5.3), Vector2(-2.2, 6.4), Vector2(-3.8, 6.85), Vector2(-5.5, 6.75), Vector2(-6.5, 6.0),
 	Vector2(-6.1, 5.1), Vector2(-5.1, 4.85), Vector2(-4.0, 4.85)]
-const LOADED_MPS := 0.86
+const LOADED_MPS := 1.02
 const BALKS_FOR := 3.0                   # s he goes on smoking when the load is ready
-const EMPTY_MPS := 1.22
+const EMPTY_MPS := 1.40
 const BACK_MPS := 0.55
 const LEAD := 1.65
 const WHEEL_R := 0.22
@@ -72,6 +72,7 @@ const POISE_FROM := 0.02                 # where the poise balances the bare pla
 const POISE_STEP := 0.058                # ...and how much further for the box, and for each piece
 const BOX_WEIGHT := 2.0
 
+const GRIT := Color(0.30, 0.20, 0.15, 0.50)   # what a shovel stirs out of a heap: the heap's own dirt, low and small
 const DUST := Color(0.72, 0.60, 0.45, 0.55)
 const SOUNDS := {
 	"strike": ["res://src/episode2/extras/audio/river/rock_hit.wav", "res://src/episode2/extras/audio/town/miners_hammer_1.ogg", "res://src/episode2/extras/audio/town/miners_hammer_3.ogg"],
@@ -146,6 +147,7 @@ var _prompt_shown: bool = false
 var _shouted: Dictionary = {}
 var _voice: Dictionary = {}
 var _dust: CPUParticles3D = null
+var _grit: CPUParticles3D
 var _chips: CPUParticles3D = null
 var _rng := RandomNumberGenerator.new()
 
@@ -1221,6 +1223,7 @@ func _hold_things() -> void:
 # ---------------------------------------------------------------- dust, chips, sound, light
 func _build_fx() -> void:
 	_dust = _burst(26, 1.1, Vector2(0.5, 1.3), Vector3(0, 0.25, 0), 0.34, DUST, true)
+	_grit = _burst(9, 0.7, Vector2(0.3, 0.8), Vector3(0, -0.9, 0), 0.17, GRIT, true)
 	_chips = _burst(16, 0.6, Vector2(1.6, 3.2), Vector3(0, -9.0, 0), 0.035, Color(0.62, 0.50, 0.34), false)
 
 

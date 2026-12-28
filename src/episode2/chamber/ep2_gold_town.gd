@@ -264,6 +264,7 @@ const BENCH_LOW := 0.86                         # the benches the elders use are
 const BENCH_SEAT_Y := 0.51 * BENCH_LOW          # the board, over the street the bench stands on
 const REST_BENCHES: Array = [Vector2(-5.2, 1401.0), Vector2(5.2, 1444.2)]
 const PORCH_PIECES: Array = ["Bldg_Certificates", "Bldg_Saloon", "Bldg_A", "Bldg_B", "Bldg_C", "Bldg_D", "Bldg_E", "Bldg_F"]
+const TROUGH_LOW := 0.21
 const PORCH_STEP_DEPTH := 0.8
 const PORCH_STEP_HALF := 0.9
 
@@ -494,10 +495,10 @@ static func _build_street(root: Node3D, walls: Array, props: Array, doors: Array
 	_build_trim(root, trims)
 	# the street furniture: hitching rails, troughs, wagons, lamps, barrels and crates, benches on the porches
 	var dress: Array = [
-		["HitchRail", Vector3(-6.4, 0.0, 1418.0), PI * 0.5], ["HitchRail", Vector3(6.4, 0.0, 1431.0), PI * 0.5],
-		["HitchRail", Vector3(-6.4, 0.0, 1441.0), PI * 0.5], ["Trough", Vector3(-6.0, 0.0, 1425.0), PI * 0.5],
-		["Trough", Vector3(6.2, 0.0, 1420.5), PI * 0.5], ["Wagon", Vector3(4.2, 0.0, 1452.0), 0.2], ["Wagon", Vector3(-3.6, 0.0, 1463.0), -2.9],
-		["LampPost", Vector3(-6.8, 0.0, 1409.0), 0.0], ["LampPost", Vector3(6.8, 0.0, 1424.0), PI], ["LampPost", Vector3(-6.8, 0.0, 1434.0), 0.0],
+		["HitchRail", Vector3(-6.2, 0.0, 1418.0), PI * 0.5], ["HitchRail", Vector3(6.2, 0.0, 1431.0), PI * 0.5],
+		["HitchRail", Vector3(-6.2, 0.0, 1441.0), PI * 0.5], ["Trough", Vector3(-6.0, 0.0, 1425.0), PI * 0.5],
+		["Trough", Vector3(5.85, 0.0, 1420.5), PI * 0.5], ["Wagon", Vector3(4.2, 0.0, 1452.0), 0.2], ["Wagon", Vector3(-3.6, 0.0, 1463.0), -2.9],
+		["LampPost", Vector3(-6.1, 0.0, 1409.0), 0.0], ["LampPost", Vector3(6.1, 0.0, 1424.0), PI], ["LampPost", Vector3(-6.1, 0.0, 1434.0), 0.0],
 		["Bench", Vector3(-7.6, 0.44, 1423.0), PI * 0.5], ["Bench", HOTEL_SIDE_BENCH, 0.0],
 		# the street benches the elders sit on (Ep2TownPeople REST_SITTERS, PLACES bench_south / bench_north)
 		["Bench", Vector3(REST_BENCHES[0].x, 0.0, REST_BENCHES[0].y), PI * 0.5], ["Bench", Vector3(REST_BENCHES[1].x, 0.0, REST_BENCHES[1].y), -PI * 0.5],
@@ -507,8 +508,8 @@ static func _build_street(root: Node3D, walls: Array, props: Array, doors: Array
 		["Trough", DONKEY_TROUGH, 0.0],
 		# the jailhouse yard (south edge of town, west of the road): a lamp, a hitching rail and a bench by the door
 		["LampPost", Vector3(-23.2, 0.0, 1396.4), 0.0], ["HitchRail", Vector3(-22.4, 0.0, 1403.6), PI * 0.5], ["Bench", Vector3(-24.0, 0.0, 1394.4), PI * 0.5],
-		["Arm_PowderKeg", Vector3(-17.0, 0.0, 1465.2), 0.0], ["Arm_PowderKeg", Vector3(-16.1, 0.0, 1465.7), 0.0],
-		["River_Crate", Vector3(-14.9, 0.0, 1465.0), 0.3], ["River_Skiff", Vector3(-22.4, 0.0, 1460.0), PI * 0.5],
+		["Arm_PowderKeg", Vector3(-17.0, 0.0, 1464.6), 0.0], ["Arm_PowderKeg", Vector3(-16.1, 0.0, 1464.7), 0.0],
+		["River_Crate", Vector3(-14.9, 0.0, 1464.2), 0.3], ["River_Skiff", Vector3(-22.4, 0.0, 1460.0), PI * 0.5],
 	]
 	for d in dress:
 		if Ep2Slice.due(): await Ep2Slice.next()
@@ -516,19 +517,21 @@ static func _build_street(root: Node3D, walls: Array, props: Array, doors: Array
 		if s == null:
 			continue
 		var n: Node3D = s.duplicate() as Node3D
-		n.transform = Transform3D(Basis(Vector3.UP, float(d[2])), d[1])
-		root.add_child(n)
+		n.transform = Transform3D(Basis(Vector3.UP, float(d[2])), on_floor(d[1]))
+		root.add_child(n, true)
 		if str(d[0]) == "Bench":
 			_bench_frame(n)
+		elif str(d[0]) == "Trough":
+			_trough_feet(n)
 		if Vector2((d[1] as Vector3).x, (d[1] as Vector3).z) in REST_BENCHES:
 			n.scale.y = BENCH_LOW
 			continue                                     # someone sits ON these: a walk-around footprint would push the seat off the street graph
 		props.append([Vector2((d[1] as Vector3).x, (d[1] as Vector3).z), 1.6 if str(d[0]) == "Wagon" else 0.7, DRAWN])
-	for bp in [Vector3(-6.9, 0.0, 1427.5), Vector3(-7.3, 0.0, 1428.3), Vector3(7.0, 0.0, 1433.0), Vector3(6.6, 0.0, 1443.6), Vector3(-7.0, 0.0, 1450.0)]:
-		_glb(root, BARREL, bp, bp.x * 0.7, 1.0)
+	for bp in [Vector3(-6.9, 0.0, 1427.5), Vector3(-7.3, 0.0, 1428.3), Vector3(7.2, 0.0, 1433.25), Vector3(7.0, 0.0, 1443.6), Vector3(-7.0, 0.0, 1450.0)]:
+		_glb(root, BARREL, on_floor(bp), bp.x * 0.7, 1.0)
 		props.append([Vector2(bp.x, bp.z), 0.45, DRAWN])
-	for cp in [Vector3(7.4, 0.0, 1434.2), Vector3(-7.1, 0.0, 1416.2), Vector3(6.9, 0.0, 1451.0)]:
-		_glb(root, CRATE, cp, cp.z, 1.0)
+	for cp in [Vector3(7.4, 0.0, 1434.2), Vector3(-7.2, 0.0, 1415.5), Vector3(7.4, 0.0, 1450.5)]:
+		_glb(root, CRATE, on_floor(cp), cp.z, 1.0)
 		props.append([Vector2(cp.x, cp.z), 0.6, DRAWN])
 	if Ep2Slice.due(): await Ep2Slice.next()
 	# Fort Knox on its rock hill, flags flying
@@ -563,6 +566,30 @@ static func _build_street(root: Node3D, walls: Array, props: Array, doors: Array
 	parts.saloon = saloon_copy
 	if jl != null:
 		jl.free()
+
+
+## `at` lifted onto the boards or ground there: a prop is placed by where it stands on the street plan, never by a height typed in.
+static func on_floor(at: Vector3) -> Vector3:
+	var y: float = ground_y(at)
+	return Vector3(at.x, maxf(at.y, y) if y > 0.1 else at.y, at.z)
+
+
+## The two timbers a trough stands on: the kit's box hangs TROUGH_LOW off the ground.
+static func _trough_feet(trough: Node3D) -> void:
+	var wood: Material = null
+	for mi in trough.find_children("*", "MeshInstance3D", true, false) + [trough]:
+		var m := mi as MeshInstance3D
+		if m != null and m.mesh != null and m.mesh.get_surface_count() > 0:
+			wood = m.get_active_material(0)
+			break
+	for x in [-0.8, 0.8]:
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.16, TROUGH_LOW + 0.02, 0.70)
+		var foot := MeshInstance3D.new()
+		foot.mesh = bm
+		foot.material_override = wood
+		foot.position = Vector3(x, bm.size.y * 0.5, 0.0)
+		trough.add_child(foot)
 
 
 static func _bench_frame(bench: Node3D) -> void:

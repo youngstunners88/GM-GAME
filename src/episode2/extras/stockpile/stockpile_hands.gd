@@ -46,8 +46,8 @@ const OUT_PATH := [Vector2(10.8, 4.75), Vector2(9.4, 4.95), Vector2(8.1, 6.0), V
 const TURN_AT := Vector2(-9.6, 8.6)
 const HOME_PATH := [Vector2(-9.6, 8.6), Vector2(-8.6, 9.9), Vector2(-6.0, 10.4), Vector2(4.0, 10.4), Vector2(9.0, 10.2), Vector2(11.1, 9.1), Vector2(11.9, 7.2),
 	Vector2(11.95, 5.8), Vector2(11.5, 4.9), Vector2(10.8, 4.75)]
-const LOADED_MPS := 0.94
-const EMPTY_MPS := 1.28
+const LOADED_MPS := 1.04
+const EMPTY_MPS := 1.42
 const WALK_MPS := 1.18
 const THINKS_AGAIN := 5.0                     # s held up before he looks for another way there
 const HURRY_MPS := 1.55                       # the foreman after somebody
@@ -634,7 +634,7 @@ func _digger(h: Hand, m, delta: float) -> void:
 				s.aim(m, _w(DIG_AT), _w(TRAY_AT), 0.0)
 			var what: String = s.stroke(m, delta)
 			if what == "full":
-				crew._puff(crew._dust, _w(DIG_AT) + Vector3.UP * 0.3)
+				crew._puff(crew._grit, _w(DIG_AT) + Vector3.UP * 0.3)
 			elif what == "toss":
 				loaded += 1
 				barrow.full = float(loaded) / float(want)
@@ -695,7 +695,7 @@ func _stacker(h: Hand, m, delta: float) -> void:
 ## Between loads: a few shovelfuls of what has rolled down the pile, thrown back up it.
 func _trim(h: Hand, foot: Vector3, top: Vector3) -> void:
 	h.n = rng.randi_range(2, 5)
-	rest_for = rng.randf_range(2.6, 6.2)
+	rest_for = rng.randf_range(1.6, 3.4)
 	shovels[h.id].aim(h.m, foot, top, 0.15)
 	_go(h, "trim")
 
@@ -782,7 +782,7 @@ func _barrowman(h: Hand, m, delta: float) -> void:
 				tipped = tipped + loaded if not _down("stacker") else minf(tipped + loaded, PILE_MAX)
 				loaded = 0
 				barrow.full = 0.0
-				crew._puff(crew._dust, _w(TIP_AT) + Vector3.UP * 0.3)
+				crew._puff(crew._grit, _w(TIP_AT) + Vector3.UP * 0.3)
 				crew._sound("tip", _w(TIP_AT))
 				_note("tipped")
 			if h.t > 2.9:

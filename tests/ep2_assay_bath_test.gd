@@ -61,6 +61,42 @@ func _closed() -> void:
 	check("nobody walks behind the assay counter", deepest > Ep2ShopFit.COUNTER.z, "deepest z %.2f from x %.1f" % [deepest, at])
 	for row in Ep2ShopFit.PICTURES:
 		check("the picture %s hangs in the office" % row[0], c._visuals.find_child("Picture_" + str(row[0]), true, false) != null)
+	_board_reads()
+
+
+## From where a customer stands the Bond Factory's board is big, and nothing is between him and it: not the giant, the cage or the ceiling.
+func _board_reads() -> void:
+	var q: MeshInstance3D = c._visuals.find_child("Picture_bond_factory", true, false).get_child(0)
+	var size: Vector2 = (q.mesh as QuadMesh).size
+	var eye: Vector3 = Ep2GoldTown.local_to_world("Bldg_C", Vector3(0.0, 1.6, -2.3))
+	var l: Vector3 = q.global_transform * Vector3(-size.x * 0.5, 0.0, 0.0) - eye
+	var r: Vector3 = q.global_transform * Vector3(size.x * 0.5, 0.0, 0.0) - eye
+	check("the Bond Factory's board fills his view", rad_to_deg(l.angle_to(r)) > 35.0, "%.0f degrees wide" % rad_to_deg(l.angle_to(r)))
+	var shut: Array = []
+	var giant: Vector3 = c._assay.folk.global_position
+	var solid: Array = []
+	for m in c._visuals.find_children("*", "MeshInstance3D", true, false):
+		if m == q or q.get_parent().is_ancestor_of(m) or not m.is_visible_in_tree() or c._assay.is_ancestor_of(m) or m.mesh == null: continue
+		var box: AABB = m.global_transform * m.get_aabb()
+		if box.intersects(AABB(eye, Vector3.ZERO).expand(q.global_transform * Vector3(-size.x * 0.5, -size.y * 0.5, 0.0)).expand(q.global_transform * Vector3(size.x * 0.5, size.y * 0.5, 0.0))):
+			solid.append([m, m.mesh.get_faces()])
+	for i in 9:
+		for j in 5:
+			var to: Vector3 = q.global_transform * Vector3((float(i) / 8.0 - 0.5) * size.x * 0.96, (float(j) / 4.0 - 0.5) * size.y * 0.96, 0.02)
+			var by: String = ""
+			var near: Vector3 = Geometry3D.get_closest_points_between_segments(eye, to, giant, giant + Vector3.UP * 2.45)[0]
+			if Vector2(near.x - giant.x, near.z - giant.z).length() < 0.42: by = "the giant"
+			for s in solid:
+				var inv: Transform3D = (s[0] as MeshInstance3D).global_transform.affine_inverse()
+				var a: Vector3 = inv * eye
+				var b: Vector3 = inv * to
+				var f: PackedVector3Array = s[1]
+				for k in range(0, f.size(), 3):
+					if Geometry3D.segment_intersects_triangle(a, b, f[k], f[k + 1], f[k + 2]) != null:
+						by = str(s[0].name)
+						break
+			if by != "": shut.append([i, j, by])
+	check("...and nothing stands in front of it", shut.size() <= 2, "%d of 45 points hidden %s" % [shut.size(), shut.slice(0, 6)])
 
 
 func _visit(seconds: float, at: Vector3) -> void:
@@ -74,6 +110,7 @@ func _giant() -> void:
 	var a: Ep2AssayOffice = c._assay
 	check("the giant is at his counter", a != null and a.folk.has_clips())
 	if a == null: return
+	check("his gestures are laid out by Ep2TalkArms", a.folk.has_meta("talk_arms"))
 	check("he is a giant: a head and more over anybody in town", a.folk.height_m >= 2.4)
 	check("...and stands behind the counter", a.folk.position.z < Ep2ShopFit.COUNTER.z - 0.6 and absf(a.folk.position.x) < 1.5)
 	var clips := {}
@@ -86,7 +123,7 @@ func _giant() -> void:
 		clips[a.folk.current_clip()] = true
 		if a._arms.drawn() != "": arms[a._arms.drawn()] = true
 	check("he welcomes him, then tells him about Gold Bonds in order", a.said == [Ep2AssayOffice.GREET] + Ep2AssayOffice.BONDS, str(a.said))
-	check("...with his whole body", clips.has("cheer") and clips.has("talk") and clips.has("clap") and arms.has("point") and arms.has("pound") and arms.size() >= 5, "%s %s" % [clips.keys(), arms.keys()])
+	check("...with his whole body", clips.has("laugh") and clips.has("talk") and arms.has("point") and arms.has("pound") and arms.size() >= 5, "%s %s" % [clips.keys(), arms.keys()])
 	check("Lil Blunt has something to say about it", Ep2LbSays.said(c).any(func(id: String) -> bool: return id.begins_with("assay_lb_")), str(Ep2LbSays.said(c)))
 	var words: String = " ".join(Ep2AssayOffice.BONDS.map(func(id: String) -> String: return Ep2TownVoiceBank.LINES[id].text)).to_lower()
 	check("he promises no return", words.contains("nobody here promises you a number") and not words.contains("guarantee") and not words.contains("%"))

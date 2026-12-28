@@ -6,6 +6,7 @@ extends RefCounted
 enum Leg { NONE, SAYS, OUT, WASH, BACK }
 
 const PACE := 1.12
+const SAYS_MOST := 14.0                     # s: she leaves even if a voice never reports its end
 const WASH_S := 13.0
 const CLEAR := 0.8
 const LINE := "hotel_daisy_wash"
@@ -62,7 +63,7 @@ func step(delta: float, him: Vector3) -> void:
 	_t += delta
 	match leg:
 		Leg.SAYS:
-			if _t > 3.6:
+			if _t > 1.0 and _h.quiet() or _t > SAYS_MOST:
 				_pace_was = f.ease_m
 				f.ease_m = 0.25
 				_way = route()

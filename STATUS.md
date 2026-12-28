@@ -7,6 +7,16 @@
   - **Auction road after the river battle:** the trail forgot the battle, sent him back to the lake and kept the fork shut. It now says to ride to the auction and the turn is easier to take. A save made on the trail before this update still lacks the mark: load one from the lake.
   - **Vultures:** they circle faster, beat and glide, bank into turns, and one comes down low past him every 11 to 19 s. Their recordings were far quieter than the song; in the test they now measure 3.6 dB above it when he is under the flock.
   - **Tested:** new `ep2_lake_notes_1228_test` (in GitHub's checks) and the related suites. Not checked: a browser, a phone, by ear.
+- 2026-12-28 (newest): **The Stockpile and the women: your seven pictures** (ready, ships on the next train). Pictures: `docs/founder-feedback/2026-12-28_stockpile_and_women/`.
+  - **Shovel man and crew:** his hands had no fingers to close, so they lay flat on the shaft. He and the barrow man grip now. His leading hand slides on the shaft as he digs and lifts; the crew rest less and walk quicker.
+  - **Barrels through the floor:** 12 barrels, crates, rails and posts were sunk in the boards. All stand on them now, and a check fails if one sinks again.
+  - **The giant:** his mouth moves when he speaks, his gestures are calm and clear, and he has a belly laugh. A speaker without a moving mouth now fails the check.
+  - **The Bond Factory board:** much bigger, lit, and nothing stands in front of it.
+  - **The five women:** new arms for Daisy and Scarlett, new standing, talking and greeting for all five.
+  - **The hotel night:** she finishes speaking, the door shuts, the lamps go out, then it is black. His yell, then the springs, never together. In the morning he speaks first, then she does.
+  - **Not built:** the green slime on her after the blackout; the hotel stays suggestive, never explicit.
+  - **Not checked:** a browser, a phone, the sounds by ear.
+
 - 2026-12-28 **Boss films, mine cart and elevator boarding** (ready for release)
   - The stage-three wipe no longer pauses for Episode 2. The game prepares it during the level, spacing out slow loads. A warmed story cut starts the cart without building the lift first.
   - The facility builds in smaller pieces during the film and resumes shader preparation after a slow frame. The lift and woods use smaller hidden views. Woods construction waits through the lever pull.
