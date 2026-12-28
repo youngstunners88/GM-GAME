@@ -19,7 +19,8 @@
       "sha": "fd2fb7fa38d80c209a39cea36da581a7f11a3795",
       "branches": [
         "claude/fervent-brahmagupta-ruizdl"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
