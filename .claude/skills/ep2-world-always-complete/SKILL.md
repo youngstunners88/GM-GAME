@@ -42,7 +42,7 @@ rule 4 plus `renew_forest`. If it is reported again: read the console for `[FORE
 he had visited, and do not call it solved because the gate passes.
 
 ## Check
-- `tests/ep2_one_world_ride_test.tscn` (25 checks): Continue on the trail, forest cover by station, mesas, auction in sight, the turn-back,
+- `tests/ep2_one_world_ride_test.tscn` (26 checks): Continue on the trail, forest cover by station, mesas, auction in sight, the turn-back,
   the swap to the real road, trees after coming back with every piece removed.
 - Pictures: `tools/ep2_shots/one_world_trail_shot.tscn -- resume=1 only=trail at=20,110,150` (after Continue), `only=branch` (the turn-back),
   `only=woods`. Look at every direction, not only ahead.
