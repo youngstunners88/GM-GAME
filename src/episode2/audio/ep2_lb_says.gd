@@ -42,6 +42,12 @@ static func said(host: Node) -> Array:
 	return mouth.get_meta("said") if mouth != null else []
 
 
+## True while he is speaking or about to.
+static func busy(host: Node) -> bool:
+	var mouth: AudioStreamPlayer = host.get_node_or_null(MOUTH) if host != null else null
+	return mouth != null and (mouth.playing or mouth.has_meta("due"))
+
+
 static func _play(mouth: AudioStreamPlayer, take: AudioStream, am: Node) -> void:
 	mouth.remove_meta("due")
 	mouth.stream = take

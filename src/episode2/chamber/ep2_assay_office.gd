@@ -6,8 +6,9 @@ extends Node3D
 const PIECE := "Bldg_C"
 const MODEL := "res://src/episode2/extras/people/assayer_giant.glb"
 const TALL := 2.5
-const POST := Vector3(-0.08, Ep2ShopFit.FLOOR, -4.80)
-const BEATS_X := [-0.75, 0.62]                    # how far he paces to either side of his post
+## Left of the middle, so the Bond Factory's board behind him is clear of him from where a customer stands.
+const POST := Vector3(-0.85, Ep2ShopFit.FLOOR, -4.80)
+const BEATS_X := [-0.35, 1.25]                    # how far he paces to either side of his post
 const PACE := 0.75
 const GREET := "assay_greet"
 const BONDS := ["assay_bond_0", "assay_bond_1", "assay_bond_2", "assay_bond_3"]
@@ -21,8 +22,8 @@ const BREATH := 0.7                                # s between two of his lines
 const VOICE_DB := 3.0
 const HEARD_M := 14.0
 ## line -> [[clip, s into the line]], and [[gesture, aim, words it lands on, s held]]
-const CLIPS := {GREET: [["Cheer", 0.0], ["Talk", 2.6]], "assay_bond_0": [["Talk", 0.0]], "assay_bond_1": [["Talk", 0.0], ["Cheer", 7.2]], "assay_bond_2": [["Observe", 0.0]],
-	"assay_bond_3": [["Talk", 0.0], ["Clap", 6.9]], BACK: [["Observe", 0.0]], BYE: [["Greet", 0.0]]}
+const CLIPS := {GREET: [["Laugh", 0.0], ["Talk", 2.6]], "assay_bond_0": [["Talk", 0.0]], "assay_bond_1": [["Talk", 0.0], ["Laugh", 7.2]], "assay_bond_2": [["Observe", 0.0]],
+	"assay_bond_3": [["Talk", 0.0], ["Laugh", 6.9]], BACK: [["Observe", 0.0]], BYE: [["Greet", 0.0]]}
 const CUES := {GREET: [["present", "Player", "Come in", 0.9]],
 	"assay_bond_0": [["point", "gold_bond", "my wall", 1.5], ["pound", "", "GOLD BONDS", 0.5], ["tally", "", "Three parts", 1.5], ["present", "Player", "you've made", 0.9]],
 	"assay_bond_1": [["present", "Gold", "gold, friend", 1.1]],
@@ -78,6 +79,7 @@ func _stand() -> void:
 	folk.ease_m = 0.3
 	add_child(folk)
 	folk.setup(MODEL, TALL)
+	Ep2TalkArms.install(folk, "side", 1.0, ["Talk", "Greet", "Laugh"], "Observe")
 	folk.place(POST)
 	folk.face_yaw(0.0)
 	folk.rotation.y = 0.0
