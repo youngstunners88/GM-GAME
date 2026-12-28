@@ -1343,7 +1343,7 @@
       "since": 1798296450.5199106
     },
     "acct-dc90a8": {
-      "seen": 1798461756.9513412,
+      "seen": 1798463556.86524,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -1380,6 +1380,13 @@
       "session": "8287ce76-9950-5b36-bdb1-45393f7b137f",
       "state": "working",
       "at": 1798461756.9513445
+    },
+    "claude/jolly-thompson-bqlhc7": {
+      "brief": "Task: make the slowest build checks faster, rows C1, C3-C5 of docs/performance/ranked-bottlenecks.md, first town_autonomy_play. Context: skill measured-speedup; profile first. Constraints: no check dropped or loosened, same frames, same check counts. Done: before/after numbers per gate, outputs compared, gates pass.",
+      "holder": "acct-dc90a8",
+      "session": "5bb847d7-17a4-5095-8d2e-8739ae4563e9",
+      "state": "working",
+      "at": 1798463556.8652442
     }
   },
   "playtest": {
