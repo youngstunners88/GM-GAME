@@ -9,20 +9,11 @@
   "auto": {
     "held": {},
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261228-1120-8a22b492",
-      "sha": "8a22b49258d2ed2884c6c24d88d3d9d7cf06d83b",
-      "aboard": [
-        [
-          "claude/jolly-thompson-bqlhc7",
-          "c12884e7e01be8749de9c1da4aa5be0231f8e1f4"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "50ced3c905e919c2ba77f212ebe70f7f2b3c7120",
+      "sha": "0081886f3290159ec0bef5b198b1c791cb578ad3",
       "branches": [
-        "claude/lucid-dirac-1gf79l"
+        "claude/jolly-thompson-bqlhc7"
       ]
     },
     "reran": {
