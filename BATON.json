@@ -1302,7 +1302,7 @@
       "since": 1798296450.5199106
     },
     "acct-dc90a8": {
-      "seen": 1798459367.9128053,
+      "seen": 1798459432.2455754,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -1320,11 +1320,11 @@
       "at": 1798403858.67323
     },
     "claude/bold-mccarthy-89kfvr": {
-      "brief": "Task: founder doc 'Stockpile and women 1' (2026-12-28). S1 shovel man's grip and dig; S2 Stockpile crew work better; S3 porch barrels sink through boards + a skill and gate for props in floors; S4 Assay giant: lip sync, coherent gestures, convention gate that every speaker has a mouth; S5 the board behind him larger, better placed, readable; S6 hotel women's arms (Daisy and friend, 3rd time), all five talk well; S7 hotel night in order: door closes, lights out, then sounds one at a time, never Lil Blunt's yell over her voice; green slime after the night + a skill and gate for overlapping sound. Context: rows Stockpile, bathhouse/assay, night at the hotel in ROUTING.md. Constraints: front page lock, no new paid 3D. Done: each has a gate that fails on the old game and one picture from the player's camera.",
+      "brief": "Task: founder doc 'Stockpile and women 1' (2026-12-28). S1 shovel man's grip and dig; S2 Stockpile crew work better; S3 porch barrels sink through boards + a skill and gate for props in floors; S4 Assay giant: lip sync, coherent gestures, gate fails for a speaker with no mouth; S5 the board behind him larger and visible; S6 hotel women's arms (Daisy and Scarlett), all five talk well; S7 hotel night in order: door closes, lights out, then sounds one at a time, his yell never over her voice + a skill and gate for overlapping sound. Not built: slime on her face (hotel stays suggestive, never explicit). Context: rows Stockpile, bathhouse/assay, night at the hotel in ROUTING.md. Constraints: front page lock, no new paid 3D. Done: each has a gate that fails on the old game and one picture from the player's camera.",
       "holder": "acct-dc90a8",
       "session": "b465d99b-c654-57b4-87e7-311ca0beb628",
       "state": "working",
-      "at": 1798459367.912809
+      "at": 1798459432.2455792
     }
   },
   "playtest": {
