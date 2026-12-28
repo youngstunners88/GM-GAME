@@ -1,0 +1,109 @@
+{
+ "goal": "While he holds up his certificate for the men who ask, no weapon that nobody holds stands in his view",
+ "shipped": "",
+ "room": "auction_road",
+ "preset": "dude",
+ "handoff": {},
+ "steps": [
+  {
+   "log": "c.select_weapon('winchester_1886')"
+  },
+  {
+   "place": "c.at(300)"
+  },
+  {
+   "face": "c.at(345)+Vector3(0,1.6,0)"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "rifle_before"
+  },
+  {
+   "log": "c._ensure_cert()"
+  },
+  {
+   "log": "c.cert.show_for(5.0)"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "rifle_paper_up_0"
+  },
+  {
+   "log": "[c.cert.is_out(),c._viewmodel_lowered(),c._vm.is_down(),c._vm.put_away]"
+  },
+  {
+   "expect": "the certificate is up (rifle)",
+   "is": "c.cert.is_out()"
+  },
+  {
+   "expect": "no weapon is drawn while he holds up the certificate (rifle)",
+   "is": "not (c._vm.rifle!=null and c._vm.rifle.is_visible_in_tree())"
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "shot": "rifle_paper_up_1"
+  },
+  {
+   "wait": 5
+  },
+  {
+   "shot": "rifle_after"
+  },
+  {
+   "log": "c.select_weapon('remington_1875_gold')"
+  },
+  {
+   "place": "c.at(300)"
+  },
+  {
+   "face": "c.at(345)+Vector3(0,1.6,0)"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "pistol_before"
+  },
+  {
+   "log": "c._ensure_cert()"
+  },
+  {
+   "log": "c.cert.show_for(5.0)"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "pistol_paper_up_0"
+  },
+  {
+   "log": "[c.cert.is_out(),c._viewmodel_lowered(),c._vm.is_down(),c._vm.put_away]"
+  },
+  {
+   "expect": "the certificate is up (pistol)",
+   "is": "c.cert.is_out()"
+  },
+  {
+   "expect": "no weapon is drawn while he holds up the certificate (pistol)",
+   "is": "not (c._vm.rifle!=null and c._vm.rifle.is_visible_in_tree())"
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "shot": "pistol_paper_up_1"
+  },
+  {
+   "wait": 5
+  },
+  {
+   "shot": "pistol_after"
+  }
+ ]
+}

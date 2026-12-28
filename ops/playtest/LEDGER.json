@@ -2096,5 +2096,159 @@
     "The shot landed on his chest, not his head, and the plan's second round was not fired. He lies by the barrow and Lil Blunt goes to the cell, but whether he is dead cannot be told."
    ]
   }
+ },
+ {
+  "master": "f4e188da109a0c43deb84937be34fa4424f58fbc",
+  "run": 52201709001,
+  "live": "2026-12-28T01:27:11Z",
+  "played": "2026-12-28 04:33 UTC",
+  "verdicts": {
+   "auction_waiters": [
+    "pass",
+    "The fault is gone: both waiters carry the tray flat on the raised hand, glasses standing, clear of the clothes, walking and turning (server0_side_0 to 3, server1_side_0 to 3). Tilt logged 1 (level) all eight times."
+   ],
+   "lake_shipment_push": [
+    "pass",
+    "The fault is gone: only his two arms and the crate, no rifle barrel between them (looking_down, push_0); the rifle comes back up once the crate slides away (push_1, let_go). Played with the Winchester; with the pickaxe see lake_push_pickaxe.",
+    {
+     "founder_5": [
+      "yes",
+      "looking_down, push_0, side_left: narrow at the bracer, swelling, raised veins and leaves, elbows bent, clean join"
+     ]
+    }
+   ],
+   "lake_push_pickaxe": [
+    "fail",
+    "New plan. With the pickaxe drawn when he starts, a third hand of his stays at the right holding it while both his hands are on the crate: hold shows the whole pickaxe in the fist, push_0 its bracer at the bottom right corner. Two plays. The put-away of 9b84c2f9 covers guns only."
+   ],
+   "auction_papers_hands": [
+    "fail",
+    "New plan. While he holds up the certificate the 1886's barrel stands at the bottom centre, held by nobody (rifle_paper_up_0); with the Remington a strip of its gold grip shows at the bottom edge (pistol_paper_up_0). Two plays, and the same barrel in the real talk at the claim wagon (auction_road papers_01 to papers_09), from the first line on."
+   ],
+   "town_drink_hands": [
+    "fail",
+    "New plan. While he drinks, the 1886's barrel stands behind his glass, held by nobody: rifle_up_01, rifle_down_03, also town_bar_drinks drink_0. Two plays. With the glass at his mouth it hides the barrel. The Remington does not show in the pictures while the glass is up, but is still drawn."
+   ],
+   "bar_inferno_arm_eyes": [
+    "fail",
+    "New plan, from Lil Blunt's own eyes. When Inferno reaches for his rifle the inside of his upper arm shows a cream patch with a hard black edge (eyes_08, eyes_09), then a long pale slit from shoulder to elbow (eyes_11, eyes_12, eyes_13); whole again once he stands (eyes_15). Three plays (town_bar_drinks drink_6 and drink_8, town_drink_hands rifle_down_04). The side and back cameras of bar_inferno_shoulder do not see this side."
+   ],
+   "bar_inferno_shoulder": [
+    "pass",
+    "From his right and from behind, shoulder, neck, scarf and strap stay whole (right_00 to right_11, behind_00 to behind_11). The front of the arm is judged in bar_inferno_arm_eyes."
+   ],
+   "town_bar_drinks": [
+    "pass",
+    "Rifle laid on the bar, both raise a whiskey, the glass tips to Inferno's mouth, he takes the rifle back (front_2, right_4, side_03). The barrel behind Lil Blunt's glass and Inferno's arm have their own plans."
+   ],
+   "lake_push_gloves": [
+    "pass",
+    "Both gloves olive in all pictures, leaf disc readable (push_01 to push_11)."
+   ],
+   "held_grip": [
+    "fail",
+    "Unchanged; its fix (claude/fix-held-grip-0511) is not live. The Borchardt still stands above his fist and the gloves differ in size. Everything else holds.",
+    {
+     "wrapped": [
+      "no",
+      "borchardt_6_from_his_left: the wood grip ends above the fingers, they close round a green block; the other six are held on the wood"
+     ],
+     "trigger": [
+      "no",
+      "borchardt_6 and 7: first finger under the guard, not in it; the others are at the guard"
+     ],
+     "support": [
+      "yes",
+      "winchester, shotgun, mp18, thompson, sharps _6 and _7: left palm under the fore-end"
+     ],
+     "size": [
+      "no",
+      "_6_from_his_left, same camera: the 1886's glove is clearly larger than the MP18's and the Thompson's"
+     ],
+     "bracer": [
+      "yes",
+      "_1_hip and _6: studded bracer, leaf disc clear"
+     ],
+     "forearm": [
+      "yes",
+      "_6 and _7: thick, leafy green, veined, one colour"
+     ],
+     "arm_line": [
+      "yes",
+      "_1_hip and _2_aim: arms leave by the bottom edge at a slant, no column"
+     ],
+     "founder_1": [
+      "yes",
+      "_1_hip, _6, _7 of all seven: olive gloves, none brown or black"
+     ],
+     "founder_2": [
+      "yes",
+      "sharps_1_hip beside his picture: same gloves, bracer and forearm, fingers closed round the stock"
+     ],
+     "founder_3": [
+      "yes",
+      "sharps_1_hip: narrow at the bracer, swelling, raised veins, no step"
+     ],
+     "founder_6": [
+      "yes",
+      "shotgun_2_aim: barrel and front sight centred under the crosshair"
+     ],
+     "founder_7": [
+      "yes",
+      "mp18_2_aim, thompson_2_aim: sights under the crosshair, drum clear of it"
+     ]
+    }
+   ],
+   "held_bow": [
+    "pass",
+    "Still passes.",
+    {
+     "bow_arm": [
+      "yes",
+      "draw_1, draw_4: left arm from the bottom left, fist round the riser"
+     ],
+     "string_hand": [
+      "yes",
+      "draw_2, draw_4: right fingers at the string by the feathers, arm leaving bottom right"
+     ],
+     "arrow": [
+      "yes",
+      "draw_0 to draw_4: arrow on the left fist, feathers at the right fingers"
+     ],
+     "same_hands": [
+      "yes",
+      "ready, draw_7: olive glove, studded bracer, leaf disc, veined forearm"
+     ],
+     "founder_4": [
+      "yes",
+      "draw_0, draw_4: narrow at the bracer, swelling, raised veins, no step"
+     ]
+    }
+   ],
+   "held_weapons": [
+    "pass",
+    "Borchardt, Remington, Sharps, 1886 at hip and aim: no hole. How the Borchardt sits in the hand is judged in held_grip."
+   ],
+   "lake_logan": [
+    "pass",
+    "Logan comes, talks and points, he pushes the Shipment, it floats away."
+   ],
+   "river_ridge": [
+    "pass",
+    "The run launches, he shoots and reloads, shot men lie in blood on the ridge."
+   ],
+   "river_bears": [
+    "pass",
+    "Bears haul at the crate, he hooks it and heaves; no gun is in view with the rope in his hands (heave_0 to heave_5)."
+   ],
+   "auction_road": [
+    "unclear",
+    "The certificate men ask, he shows his papers and is let through. Kerbs and mountains cannot be made out in this plan's pictures. The barrel in view is judged in auction_papers_hands."
+   ],
+   "auction_hall": [
+    "unclear",
+    "Crowd, stage, fires, level trays; after the robbery they crouch and cover their heads. The film is skipped by the plan, so this cannot say it plays."
+   ]
+  }
  }
 ]
