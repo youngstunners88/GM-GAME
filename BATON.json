@@ -1282,7 +1282,7 @@
       "since": 1798296450.5199106
     },
     "acct-dc90a8": {
-      "seen": 1798432516.525883,
+      "seen": 1798433375.8231108,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -1302,6 +1302,13 @@
       "session": "b6897263-ab89-527a-9139-f0a99c58344f",
       "state": "working",
       "at": 1798432516.525886
+    },
+    "claude/fix-auction-papers-hands-f4e1": {
+      "brief": "Task: one fault in three places: a weapon nobody holds stays in Lil Blunt's view while his hands are busy (goals auction_papers_hands, town_drink_hands, lake_push_pickaxe). Context: Ep2Viewmodel now draws no weapon that is all the way down, for every room, and the pickaxe is lowered like the guns. put_away only dims the key light on bare hands, so the light on the certificate hand and glass hand must stay as it was. Constraints: hold, size and light of weapons at hip, aim, fire and reload, pickaxe swings, certificate, glass, pushing hands and ridge rope unchanged; do not edit plans, goals or verdicts; the Borchardt grip belongs to claude/fix-held-grip-0511. Done: the three plans played before and after, ep2_road_prestige_test, ep2_bar_drink_test and ep2_logans_lake_test pass (each fails on master), captures in docs/captures/hands-busy-no-weapon, STATUS line, ship.py ready.",
+      "holder": "acct-dc90a8",
+      "session": "9fc76870-03bc-5956-a4be-860b0f18c2fb",
+      "state": "working",
+      "at": 1798433375.8231146
     }
   },
   "playtest": {
