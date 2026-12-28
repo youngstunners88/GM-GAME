@@ -28,7 +28,8 @@
       "sha": "a1c1ea5db66cfa06fb99d2008e266de64c9eecc9",
       "branches": [
         "claude/jolly-thompson-bqlhc7"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
