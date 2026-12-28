@@ -867,7 +867,7 @@ jobs:
           grep -q 'EP2_SCRIPTED_LOOK: 13 checks, 0 FAIL' scripted-look-tests.log || { echo "GATE_MISSING scripted-look-tests.log: EP2_SCRIPTED_LOOK: 13 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' scripted-look-tests.log | head -20; exit 1; }
           # N4 / N5 (founder 12-23): the whiskey tips toward the drinker; Inferno lays his rifle on the bar with its sound, drinks, takes it up again
           timeout 300 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep2_bar_drink_test.tscn > bar-drink-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc bar-drink-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' bar-drink-tests.log | head -20; tail -8 bar-drink-tests.log; exit 1; }
-          grep -q 'EP2_BAR_DRINK: 16 checks, 0 FAIL' bar-drink-tests.log || { echo "GATE_MISSING bar-drink-tests.log: EP2_BAR_DRINK: 43 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' bar-drink-tests.log | head -20; exit 1; }
+          grep -q 'EP2_BAR_DRINK: 43 checks, 0 FAIL' bar-drink-tests.log || { echo "GATE_MISSING bar-drink-tests.log: EP2_BAR_DRINK: 43 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' bar-drink-tests.log | head -20; exit 1; }
           # R3 (founder 12-17, "Why is the Sheriff delayed again!!!!!"): from Inferno's drop-off to the office - the quad room hands over before
           # the doorway (its office holds mute stand-ins), carries Bull's ride-off on, and the first line starts within 0.5 s of the door
           timeout 400 "$GODOT_BIN" --headless --fixed-fps 30 res://tests/ep2_sheriff_dropoff_greet_test.tscn > sheriff-dropoff-greet-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc sheriff-dropoff-greet-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' sheriff-dropoff-greet-tests.log | head -20; tail -8 sheriff-dropoff-greet-tests.log; exit 1; }
@@ -1100,7 +1100,7 @@ jobs:
           # The road to the auction as a carriage road: kerbs, lamps, clear ranges, shade trees over the certificate men, their open hand, the certificate shown.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_road_prestige_test.tscn > road-prestige-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc road-prestige-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' road-prestige-tests.log | head -40; tail -12 road-prestige-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' road-prestige-tests.log; then exit 1; fi
-          grep -qF 'EP2_ROAD_PRESTIGE: 45 checks, 0 FAIL' road-prestige-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_ROAD_PRESTIGE' road-prestige-tests.log | head -30; exit 1; }
+          grep -qF 'EP2_ROAD_PRESTIGE: 72 checks, 0 FAIL' road-prestige-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_ROAD_PRESTIGE' road-prestige-tests.log | head -30; exit 1; }
           # FIX THE SHIT 7 M8: the arch guards hold him until the last take finished; music ducked, voices near-field
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_m8_gate_talk_test.tscn > ep2-m8-gate-talk.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-m8-gate-talk.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ep2-m8-gate-talk.log | head -40; tail -12 ep2-m8-gate-talk.log; exit 1; }
           grep -q 'EP2_M8_GATE_TALK: 11 checks, 0 FAIL' ep2-m8-gate-talk.log || { echo "GATE_MISSING ep2-m8-gate-talk.log: EP2_M8_GATE_TALK: 11 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-m8-gate-talk.log | head -30; tail -8 ep2-m8-gate-talk.log; exit 1; }
