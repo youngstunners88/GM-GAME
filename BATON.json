@@ -5,16 +5,26 @@
   "session": "github-robot",
   "seen": 1798432448.5213964,
   "lease_until": 1798436948.5213964,
-  "train": "claude/train-20261228-0434-472ed5c6",
+  "train": "claude/train-20261228-0514-5dcb8140",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261228-0514-5dcb8140",
+      "sha": "5dcb814069ba8dcac03db7eb4f72962fa644a2ad",
+      "aboard": [
+        [
+          "claude/fix-auction-papers-hands-f4e1",
+          "269c3bd96be518ad47236ea0efa9cc94e2a2eb0a"
+        ]
+      ]
+    },
     "landed": {
       "sha": "472ed5c682a9f20240f7e55a93deab8a67d0767d",
       "branches": [
         "claude/live-playtest"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
