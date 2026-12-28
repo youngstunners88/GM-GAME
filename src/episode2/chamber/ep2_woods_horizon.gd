@@ -4,6 +4,7 @@ extends RefCounted
 const NAME := "ExistingWoodsHorizon"
 const PIECES := ["LoggingRoad", "SneakTrail", "LiftPad"]
 const EDGE_Z := 760.0
+const WING := "ForestWing"
 
 
 ## Copy `woods`' forest and road into `into` once, at `offset` (the woods' world origin in `into`'s frame). Pieces named in `skip`
@@ -27,8 +28,10 @@ static func adopt(into: Node3D, woods: Node3D, offset: Vector3, skip: Array = []
 			continue
 		if n.begins_with("Forest") or n in PIECES:
 			var copy: Node = child.duplicate()
+			if copy is MultiMeshInstance3D and woods is WoodsQuadChamber:
+				(copy as MultiMeshInstance3D).multimesh = (woods as WoodsQuadChamber).own_planting(child)
 			backdrop.add_child(copy)
-			if copy is GeometryInstance3D and (copy as GeometryInstance3D).visibility_range_end > 0.0 and slice_far_z(n) >= EDGE_Z:
+			if copy is GeometryInstance3D and (copy as GeometryInstance3D).visibility_range_end > 0.0 and (slice_far_z(n) >= EDGE_Z or n.begins_with(WING)):
 				(copy as GeometryInstance3D).visibility_range_end = 0.0
 	return backdrop
 

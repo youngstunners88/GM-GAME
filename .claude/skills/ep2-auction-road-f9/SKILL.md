@@ -162,3 +162,8 @@ the wagon and at the hall door.
 Cause: the synthesized mount whistle, a near-pure 1.4-2.4 kHz tone holding 84-88% of the mix as he presses [E] at the lake. It now is
 tongue clicks and a soft low whistle (`tools/ep2_audio/build_mount_call.py`). For any squeal report record the real ride first:
 `tools/ep2_shots/auction_ride_audio.tscn` (movie writer, logs every sound) then `tools/ep2_audio/find_squeal.py ride.avi ride.log`.
+
+## Before the river battle (2026-12-28)
+The trail shows the grounds from the start: `chamber/ep2_auction_early.gd` builds the road, gate, hall shell, trees, bar and the two claim men
+with this room's own builders (`draw_road`, `_road_props`, `_far_markers`, `_build_gate`, `_person`). Change those and both views change.
+`preview_road` swaps the real road in when it is built. Turning back too early: skill `ep2-world-always-complete`.

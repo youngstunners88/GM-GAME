@@ -5,7 +5,8 @@ extends Node
 ##   * the world agrees with the region map within a few degrees: Dude's -> lake, town -> lake, the fork -> the hall, lake -> hall,
 ##     town -> hall (before: Dude's -> lake 40 deg vs the map's 88, lake -> hall 269 vs 198);
 ##   * the auction road starts AT the trail's fork, on the branch the trail and the town draw;
-##   * the fork opens only once the lake has sent him on, widens on the branch's side only there, and takes him only off the trail's lane;
+##   * the fork hands him to the auction only once the lake has sent him on; before that he may turn off and meets the claim men
+##     (ep2_one_world_ride_test). It widens on the branch's side only there, and takes him only off the trail's lane;
 ##   * the lake no longer hands him onto a road (none leaves it) and its terrain has no cut for one;
 ##   * the grounds are marked from far off: two smoke plumes, four pennant poles, two lamp globes, drawn in the road room (the trail shows
 ##     them from the fork: LakeTrailChamber.preview_road).
@@ -90,9 +91,9 @@ func _fork_mechanics() -> void:
 	trail._in_departure_area = false
 	trail._place_at_distance(Ep2LakeRoad.FORK_S)
 	trail.auction_fork_open = false
-	var closed: Array = trail._lane_bounds()
-	check("before the lake sends him on, the fork is closed (the lane stays the trail's)", absf(float(closed[0])) <= LakeTrailChamber.LANE_LIMIT + 0.01
-		and absf(float(closed[1])) <= LakeTrailChamber.LANE_LIMIT + 0.01, str(closed))
+	trail._lane = trail._fork_side() * (LakeTrailChamber.FORK_TAKE + 0.5)
+	check("before the lake sends him on, the fork does not hand him to the auction", not trail.on_auction_fork())
+	trail._lane = 0.0
 	trail.auction_fork_open = true
 	var side: float = trail._fork_side()
 	var open: Array = trail._lane_bounds()

@@ -319,6 +319,7 @@ func _build_steps() -> Array:
 	var steps: Array = [_step_light_mats, _load_forest_kit, _step_ground, _build_ride_path, _resolve_specs, _build_trails]
 	for i in _forest_chunk_count():
 		steps.append(Callable(self, "_build_forest_chunk").bind(i))
+	steps.append(_build_forest_wings)
 	for i in Ep2WolfWood.slices():
 		steps.append(Callable(self, "_grow_wolf_wood").bind(i))
 	steps.append_array([_build_sun_shafts, _build_mine_hut, _build_rim, _build_quad, _build_cover, _build_desert, _build_lake_glimpse])
@@ -934,7 +935,121 @@ func _multi(mesh: Mesh, xforms: Array, mat: Material, draw_dist: float = 0.0) ->
 		mmi.visibility_range_end = draw_dist
 		mmi.visibility_range_end_margin = 12.0
 	_visuals.add_child(mmi)
+	var piece: Variant = _kit_meshes.find_key(mesh)
+	if piece != null:
+		_plantings[mmi] = [piece, _placed(xforms)]
 	return mmi
+
+
+var _plantings: Dictionary = {}                      # forest MultiMeshInstance3D -> [kit piece, its placements as a MultiMesh buffer]
+
+## MultiMesh.buffer layout: three rows of basis and origin per tree.
+static func _placed(xforms: Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(xforms.size() * 12)
+	var i: int = 0
+	for x in xforms:
+		var t: Transform3D = x
+		for r in 3:
+			out[i] = t.basis.x[r]
+			out[i + 1] = t.basis.y[r]
+			out[i + 2] = t.basis.z[r]
+			out[i + 3] = t.origin[r]
+			i += 4
+	return out
+
+
+static func _plant(mm: MultiMesh, mesh: Mesh, placed: PackedFloat32Array) -> void:
+	mm.instance_count = 0
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = placed.size() / 12
+	mm.buffer = placed
+
+
+## The same trees in a MultiMesh of their own, for a room that shows this wood from outside.
+func own_planting(mmi: MultiMeshInstance3D) -> MultiMesh:
+	if not _plantings.has(mmi):
+		return mmi.multimesh
+	var mm := MultiMesh.new()
+	_plant(mm, mmi.multimesh.mesh, _plantings[mmi][1])
+	return mm
+
+
+## Every tree and fern sent to the graphics card again from the placements kept here, with meshes read fresh from the pack, and shown.
+## Called each time he comes back into the wood. Returns how many pieces were switched off or empty.
+func renew_forest() -> int:
+	if _plantings.is_empty() or not ResourceLoader.exists(FOREST_KIT):
+		return 0
+	var kit: Node = (ResourceLoader.load(FOREST_KIT, "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene).instantiate()
+	for piece in _kit_meshes.keys():
+		var src := kit.find_child(str(piece), true, false) as MeshInstance3D
+		if src != null:
+			_kit_meshes[piece] = src.mesh
+	kit.free()
+	var lost: int = 0
+	for key in _plantings.keys():
+		if not is_instance_valid(key):
+			_plantings.erase(key)
+			continue
+		var mmi: MultiMeshInstance3D = key
+		var row: Array = _plantings[key]
+		var count: int = (row[1] as PackedFloat32Array).size() / 12
+		if not mmi.visible or mmi.layers != 1 or mmi.multimesh.instance_count != count:
+			lost += 1
+		_plant(mmi.multimesh, _kit_meshes[row[0]], row[1])
+		mmi.visible = true
+		mmi.layers = 1
+	if lost > 0:
+		print("[FOREST] %d of %d pieces were missing on the way back in" % [lost, _plantings.size()])
+	return lost
+
+
+const WING_WEST := -300.0
+const WING_EAST := 330.0
+const WING_STEP := 8.0
+const WING_ROWS := [-8.0, -19.0, -31.0]
+const WING_SLICE := 90.0
+const WING_DRAW := 260.0                              # seen from inside the wood; from the other rooms they always draw
+
+## The wood's southern edge carried on to both sides, three trees deep: from the town and all along the lake trail the forest stands on the
+## northern horizon. Named "Forest..." so Ep2WoodsHorizon shows it in the other rooms.
+func _build_forest_wings() -> void:
+	if not _kit_meshes.has("Trunk") or not _kit_meshes.has("Crown"):
+		return
+	var inner: Vector2 = _chunk_x_span(FOREST_END_Z - CHUNK_Z, FOREST_END_Z)
+	var mesas: Array = Ep2GoldTown.mesa_transforms(_rock_mesh.get_aabb()) if _rock_mesh != null else []
+	var slices: Dictionary = {}
+	var x: float = WING_WEST
+	while x <= WING_EAST:
+		for row in WING_ROWS:
+			var r1: float = _hash01(x, row, 1.7)
+			var r2: float = _hash01(row, x, 3.1)
+			var p := Vector2(x + (r1 - 0.5) * 7.0, FOREST_END_Z + float(row) + (r2 - 0.5) * 8.0)
+			if (p.x > inner.x - 3.0 and p.x < inner.y + 3.0) or _in_mesa(p, mesas):
+				continue
+			var rad: float = 0.6 + 0.6 * r2
+			var h: float = 26.0 + 20.0 * r1
+			var k: int = floori((p.x - WING_WEST) / WING_SLICE)
+			if not slices.has(k):
+				slices[k] = [[], []]
+			slices[k][0].append(Transform3D(Basis(Vector3.UP, r1 * TAU) * Basis.from_scale(Vector3(rad, h, rad)), Vector3(p.x, -0.15, p.y)))
+			slices[k][1].append(Transform3D(Basis(Vector3.UP, r2 * TAU) * Basis.from_scale(Vector3.ONE * (h / 40.0)), Vector3(p.x, 0.0, p.y)))
+			_add_tree(p, rad * 1.25 + 0.25, h)
+		x += WING_STEP
+	for k in slices:
+		for layer in [["Trunk", _bark_mat, "ForestWingTrunks_%d"], ["Crown", _crown_mat, "ForestWingCrowns_%d"]]:
+			var mmi: MultiMeshInstance3D = _multi(_kit_meshes[layer[0]], slices[k][0 if layer[0] == "Trunk" else 1], layer[1], WING_DRAW)
+			mmi.name = str(layer[2]) % k
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _in_mesa(p: Vector2, mesas: Array) -> bool:
+	for m in mesas:
+		var local: Vector3 = (m as Transform3D).affine_inverse() * Vector3(p.x, 0.0, p.y)
+		if Vector2(local.x, local.z).length() < 1.15:
+			return true
+	return false
 
 
 ## The mine's surface mouth behind the spawn: a rocky mound with a plank door - the lift they just came up.

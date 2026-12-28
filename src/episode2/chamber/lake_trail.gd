@@ -141,6 +141,12 @@ const LAKE_ASK_PAST := 90.0
 var auction_fork_open: bool = false
 var river_done: bool = false          # the river battle is behind him: this trail leads to the auction
 var _fork_prebuild_asked: bool = false
+## The auction grounds and the men who bar the road, until the road room itself is in the world. `_on_branch`: he has turned off to them.
+var early: Ep2AuctionEarly = null
+var _on_branch: bool = false
+var _branch_half: float = Ep2AuctionEarly.LANE_HALF
+var _objective_before: String = ""
+const BRANCH_OFF := 3.2                    # back within this of the trail's centre, he is on the trail again (FORK_TAKE takes him off it)
 ## C7 + H8: built at its lake end for a run loaded at the lake. The lake he walked out of is still in the world (parked), so riding back
 ## down to the shore goes back into THAT lake (world_routes) - the shore run's story resolve built a NEW first-visit lake over it.
 var _lake_in_world: bool = false
@@ -221,9 +227,14 @@ func _gun_in_the_sun() -> bool:
 
 func _build_steps() -> Array:
 	var steps := [_step_light, _step_path, _step_ground, _step_trail, _step_grass,
-		_build_lake_signpost, _build_camp_board, _step_desert, _step_lake, _step_horse]
+		_build_lake_signpost, _build_camp_board, _step_lake, _step_horse]
 	if not reuse_departure_town:
-		steps.append_array([_step_departure_yard, _step_departure_space, _step_departure_crowd])
+		steps.append_array([_step_departure_yard, _step_desert, _step_departure_space, _step_departure_crowd])
+	early = Ep2AuctionEarly.new()
+	steps.append(func() -> void:
+		_visuals.add_child(early)
+		_road_drawn_ahead())
+	steps.append_array(early.steps())
 	steps.append(_step_bandits)
 	for i in BANDIT_SPECS.size():
 		steps.append(_spawn_foot_bandit.bind(i))
@@ -393,12 +404,9 @@ func _build_camp_board() -> void:
 	var wood: Material = _plain(Color(0.42, 0.27, 0.14), 0.9)
 	Ep2Signpost.board(_lake_signpost, Vector3(1.9, 0.42, 0.1), Vector3(0.18, 1.42, 0), wood, "LOGAN'S CAMP AHEAD", Color(0.97, 0.84, 0.56))
 
+## The town's own desert (rocks, scrub, mesas) in the town's frame, under the copy of the town: the live town brings its own.
 func _step_desert() -> void:
-	var meshes: Array = Ep2GoldTown.desert_meshes()
-	var branch: Array = []
-	for q in Ep2LakeRoad.branch_points(): branch.append(Vector2(q.x, q.z))     # C7: the auction fork's branch stays clear too
-	Ep2GoldTown.build_desert(_visuals, TRAIL_POINTS, -650.0, 300.0, meshes[0], meshes[1],
-		Ep2GoldTown.scrub_mat(), Ep2GoldTown.desert_rock_mat(), 365.0, [branch])
+	GoldTownChamber.build_town_desert(_departure_parent)
 
 func _on_a_bandit(at: Vector3) -> bool:
 	for spec in BANDIT_SPECS:
@@ -1388,6 +1396,9 @@ func _move_player(delta: float) -> void:
 	if _ending or _failing or _unhorse_active or _taking_horse >= 0:
 		_moving = false
 		return
+	if _on_branch:
+		_move_branch(delta)
+		return
 	var facing: float = cos(_look_yaw - _travel_yaw)
 	if facing < -REVERSE_LOOK:
 		_ride_dir = -1.0
@@ -1431,6 +1442,54 @@ func _move_player(delta: float) -> void:
 	_sync_route_pose(delta)
 	if _route_s < 60.0:
 		_in_departure_area = true
+	elif is_instance_valid(early) and not auction_fork_open and _at_fork() and _lane * _fork_side() > FORK_TAKE:
+		_turn_off_to_auction()
+
+## He steers off the trail onto the auction road before it is open: the ride goes on down it, in this room, as far as the bar.
+func _turn_off_to_auction() -> void:
+	_on_branch = true
+	_speed = absf(_speed)
+	_branch_half = maxf(Ep2AuctionEarly.LANE_HALF, absf(Ep2AuctionEarly.on_road(_player_pos).y))
+	_route_s = Ep2LakeRoad.FORK_S
+	_lane = 0.0
+	if _hud != null:
+		_objective_before = _hud.objective
+		_hud.objective = "The road to the auction grounds."
+
+func _move_branch(delta: float) -> void:
+	if early.turns_him():
+		var lead: Array = early.lead_back(delta, _travel_yaw)
+		_look_yaw = lerp_angle(_look_yaw, float(lead[0]), clampf(2.5 * delta, 0.0, 1.0))
+		_travel_yaw = float(lead[0])
+		_speed = move_toward(_speed, float(lead[1]), RIDE_ACCEL * delta)
+	else:
+		var wish: Vector3 = Vector3(sin(_look_yaw), 0, cos(_look_yaw)) * _move_input.y + Vector3(-cos(_look_yaw), 0, sin(_look_yaw)) * _move_input.x
+		if early.holds_him():
+			wish = Vector3.ZERO
+		var top: float = (_ride_top_speed() if _mounted else FOOT_SPEED) * minf(1.0, wish.length())
+		_speed = move_toward(absf(_speed), top, (RIDE_BRAKE if top < _speed else RIDE_ACCEL) * delta)
+		if wish.length() > 0.05:
+			_travel_yaw = wrapf(rotate_toward(_travel_yaw, atan2(wish.x, wish.z), HORSE_TURN_RATE * delta), -PI, PI)
+			_speed *= 0.4 + 0.6 * maxf(0.0, cos(angle_difference(_travel_yaw, atan2(wish.x, wish.z))))
+	_previous_travel_yaw = _travel_yaw
+	var at: Vector2 = Ep2AuctionEarly.on_road(_player_pos + Vector3(sin(_travel_yaw), 0, cos(_travel_yaw)) * _speed * delta)
+	_branch_half = move_toward(_branch_half, Ep2AuctionEarly.LANE_HALF, 2.0 * delta)
+	var held := Vector2(clampf(at.x, -6.0, Ep2AuctionEarly.STOP_S), clampf(at.y, -_branch_half, _branch_half))
+	if at.x > held.x and not early.turns_him():
+		_speed = 0.0
+	_player_pos = Ep2AuctionEarly.to_trail(held)
+	_player_yaw = _travel_yaw
+	_moving = _speed > 0.05
+	_walk_phase += delta * _speed * 1.4
+	if absf(_route_s_lat(_player_pos).y) < BRANCH_OFF and absf(_route_s_lat(_player_pos).x - Ep2LakeRoad.FORK_S) < 25.0:
+		_place_on_route(_player_pos, Ep2LakeRoad.FORK_S - 25.0, Ep2LakeRoad.FORK_S + 25.0)
+		_speed *= signf(cos(_look_yaw - _travel_yaw))
+		if _hud != null and _objective_before != "":
+			_hud.objective = _objective_before
+
+## How far down the auction road he is, or -1 on the trail.
+func branch_s() -> float:
+	return Ep2AuctionEarly.on_road(_player_pos).x if _on_branch else -1.0
 
 ## The horse's top speed: Shift gallops it.
 func _ride_top_speed() -> float:
@@ -1509,6 +1568,7 @@ func _sync_route_pose(delta: float) -> void:
 	_player_yaw = _travel_yaw
 
 func _place_at_distance(distance: float) -> void:
+	_on_branch = false
 	_in_departure_area = distance < 60.0
 	_route_s = clampf(distance, 0.0, _route_total)
 	_sync_route_pose(0.0)
@@ -1587,6 +1647,8 @@ func hold_music() -> void:
 
 func _tick(delta: float) -> void:
 	_tick_fork()
+	if is_instance_valid(early):
+		early.step(delta, branch_s(), _player_pos, _hud)
 	_blend_lake_light()
 	_clear_lake_water()
 	if _route_s < _route_total - LAKE_REVEAL_DISTANCE - LAKE_SONG_REARM:
@@ -1845,6 +1907,13 @@ func _hit_along(eye: Vector3, direction: Vector3) -> void:
 		creature = {}
 	if not creature.is_empty() and float(creature["t"]) < best_t and float(creature["t"]) <= shot_reach(INF):
 		_hit_creature(creature, eye, direction)
+		return
+	var man: Array = early.man_on_line(eye, direction, best_t) if is_instance_valid(early) and best < 0 else []
+	if not man.is_empty():
+		early.shoot(man[1])
+		_blood(eye + direction * float(man[0]), direction, man[1])
+		if _hud != null:
+			_hud.hit_marker(true)
 		return
 	if best < 0:
 		if solid_t < INF:
@@ -2507,7 +2576,7 @@ func fork_steer() -> float:
 	return _fork_side() * direction
 
 func _at_fork() -> bool:
-	return auction_fork_open and absf(_route_s - Ep2LakeRoad.FORK_S) < FORK_REACH and not _in_departure_area
+	return (auction_fork_open or is_instance_valid(early)) and absf(_route_s - Ep2LakeRoad.FORK_S) < FORK_REACH and not _in_departure_area
 
 ## He means to take the auction road: near the fork he steers to the branch's side, or rides forward looking down the branch.
 func _wants_branch(direction: float) -> bool:
@@ -2529,7 +2598,7 @@ func say_errand(lake_text: String = "") -> void:
 
 ## True once he has steered out onto the branch (world_routes hands him to the road, or takes_fork() resolves onto it the first time).
 func on_auction_fork() -> bool:
-	return _at_fork() and _lane * _fork_side() > FORK_TAKE and has_player_control()
+	return auction_fork_open and _at_fork() and _lane * _fork_side() > FORK_TAKE and has_player_control()
 
 var _fork_ask_t: float = 0.0
 var _fork_told: bool = false
@@ -2550,8 +2619,14 @@ func _tick_fork() -> void:
 		_fork_prebuild_asked = true
 		prebuild_requested.emit("auction_road")
 
+## The road is drawn all the way to the grounds here, so the survey's short branch (this room's and the lent town's) is put away.
+func _road_drawn_ahead() -> void:
+	if is_instance_valid(early) or _road_ahead != null:
+		Ep2LakeRoad.show_branch(_visuals, false)
+
 ## The road ahead from the fork: once the road room is built behind the trail its visuals are copied here
 ## where they stand in the world (the branch, the claim wagon, the auction grounds far off), one root child per frame.
+## The early view of the grounds stays until the copy is whole, then goes in the same frame.
 var _road_ahead: Node3D = null
 var _road_copied: Dictionary = {}
 func preview_road(room: Node) -> void:
@@ -2562,7 +2637,10 @@ func preview_road(room: Node) -> void:
 		_road_ahead = Node3D.new()
 		_road_ahead.name = "RoadAhead"
 		_road_ahead.transform = AuctionRoadChamber.trail_xform().affine_inverse()
+		_road_ahead.visible = not is_instance_valid(early)
 		_visuals.add_child(_road_ahead)
+		if is_instance_valid(early) and room is AuctionRoadChamber:
+			early.pass_on(room)
 	for child in visuals.get_children():
 		if child.name in ["Desert", "LakeBehind", "DesertBeyond", "Player"] or _road_copied.has(child.get_instance_id()):
 			continue
@@ -2585,7 +2663,11 @@ func preview_road(room: Node) -> void:
 		_road_copied[child.get_instance_id()] = copy
 		if child.name == "AuctionRoad":
 			Ep2LakeRoad.show_branch(_visuals, false)     # the road room's own road now stands on the branch: one road (F9)
-		break
+		return
+	if is_instance_valid(early) and not _on_branch:
+		early.queue_free()
+		early = null
+		_road_ahead.visible = true
 
 ## Back off the auction road onto the trail at the fork (world_routes, after travel()): on the branch's side of the lane where he came off
 ## the road, not at Dude's departure area where travel() puts a rider by default.
@@ -2862,6 +2944,7 @@ func adopt_departure(town: Node3D, woods: Node3D = null) -> void:
 	else: _hidden_trail_mesas=null
 	# The retained town already has this exact road. Draw it once at the mapped origin.
 	if _road_survey != null: _road_survey.hide()
+	_road_drawn_ahead()
 	_town_walls=town._town_col.get("walls",[])
 	_town_props=town._town_col.get("props",[])
 	_departure_yard=town._stable_yard
