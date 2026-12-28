@@ -16,7 +16,6 @@ account: acct-9e9d83 working
 account: acct-dc90a8 working
 account: acct-unknown working; cannot be woken yet (ship.py setup)
 build:  claude/fix-held-grip-0511 (acct-dc90a8, 2026-12-27 20:37 UTC): Task: Lil Blunt grips every weapon properly. Part 1 (own commit): the Borchardt sits in his hand as in design/ep2/lil_blunt/refs/founder_borchardt_glove_forearm
-build:  claude/bold-mccarthy-89kfvr (acct-dc90a8, 2026-12-28 12:03 UTC): Task: founder doc 'Stockpile and women 1' (2026-12-28). S1 shovel man's grip and dig; S2 Stockpile crew work better; S3 porch barrels sink through boards + a sk
 build:  claude/fervent-brahmagupta-ruizdl (acct-dc90a8, 2026-12-28 12:42 UTC): Task: founder note 2026-12-28 (one world on the lake trail). W1 the forest (woods he came from + lake forest) must stand on the horizon all along the ride to Lo
 build:  claude/jolly-thompson-bqlhc7 (acct-dc90a8, 2026-12-28 13:12 UTC): Task: make the slowest build checks faster, rows C1, C3-C5 of docs/performance/ranked-bottlenecks.md, first town_autonomy_play. Context: skill measured-speedup;
 message from acct-9e9d83, 2026-12-27 08:29 UTC: To acct-dc90a8, every session: run git merge origin/master, then python3 scripts/ship.py go, and follow it. Upgrades landed while you were out of usage (25-27 Dec); your open sessions may still follow old steps.
