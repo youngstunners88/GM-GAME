@@ -503,9 +503,7 @@ const WORLD_WOODS_MS := 3.0
 func _needs_world_woods() -> bool:
 	if world_routes.rooms.has("woods_quad") or _active == null or not is_instance_valid(_active):
 		return false
-	if _active is GoldTownChamber:
-		return true
-	return _active is LakeTrailChamber and is_instance_valid((_active as LakeTrailChamber)._adopted_town)
+	return _active is GoldTownChamber or _active is LakeTrailChamber
 
 
 func _drive_world_woods(budget_ms: float) -> void:
@@ -542,7 +540,7 @@ func _drive_world_woods(budget_ms: float) -> void:
 	vp.queue_free()
 	if _active is GoldTownChamber:
 		_active.open_woods_return(woods)
-	elif _active is LakeTrailChamber and is_instance_valid((_active as LakeTrailChamber)._adopted_town):
+	elif _active is LakeTrailChamber:
 		Ep2WoodsHorizon.adopt(_active._visuals, woods, -GoldTownChamber.DEPART_HORSE, ["ForestFloor"])   # the same pieces the town draws
 
 

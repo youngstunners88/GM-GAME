@@ -123,7 +123,10 @@ func _test_ambush_shoulders() -> void:
 	_check("a sideways look does not flip the reins", c.get_lane_offset() > 1.0, "%.2f" % c.get_lane_offset())
 	c.auction_fork_open = false
 	c._place_at_distance(Ep2LakeRoad.FORK_S)
+	var early: Ep2AuctionEarly = c.early                # with the claim men on the road he may turn off early (ep2_one_world_ride_test)
+	c.early = null
 	var closed: Array = c._lane_bounds()
+	c.early = early
 	c.auction_fork_open = true
 	c._place_at_distance(Ep2LakeRoad.FORK_S - 15.0)
 	var normal: Array = c._lane_bounds()

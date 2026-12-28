@@ -1,5 +1,13 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-28 (newest): **The ride to Logan's Lake is one world: the forest and the auction are in sight, and he is turned back if he is too early** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/one-world-ride/`.
+  - **Fault, forest:** after Continue on the lake trail nothing built the forest, and the trail's own mesas stood more than a kilometre off. That is the bare desert in the picture, reproduced on the live build.
+  - **Fix:** forest, mesas, rocks and scrub are there however he comes in, and the tree line now runs along the whole northern horizon of the ride.
+  - **Auction:** its road, hall, smoke, flags and the two gentlemen are in sight from the start, no longer only after the river battle.
+  - **Too early:** he can ride down the auction road, but the gentlemen stop him at a bar, tell him he is way too early, and his horse is led back. If he comes again they say it again. After the river battle the road opens as before.
+  - **Trees gone inside the forest (second picture): cause not found.** The exact live build drew every tree in each order tried. The rooms no longer share their trees, and all trees are planted afresh each time he rides back in.
+  - **Not done:** the three new lines have no recorded voices yet; until then their words show at the top of the screen.
+  - **Tested:** new `ep2_one_world_ride_test`, 25 checks; the previous build fails it. Not checked: a phone; the new build in a browser.
 - 2026-12-28 **Boss films, mine cart and elevator boarding** (ready for release)
   - The stage-three wipe no longer pauses for Episode 2. The game prepares it during the level, spacing out slow loads. A warmed story cut starts the cart without building the lift first.
   - The facility builds in smaller pieces during the film and resumes shader preparation after a slow frame. The lift and woods use smaller hidden views. Woods construction waits through the lever pull.

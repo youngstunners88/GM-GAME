@@ -840,6 +840,11 @@ jobs:
           timeout 900 "$GODOT_BIN" --headless res://tests/ep2_one_world_forest_test.tscn > one-world-forest-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc one-world-forest-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' one-world-forest-tests.log | head -40; tail -12 one-world-forest-tests.log; exit 1; }
           grep -q 'EP2_ONE_WORLD_FOREST: 11 checks, 0 FAIL' one-world-forest-tests.log || { echo "GATE_MISSING one-world-forest-tests.log: EP2_ONE_WORLD_FOREST: 11 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' one-world-forest-tests.log | head -30; tail -8 one-world-forest-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' one-world-forest-tests.log; then exit 1; fi
+          # The ride to Logan's Lake is one world (founder 2026-12-28): forest, mesas and the auction grounds in sight after Continue too, the
+          # claim men turn him back before the river battle, and the wood he rides back into has every tree
+          timeout 600 "$GODOT_BIN" --headless res://tests/ep2_one_world_ride_test.tscn > one-world-ride-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc one-world-ride-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' one-world-ride-tests.log | head -40; tail -12 one-world-ride-tests.log; exit 1; }
+          grep -q 'EP2_ONE_WORLD_RIDE: 25 checks, 0 FAIL' one-world-ride-tests.log || { echo "GATE_MISSING one-world-ride-tests.log: EP2_ONE_WORLD_RIDE: 25 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' one-world-ride-tests.log | head -30; tail -8 one-world-ride-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' one-world-ride-tests.log; then exit 1; fi
           # H7 FIX THE SHIT 3 (founder 2026-12-12, image h4 "Remove thios from the rifle"): nothing of the old ladder sight stands on the scoped
           # Sharps' barrel ahead of the scope; the scope, its mounts and the rest of the rifle unchanged
           timeout 120 "$GODOT_BIN" --headless res://tests/ep2_sharps_no_stray_sight_test.tscn > sharps-stray-sight-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc sharps-stray-sight-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' sharps-stray-sight-tests.log | head -20; tail -8 sharps-stray-sight-tests.log; exit 1; }
