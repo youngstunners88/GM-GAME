@@ -30,6 +30,7 @@ func _ready() -> void:
 	_trees(road)
 	await _claim(road)
 	_door(road)
+	_nothing_beside_the_paper(road)
 	print("EP2_ROAD_PRESTIGE: %d checks, %d FAIL" % [checks, failures])
 	if failures == 0:
 		print("ALL PASS")
@@ -220,3 +221,33 @@ func _door(road: AuctionRoadChamber) -> void:
 	check("at the door the certificate comes out", road.cert != null and road.cert.is_out() and road._viewmodel_lowered())
 	var src: String = FileAccess.get_file_as_string("res://src/episode2/chamber/ep2_auction_house.gd")
 	check("the doorman's own hand goes out, palm up, as he asks", src.contains("door_hand.ask(") and src.contains("door_asked.emit("))
+
+
+## With each weapon he can own: once it is down, none of it is drawn beside the certificate, the key light on his hand and paper is the one he
+## shoots by, and the same weapon is back where it was carried when the paper is away.
+func _nothing_beside_the_paper(road: AuctionRoadChamber) -> void:
+	var vm: Ep2Viewmodel = road.get_viewmodel()
+	road.set("_player_pos", road.at(300.0))
+	for id in Ep2ArmoryState.IDS: road.armory.acquire(id)
+	for id in Ep2ArmoryState.IDS + [Ep2ArmoryState.PICK]:
+		road.call("_ensure_cert")
+		road.select_weapon(id)
+		_step(road, 1.0)
+		var up: bool = road.armory.equipped == id and vm.rifle.is_visible_in_tree()
+		var carried: Vector3 = vm.rifle.position
+		var light: float = vm.key_energy()
+		road.cert.show_for(2.0)
+		_step(road, 0.6)
+		var drawn: int = 0
+		for i in 90:
+			_step(road, 1.0 / 60.0)
+			if vm.rifle.is_visible_in_tree(): drawn += 1
+		check("%s: it is not drawn while he holds the certificate up" % id, up and road.cert.is_out() and drawn == 0, "%d of 90 frames" % drawn)
+		check("...and the light on his hand is unchanged", light > 0.0 and is_equal_approx(vm.key_energy(), light), "%.3f, was %.3f" % [vm.key_energy(), light])
+		_step(road, 2.0)
+		check("...and it is back in his hand after", not road.cert.is_out() and vm.rifle.is_visible_in_tree() and vm.rifle.position.distance_to(carried) < 0.02,
+			"%.3f m from its carry" % vm.rifle.position.distance_to(carried))
+
+
+func _step(road: AuctionRoadChamber, seconds: float) -> void:
+	for i in roundi(seconds * 60.0): road.step(1.0 / 60.0)
