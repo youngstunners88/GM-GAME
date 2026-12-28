@@ -1305,13 +1305,6 @@
       "session": "79ef007d-51f9-5c71-b616-15d9afbf16e7",
       "state": "working",
       "at": 1798403858.67323
-    },
-    "claude/fix-bar-inferno-arm-eyes-f4e1": {
-      "brief": "Task: seen from Lil Blunt's own eyes at the bar, Inferno's arm stays whole and black-furred (no pale patch or slit) from the drink until his rifle is back in his fist (plan bar_inferno_arm_eyes failed on f4e188da). Context: src/episode2/assets/inferno_bull_rigged.glb, tools/ep2_forge/inferno_hidden_fur.py, src/episode2/actors/ep2_bull_hero.gd. Constraints: this one goal only; his face, fur, straps, scarf, denim, picture, rifle upright in left fist, walk, drink, quad, lift and woods looks must not change; bar_inferno_shoulder, woods_inferno_grip, woods_inferno_look, town_inferno_walk must still pass; do not edit plan or goal. Done: before/after of same moment, a numeric test failing on master, ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "b6897263-ab89-527a-9139-f0a99c58344f",
-      "state": "working",
-      "at": 1798432516.525886
     }
   },
   "playtest": {
