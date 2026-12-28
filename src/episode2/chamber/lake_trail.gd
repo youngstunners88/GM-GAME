@@ -132,7 +132,14 @@ var _hooves: Ep2HoofSound = null                # K7: hoof falls under him, walk
 const FORK_REACH := 7.0
 const FORK_LANE := 6.5
 const FORK_TAKE := 4.2
+const FORK_STEER_REACH := 12.0        # metres along the trail within which steering to the branch's side means taking it
+const FORK_LOOK_REACH := 20.0         # ...and riding forward while looking down it
+const FORK_LOOK_CONE := 0.6           # radians either side of the branch
+const FORK_TELL := 45.0
+const LAKE_ASK_PAST := 90.0
+const AUCTION_OBJECTIVE := "Ride the trail to the AUCTION GROUNDS sign and turn onto the auction road."
 var auction_fork_open: bool = false
+var river_done: bool = false          # the river battle is behind him: this trail leads to the auction
 var _fork_prebuild_asked: bool = false
 ## C7 + H8: built at its lake end for a run loaded at the lake. The lake he walked out of is still in the world (parked), so riding back
 ## down to the shore goes back into THAT lake (world_routes) - the shore run's story resolve built a NEW first-visit lake over it.
@@ -1336,11 +1343,16 @@ func _on_setup() -> void:
 		_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
 		_vm.match_scene(_env_node.environment)
 	var from_lake_end: bool = bool(handoff.get("lake_end", false))
+	river_done = bool(handoff.get("after_day88", false)) or from_lake_end
+	auction_fork_open = river_done
 	_lake_in_world = from_lake_end
 	if not from_lake_end:
 		_say_trail_line("trail_lb_start")
 		# The next room starts building now, not when the horse reaches the shore.
-		prebuild_requested.emit("logans_lake")
+		prebuild_requested.emit("auction_road" if river_done else "logans_lake")
+		if river_done:
+			_first_ambush_said = true
+			say_errand()
 	if from_lake_end:
 		set_return_mounted(bool(handoff.get("lake_riding", false)))
 		if handoff.has("ridge_from"): place_from_lake(handoff.ridge_from)
@@ -1348,8 +1360,7 @@ func _on_setup() -> void:
 		# J13: he is riding AWAY from the lake - the ride-in's "Bandits!" line and objective (route_s >= 94) belong to the ride in, not to
 		# the first frame at the shore; the lake's own objective carries on unchanged across the line.
 		_first_ambush_said = true
-		if _hud != null:
-			_hud.objective = "Ride back down the trail · the auction road forks off it, signposted."
+		say_errand(AUCTION_OBJECTIVE)
 		_look_yaw = wrapf(float(handoff.get("yaw", _travel_yaw)) + lake_transform().basis.get_euler().y, -PI, PI)
 
 func has_player_control() -> bool:
@@ -1383,14 +1394,18 @@ func _move_player(delta: float) -> void:
 	var direction: float = _ride_dir
 	var bounds: Array = _lane_bounds()
 	var side_rate: float = LANE_RATE_MOUNTED if _mounted else LANE_RATE
+	var onto_branch: bool = _wants_branch(direction)
 	# Use the latched direction for lateral input as well. A glance just past
 	# 90 degrees must not reverse left and right halfway through a turn.
-	var steer: float = _move_input.x * direction
+	var steer: float = _fork_side() if onto_branch else _move_input.x * direction
 	var old_lane: float = _lane
 	var lane_wish: float = clampf(_lane + steer * side_rate * delta, float(bounds[0]), float(bounds[1]))
 	if _lane < float(bounds[0]) or _lane > float(bounds[1]):
 		lane_wish = move_toward(_lane, lane_wish, LANE_SETTLE * delta)
 	var wanted: float = _move_input.y * direction * (_ride_top_speed() if _mounted else FOOT_SPEED)
+	if onto_branch:                                  # he draws level with the branch, then takes it
+		var top: float = _ride_top_speed() if _mounted else FOOT_SPEED
+		wanted = clampf((Ep2LakeRoad.FORK_S - _route_s) * 1.4, -top, top)
 	var checking: bool = absf(wanted) < absf(_speed) or signf(wanted) != signf(_speed)
 	_speed = move_toward(_speed, wanted, ((RIDE_BRAKE if checking else RIDE_ACCEL) if _mounted else 6.0) * delta)
 	var station: float = clampf(_route_s + _speed * delta, 0.0, _route_total)
@@ -1403,7 +1418,7 @@ func _move_player(delta: float) -> void:
 		else:
 			station = _route_s
 			lane_wish = old_lane
-	if station == _route_s and absf(_move_input.y) > 0.05:
+	if station == _route_s and absf(_move_input.y) > 0.05 and not onto_branch:
 		_speed = 0.0
 	_lane = lane_wish
 	_side_speed = (_lane - old_lane) / maxf(delta, 0.001)
@@ -2362,7 +2377,7 @@ func _retry_trail() -> void:
 	_end_t = 0.0
 	_trail_time = 0.0
 	_bandits_down = 0
-	_first_ambush_said = false
+	_first_ambush_said = river_done
 	_invuln = 1.4
 	_speed = CRUISE_SPEED
 	_lane = 0.0
@@ -2385,6 +2400,7 @@ func _retry_trail() -> void:
 		_hud.objective = "Fresh horse, fresh attempt. Ride to Logan's Lake."
 		_hud.fade_to(0.0, 0.8)
 		_hud.toast("BACK AT THE TRAIL START", 2.0)
+	say_errand()
 
 # --- lines and restrained effects -------------------------------------------------------------------------------------
 
@@ -2479,14 +2495,43 @@ func fork_steer() -> float:
 func _at_fork() -> bool:
 	return auction_fork_open and absf(_route_s - Ep2LakeRoad.FORK_S) < FORK_REACH and not _in_departure_area
 
+## He means to take the auction road: near the fork he steers to the branch's side, or rides forward looking down the branch.
+func _wants_branch(direction: float) -> bool:
+	var gap: float = absf(_route_s - Ep2LakeRoad.FORK_S)
+	if not auction_fork_open or gap > FORK_LOOK_REACH:
+		return false
+	if gap < FORK_STEER_REACH and _move_input.x * direction * _fork_side() > 0.3:
+		return true
+	return _move_input.y > 0.3 and absf(wrapf(_look_yaw - Ep2LakeRoad.FORK_YAW, -PI, PI)) < FORK_LOOK_CONE
+
+## What this trail is for now that the river battle is done; before that, `lake_text` (the lake's own errand) goes on.
+func say_errand(lake_text: String = "") -> void:
+	if _hud == null:
+		return
+	if river_done and _horse_hp > 0:
+		_hud.objective = AUCTION_OBJECTIVE
+	elif lake_text != "":
+		_hud.objective = lake_text
+
 ## True once he has steered out onto the branch (world_routes hands him to the road, or takes_fork() resolves onto it the first time).
 func on_auction_fork() -> bool:
 	return _at_fork() and _lane * _fork_side() > FORK_TAKE and has_player_control()
 
 var _fork_ask_t: float = 0.0
+var _fork_told: bool = false
 func _tick_fork() -> void:
 	_fork_ask_t -= 1.0 / 30.0
-	if auction_fork_open and _fork_ask_t <= 0.0 and _route_s < Ep2LakeRoad.FORK_S + 260.0:
+	var gap: float = absf(_route_s - Ep2LakeRoad.FORK_S)
+	if auction_fork_open and gap < FORK_TELL and not _fork_told and _hud != null:
+		_fork_told = true
+		_hud.toast("AUCTION ROAD - TURN %s AT THE SIGN" % ("RIGHT" if fork_steer() > 0.0 else "LEFT"), 3.0)
+	elif gap > FORK_TELL + 20.0:
+		_fork_told = false
+	if river_done and _fork_ask_t <= 0.0 and _route_s >= Ep2LakeRoad.FORK_S + LAKE_ASK_PAST and not _lake_still_parked():
+		_fork_ask_t = 1.0
+		prebuild_requested.emit("logans_lake")       # a loaded run riding on past the fork: the lake is the next room, not the road
+		return
+	if auction_fork_open and _fork_ask_t <= 0.0 and _route_s < Ep2LakeRoad.FORK_S + (260.0 if _lake_still_parked() else LAKE_ASK_PAST - 20.0):
 		_fork_ask_t = 1.0
 		_fork_prebuild_asked = true
 		prebuild_requested.emit("auction_road")
@@ -2533,6 +2578,7 @@ func preview_road(room: Node) -> void:
 func from_auction_fork(p: Vector3) -> void:
 	_place_on_route(Vector3(p.x, 0.0, p.z), Ep2LakeRoad.FORK_S - 25.0, Ep2LakeRoad.FORK_S + 25.0)
 	_in_departure_area = false
+	say_errand()
 
 func take_fork() -> void:
 	if _resolved or not _handoff_ok():
@@ -2555,6 +2601,8 @@ func get_handoff() -> Dictionary:
 	result["arrived_mounted"] = _mounted and _horse_hp > 0
 	result["trail_seconds"] = _trail_time
 	result["bandits_down"] = _bandits_down
+	if river_done:
+		result["after_day88"] = true
 	return result
 
 ## Back from the lake (world routes): in the saddle of Dude's horse, or on foot because the horse was left drinking at the water.
@@ -2592,6 +2640,7 @@ func respawn_at_dude() -> void:
 	if _hud != null:
 		_hud.objective = "Dude patched you up and put you back on the horse. Ride to Logan's Lake, and leave Logan's back alone."
 		_hud.toast("BACK AT DUDE'S", 2.0)
+	say_errand()
 
 ## The horse's three-wound state; zero has already produced the UNHORSE event.
 func get_horse_hp() -> int:

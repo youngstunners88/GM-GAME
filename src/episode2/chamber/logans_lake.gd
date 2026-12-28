@@ -1988,7 +1988,8 @@ func adopt_trail(trail: Node3D) -> void:
 	_trail_lent_visuals = visuals
 	if trail.has_method("set_standing_at_lake"): trail.set_standing_at_lake(true)   # L5: its floor never lies over this lake's grass
 	_trail_hidden.clear()
-	for n in [trail.get("_lake_preview"), trail.get("_horse")]:
+	# (the trail is asleep while it stands here: its birds would hang still in the air)
+	for n in [trail.get("_lake_preview"), trail.get("_horse"), trail.get("_vultures"), trail.get("_carrion")]:
 		if n is Node3D and is_instance_valid(n) and (n as Node3D).visible and visuals.is_ancestor_of(n):
 			(n as Node3D).visible = false
 			_trail_hidden.append(n)
