@@ -21,8 +21,8 @@
   - **Auction:** its road, hall, smoke, flags and the two gentlemen are in sight from the start, no longer only after the river battle.
   - **Too early:** he can ride down the auction road, but the gentlemen stop him at a bar, tell him he is way too early, and his horse is led back. If he comes again they say it again. After the river battle the road opens as before.
   - **Trees gone inside the forest (second picture): cause not found.** The exact live build drew every tree in each order tried. The rooms no longer share their trees, and all trees are planted afresh each time he rides back in.
-  - **Not done:** the three new lines have no recorded voices yet; until then their words show at the top of the screen.
-  - **Tested:** new `ep2_one_world_ride_test`, 25 checks; the previous build fails it. Not checked: a phone; the new build in a browser.
+  - **Voices:** the gentlemen's three lines are recorded, in the voices these two already have, and their mouths move with the words.
+  - **Tested:** new `ep2_one_world_ride_test`, 26 checks; the previous build fails it. Not checked: a phone; the new build in a browser.
 
 - 2026-12-28 (newest): **The shot horse, the ride's music, the red marks in the sky, the auction road and the vultures** (ready, ships on the next train). Pictures: `docs/captures/lake-notes-1228/`.
   - **Shot horse:** it bleeds down the neck (seen from the saddle) and both flanks, and drips where it walks. At Logan's it steps round to show its flank; its head used to hide the work. Logan washes the blood off, salves the hole, lays a dressing and winds a bandage round. The work takes 12.8 s (was 9.2 s).
