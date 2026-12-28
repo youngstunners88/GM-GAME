@@ -136,6 +136,8 @@ func _test_fork() -> void:
 func _test_save() -> void:
 	var s: Ep2SessionRoot = _session()
 	var lake: LogansLakeChamber = await _to_lake_after_the_river(s)
+	s.capture_section_checkpoint()
+	_check("a save at the lake after the battle knows it was fought", bool(s.section_checkpoint["section"]["after_day88"]))
 	_ride_out(s, lake)
 	_check("he rides out onto the trail", s.get_active() is LakeTrailChamber)
 	s.capture_section_checkpoint()
