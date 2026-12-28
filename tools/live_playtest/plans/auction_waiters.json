@@ -1,0 +1,200 @@
+{
+ "goal": "In the auction hall each waiter carries the drinks tray level on the hand, clear of the clothes, with the glasses standing on it",
+ "shipped": "",
+ "room": "auction_road",
+ "preset": "dude",
+ "handoff": {},
+ "steps": [
+  {
+   "log": "c.set('_claim_done',true)"
+  },
+  {
+   "log": "c.set('_spooked',true)"
+  },
+  {
+   "place": "c.from_house(Vector3(1.5,0,-3))"
+  },
+  {
+   "until": "c.house()!=null and c.house().built",
+   "max": 120
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "c.house()._servers.size()"
+  },
+  {
+   "spy": {
+    "from": "c.house()._servers[0][0].global_position+Vector3(-0.7,1.35,1.9).rotated(Vector3(0,1,0),c.house()._servers[0][0].global_rotation.y)",
+    "at": "c.house()._servers[0][0].global_position+Vector3(0,1.0,0)",
+    "fov": 50
+   },
+   "shot": "server0_front_0"
+  },
+  {
+   "spy": {
+    "from": "c.house()._servers[0][0].global_position+Vector3(-2.0,1.35,0.2).rotated(Vector3(0,1,0),c.house()._servers[0][0].global_rotation.y)",
+    "at": "c.house()._servers[0][0].global_position+Vector3(0,1.0,0)",
+    "fov": 50
+   },
+   "shot": "server0_side_0"
+  },
+  {
+   "log": "c.house()._servers[0][0].held_prop('Auc_Tray').global_basis.y.normalized().y"
+  },
+  {
+   "spy": {
+    "from": "c.house()._servers[1][0].global_position+Vector3(-0.7,1.35,1.9).rotated(Vector3(0,1,0),c.house()._servers[1][0].global_rotation.y)",
+    "at": "c.house()._servers[1][0].global_position+Vector3(0,1.0,0)",
+    "fov": 50
+   },
+   "shot": "server1_front_0"
+  },
+  {
+   "spy": {
+    "from": "c.house()._servers[1][0].global_position+Vector3(-2.0,1.35,0.2).rotated(Vector3(0,1,0),c.house()._servers[1][0].global_rotation.y)",
+    "at": "c.house()._servers[1][0].global_position+Vector3(0,1.0,0)",
+    "fov": 50
+   },
+   "shot": "server1_side_0"
+  },
+  {
+   "log": "c.house()._servers[1][0].held_prop('Auc_Tray').global_basis.y.normalized().y"
+  },
+  {
+   "wait": 1.6
+  },
+  {
+   "spy": {
+    "from": "c.house()._servers[0][0].global_position+Vector3(-0.7,1.35,1.9).rotated(Vector3(0,1,0),c.house()._servers[0][0].global_rotation.y)",
+    "at": "c.house()._servers[0][0].global_position+Vector3(0,1.0,0)",
+    "fov": 50
+   },
+   "shot": "server0_front_1"
+  },
+  {
+   "spy": {
+    "from": "c.house()._servers[0][0].global_position+Vector3(-2.0,1.35,0.2).rotated(Vector3(0,1,0),c.house()._servers[0][0].global_rotation.y)",
+    "at": "c.house()._servers[0][0].global_position+Vector3(0,1.0,0)",
+    "fov": 50
+   },
+   "shot": "server0_side_1"
+  },
+  {
+   "log": "c.house()._servers[0][0].held_prop('Auc_Tray').global_basis.y.normalized().y"
+  },
+  {
+   "spy": {
+    "from": "c.house()._servers[1][0].global_position+Vector3(-0.7,1.35,1.9).rotated(Vector3(0,1,0),c.house()._servers[1][0].global_rotation.y)",
+    "at": "c.house()._servers[1][0].global_position+Vector3(0,1.0,0)",
+    "fov": 50
+   },
+   "shot": "server1_front_1"
+  },
+  {
+   "spy": {
+    "from": "c.house()._servers[1][0].global_position+Vector3(-2.0,1.35,0.2).rotated(Vector3(0,1,0),c.house()._servers[1][0].global_rotation.y)",
+    "at": "c.house()._servers[1][0].global_position+Vector3(0,1.0,0)",
+    "fov": 50
+   },
+   "shot": "server1_side_1"
+  },
+  {
+   "log": "c.house()._servers[1][0].held_prop('Auc_Tray').global_basis.y.normalized().y"
+  },
+  {
+   "wait": 1.6
+  },
+  {
+   "spy": {
+    "from": "c.house()._servers[0][0].global_position+Vector3(-0.7,1.35,1.9).rotated(Vector3(0,1,0),c.house()._servers[0][0].global_rotation.y)",
+    "at": "c.house()._servers[0][0].global_position+Vector3(0,1.0,0)",
+    "fov": 50
+   },
+   "shot": "server0_front_2"
+  },
+  {
+   "spy": {
+    "from": "c.house()._servers[0][0].global_position+Vector3(-2.0,1.35,0.2).rotated(Vector3(0,1,0),c.house()._servers[0][0].global_rotation.y)",
+    "at": "c.house()._servers[0][0].global_position+Vector3(0,1.0,0)",
+    "fov": 50
+   },
+   "shot": "server0_side_2"
+  },
+  {
+   "log": "c.house()._servers[0][0].held_prop('Auc_Tray').global_basis.y.normalized().y"
+  },
+  {
+   "spy": {
+    "from": "c.house()._servers[1][0].global_position+Vector3(-0.7,1.35,1.9).rotated(Vector3(0,1,0),c.house()._servers[1][0].global_rotation.y)",
+    "at": "c.house()._servers[1][0].global_position+Vector3(0,1.0,0)",
+    "fov": 50
+   },
+   "shot": "server1_front_2"
+  },
+  {
+   "spy": {
+    "from": "c.house()._servers[1][0].global_position+Vector3(-2.0,1.35,0.2).rotated(Vector3(0,1,0),c.house()._servers[1][0].global_rotation.y)",
+    "at": "c.house()._servers[1][0].global_position+Vector3(0,1.0,0)",
+    "fov": 50
+   },
+   "shot": "server1_side_2"
+  },
+  {
+   "log": "c.house()._servers[1][0].held_prop('Auc_Tray').global_basis.y.normalized().y"
+  },
+  {
+   "wait": 1.6
+  },
+  {
+   "spy": {
+    "from": "c.house()._servers[0][0].global_position+Vector3(-0.7,1.35,1.9).rotated(Vector3(0,1,0),c.house()._servers[0][0].global_rotation.y)",
+    "at": "c.house()._servers[0][0].global_position+Vector3(0,1.0,0)",
+    "fov": 50
+   },
+   "shot": "server0_front_3"
+  },
+  {
+   "spy": {
+    "from": "c.house()._servers[0][0].global_position+Vector3(-2.0,1.35,0.2).rotated(Vector3(0,1,0),c.house()._servers[0][0].global_rotation.y)",
+    "at": "c.house()._servers[0][0].global_position+Vector3(0,1.0,0)",
+    "fov": 50
+   },
+   "shot": "server0_side_3"
+  },
+  {
+   "log": "c.house()._servers[0][0].held_prop('Auc_Tray').global_basis.y.normalized().y"
+  },
+  {
+   "spy": {
+    "from": "c.house()._servers[1][0].global_position+Vector3(-0.7,1.35,1.9).rotated(Vector3(0,1,0),c.house()._servers[1][0].global_rotation.y)",
+    "at": "c.house()._servers[1][0].global_position+Vector3(0,1.0,0)",
+    "fov": 50
+   },
+   "shot": "server1_front_3"
+  },
+  {
+   "spy": {
+    "from": "c.house()._servers[1][0].global_position+Vector3(-2.0,1.35,0.2).rotated(Vector3(0,1,0),c.house()._servers[1][0].global_rotation.y)",
+    "at": "c.house()._servers[1][0].global_position+Vector3(0,1.0,0)",
+    "fov": 50
+   },
+   "shot": "server1_side_3"
+  },
+  {
+   "log": "c.house()._servers[1][0].held_prop('Auc_Tray').global_basis.y.normalized().y"
+  },
+  {
+   "wait": 1.6
+  },
+  {
+   "expect": "waiter 0 carries the tray level",
+   "is": "c.house()._servers[0][0].held_prop('Auc_Tray')==null or c.house()._servers[0][0].held_prop('Auc_Tray').global_basis.y.normalized().y>0.9"
+  },
+  {
+   "expect": "waiter 1 carries the tray level",
+   "is": "c.house()._servers[1][0].held_prop('Auc_Tray')==null or c.house()._servers[1][0].held_prop('Auc_Tray').global_basis.y.normalized().y>0.9"
+  }
+ ]
+}

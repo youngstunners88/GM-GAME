@@ -2000,5 +2000,101 @@
     "He runs Level 1 to the boss gate with real keys; one hit on the way."
    ]
   }
+ },
+ {
+  "master": "4df6ca5cad369496e8d8605165386ef48edc8f8b",
+  "run": 52171897302,
+  "live": "2026-12-27T21:12:58Z",
+  "played": "2026-12-28 00:35 UTC",
+  "verdicts": {
+   "woods_inferno_grip": [
+    "pass",
+    "Rifle upright in his closed left fist, right arm hanging free, front shoulders clean fur, over twelve pictures as he walks.",
+    {
+     "left_hand": [
+      "yes",
+      "front_0, front_1, left_0 to left_3: the wrist of the stock runs through the closed glove, fingers in front, thumb behind"
+     ],
+     "right_arm": [
+      "yes",
+      "front_0 to front_3, right_0 to right_3: right arm straight down, open hand by the holster, nothing in it"
+     ],
+     "upright": [
+      "yes",
+      "front_0 to front_3: barrel leans about 15 degrees outward from his head; stand_front of woods_inferno_look the same"
+     ],
+     "founder_9": [
+      "yes",
+      "front_1 beside inferno_stance_vs_picture.jpg: same fist, same lean, right arm free; walking in left_2 and right_2"
+     ]
+    }
+   ],
+   "woods_inferno_look": [
+    "pass",
+    "The stiff brown sheet behind his left upper arm is gone: left_1 and left_3 of woods_inferno_grip, arm_a and arm_b and walk_left show one line of dark fur from shoulder to elbow. Fur, straps and denim match front and back. New close pictures of both shoulders: the top of each has a slightly square corner, left like right."
+   ],
+   "river_rope_hands": [
+    "pass",
+    "Olive gloves, dark studded bracers with a readable leaf, his own green forearms through swing, throw and pulls (swing_00, cast_02, cast_06, pull1_01, pull5_01). His gun is away. Close up the palm shows a swirl like wood grain and small dark notches at the fingertips of the throwing glove."
+   ],
+   "lake_push_gloves": [
+    "pass",
+    "Both gloves olive in all pictures, the leaf medallion readable, the same green as on the gun just before (push_00 to push_11)."
+   ],
+   "lake_shipment_push": [
+    "fail",
+    "His rifle's barrel stands up between his two arms, held by nobody, while both his hands are on the crate: looking_down and push_0, in two plays. The new check says the rifle is still drawn. The game lowers the gun here but does not put it away; on the ridge, with the rope, it is put away. A pass on cbf377bb saw it and did not judge it. Hands, forearms and the crate's slide are right.",
+    {
+     "founder_5": [
+      "yes",
+      "looking_down, push_0, side_left: narrow at the bracer, swelling, raised veins and leaves, elbows bent, clean join"
+     ]
+    }
+   ],
+   "bar_inferno_shoulder": [
+    "pass",
+    "Shoulder, neck, scarf and strap stay whole as he drinks, bends and picks up his rifle (right_00 to right_11, behind_04 to behind_10)."
+   ],
+   "town_inferno_walk": [
+    "pass",
+    "Standing from six sides and walking: rifle upright in the left fist, no sheet behind the arm, back and straps whole."
+   ],
+   "town_bar_drinks": [
+    "pass",
+    "He drinks, sets the glass on the bar, takes his rifle up from the bar into his left fist; arms whole."
+   ],
+   "woods_quad_hide": [
+    "pass",
+    "Net and fir over the quad, he drags them off by hand. While he lifts the small fir with both hands his rifle is nowhere to be seen (side_03), then it is back in his fist (side_04): seen, not judged."
+   ],
+   "hideout_story": [
+    "pass",
+    "Winchester and helmet, five targets down, the door opens, he walks into the lift room. The first play ran out of rounds with one target left: the plan fired too few aimed shots, it now reloads once more. Film and lesson were skipped."
+   ],
+   "mine_lift_view": [
+    "pass",
+    "Inferno stands at arm's length by the gate, seen from belt to scarf, the bars and rock beside him in view; he never covers the screen."
+   ],
+   "mine_lift_corner": [
+    "pass",
+    "The plan was repaired and now looks at him: from the corner Inferno is in view from helmet to boots, he turns to the lever, the bars and moving rock beside him are clear, and both walk out into the wood."
+   ],
+   "river_bears": [
+    "pass",
+    "Two bears haul the crate, he hooks it and pulls it back, his gun away and back."
+   ],
+   "auction_waiters": [
+    "fail",
+    "New plan. Both waiters who bring drinks carry the tray on edge like a wheel beside the leg, through skirt and trousers, with the glasses lying sideways and the rim standing apart from the plate. All sixteen pictures (server0_front_0, server0_side_3, server1_side_0) and two plays. Measured: 1 is level; theirs is between -0.75 and -0.10."
+   ],
+   "auction_hall": [
+    "unclear",
+    "Dressed crowd, stage and fires; after the robbery they crouch and cover their heads. The film is skipped by the plan, so this cannot say it plays. The waiters' trays are judged in auction_waiters."
+   ],
+   "stockpile_killed": [
+    "unclear",
+    "The shot landed on his chest, not his head, and the plan's second round was not fired. He lies by the barrow and Lil Blunt goes to the cell, but whether he is dead cannot be told."
+   ]
+  }
  }
 ]

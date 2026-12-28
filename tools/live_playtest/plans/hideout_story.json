@@ -305,6 +305,102 @@
    "log": "c.get_molds_left()"
   },
   {
+   "key": "R"
+  },
+  {
+   "wait": 5
+  },
+  {
+   "face": "c.get_mold_position(0)"
+  },
+  {
+   "aim": 0.6
+  },
+  {
+   "face": "c.get_mold_position(0)"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "unaim": 1
+  },
+  {
+   "face": "c.get_mold_position(1)"
+  },
+  {
+   "aim": 0.6
+  },
+  {
+   "face": "c.get_mold_position(1)"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "unaim": 1
+  },
+  {
+   "face": "c.get_mold_position(2)"
+  },
+  {
+   "aim": 0.6
+  },
+  {
+   "face": "c.get_mold_position(2)"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "unaim": 1
+  },
+  {
+   "face": "c.get_mold_position(3)"
+  },
+  {
+   "aim": 0.6
+  },
+  {
+   "face": "c.get_mold_position(3)"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "unaim": 1
+  },
+  {
+   "face": "c.get_mold_position(4)"
+  },
+  {
+   "aim": 0.6
+  },
+  {
+   "face": "c.get_mold_position(4)"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "unaim": 1
+  },
+  {
    "expect": "he shoots every target down",
    "is": "c.get_molds_left()==0"
   },
