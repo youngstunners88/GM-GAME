@@ -1,0 +1,17 @@
+scripts/security-sentinel.sh --fail-on=high
+total 15.84 s with the profiler on, exit 0, commit 452eaedd
+   11.44 s   72%  security-sentinel.sh:149 grep -vE '(^|/)skills-lock\.json$'
+    1.22 s    8%  security-sentinel.sh:77 head -10
+    0.69 s    4%  security-sentinel.sh:100 grep -v 'DEMO_ADDRESS\|0xDEMO'
+    0.68 s    4%  security-sentinel.sh:198 grep -rn 'JavaScriptBridge\.eval' src/
+    0.64 s    4%  security-sentinel.sh:161 grep -rn 'OS\.execute' src/
+    0.64 s    4%  security-sentinel.sh:169 grep -rn 'Expression\.new\|class Expression' src/
+    0.38 s    2%  security-sentinel.sh:202 grep -rl 'JavaScriptBridge\.eval' src/
+    0.06 s    0%  security-sentinel.sh:92 grep -v '^$'
+    0.02 s    0%  security-sentinel.sh:359 cut '-d|' -f3
+    0.01 s    0%  security-sentinel.sh:224 grep -rn 'FileAccess\.open(' src/ '--include=*.gd'
+    0.01 s    0%  security-sentinel.sh:358 for r in "${RESULTS[@]}"
+    0.00 s    0%  security-sentinel.sh:53 '[' PASS = FAIL ']'
+    0.00 s    0%  security-sentinel.sh:211 perl -0777 -ne '
+    0.00 s    0%  security-sentinel.sh:85 grep -qE '^\.env($|\*|\.)' .gitignore
+    0.00 s    0%  security-sentinel.sh:263 grep -q 'SHA512-SUMS\|BUTLER_SHA256' .github/workflows/export-game.yml

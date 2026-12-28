@@ -9,6 +9,7 @@ coach, "The Lesson 3.1"; kept current by skill `context-md-upkeep`.)
 - `docs/episode2-quality/<topic>-<date>/`: proof per visual change - before/after boards, capture PNG/JPGs, measured reports (JSON).
   Tests may read a report from here (e.g. the rifle logo gate reads `lil-blunt-rifle-logo-2026-10-10/logo_fix_report.json`).
 - `docs/model-responses/<date>-<topic>.md`: raw outside-model answers (Astra, DeepSeek). Advice, never facts.
+- `docs/performance/`: what is slow (ranked), and before/after numbers for every speedup. Skill `measured-speedup`.
 - `docs/pck_budget_doc.md`: every pack addition with its size.
 - `docs/security/`: audit log + checklist (security sentinel).
 - Founder motion transcript/archive and adaptation: `design/ep2/motion/`; route through `ep2-character-performance`. Clip-plan validation is input evidence, not a rendered animation/contact approval.

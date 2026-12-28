@@ -148,7 +148,9 @@ jobs:
       - name: Security Sentinel
         env:
           LC_ALL: C  # compares bytes: the same findings, several times faster on the game's binary files
-        run: ./scripts/security-sentinel.sh --fail-on=high
+        run: |
+          ./scripts/security-sentinel.sh --fail-on=high
+          bash tests/security_sentinel_test.sh
 
       # FOUNDER-LOCKED FRONT PAGE. The founder builds in several sessions in
       # parallel; his approved title screen must not change unless he says so.

@@ -8,6 +8,7 @@ Your role comes from `python3 scripts/ship.py go`. This page says which room to 
 | Ship a finished change | `ops/shipping/README.md`: `ship.py ready` and nothing else | `ship-lanes` |
 | Fix a HELD branch, or a gate that fails | `ops/shipping/CHECK.md` | `ship-lanes` ("HELD branch"), `ep2-ship-gate-traps` for a gate you did not touch |
 | Know why shipping is slow, what fails most | `python3 scripts/ship.py speed`, `ops/shipping/CHECK.md` | |
+| Make a check, script or build step faster | `docs/performance/OPTIMIZATION.md` | `measured-speedup` |
 | Change the check or the train itself | `ops/shipping/CHECK.md`, then the code it names | `be-superintelligent` for a big change |
 | Add or repair a gate, hook or probe; "all checks passed and it still broke" | `docs/quality/HARNESS_AUDIT_2026-12-26.md` | `check-that-bites` |
 | Mediate between the accounts, take over shipping | `ops/shipping/ORCHESTRATOR.md` | `ship-handover`, `account-shift` |
