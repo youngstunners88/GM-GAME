@@ -32,6 +32,7 @@ var _line_t: float = 0.0
 var _led: float = 0.0
 var _rig: AuctionRoadChamber                       # used as the builder of its own pieces; never in the tree, never played
 var _hud: Object
+var _voice: AudioStreamPlayer                       # the line being said
 
 
 func _init() -> void:
@@ -187,6 +188,7 @@ func _next_line() -> void:
 	var take: AudioStream = Ep2TownVoiceBank.stream(id)
 	if take != null:
 		AudioManager.play_voice(id, take)
+		_voice = AudioManager._voice_player
 		AudioManager.duck_for_speech(_line_t)
 	else:
 		_tell("%s: \"%s\"" % [str(row[1]).capitalize(), row[2]])
@@ -222,6 +224,8 @@ func shoot(m: Ep2TownFolk) -> void:
 	m.fall_dead()
 	if talk == Talk.TALKING or talk == Talk.TURNING:
 		talk = Talk.DONE                             # nobody talks on over a dead man
+		if is_instance_valid(_voice):
+			_voice.stop()
 		_tell(SHUT_LINE)
 
 

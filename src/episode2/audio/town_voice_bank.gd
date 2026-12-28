@@ -1754,6 +1754,30 @@ const LINES: Dictionary = {
 		"ready": true,
 		"path": "res://src/episode2/audio/town_main/road_clerk_2.ogg"
 	},
+	"road_early_clerk_1": {
+		"speaker": "clerk",
+		"text": "Whoa there, rider. You're way too early. There's no auction yet, and nobody goes through to the grounds.",
+		"seconds": 6.505042,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/road_early_clerk_1.ogg"
+	},
+	"road_early_officer_1": {
+		"speaker": "bald_worker",
+		"text": "Way too early, friend. Settle your business at Logan's Lake and down on the river first, then come back.",
+		"seconds": 6.305,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/road_early_officer_1.ogg"
+	},
+	"road_early_clerk_2": {
+		"speaker": "clerk",
+		"text": "Turn that horse around. The lake is back the way you came.",
+		"seconds": 3.447125,
+		"start_seconds": 0.057875,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/road_early_clerk_2.ogg"
+	},
 	"road_lb_wait": {
 		"speaker": "lil_blunt",
 		"text": "Easy now. Wait here with the others.",

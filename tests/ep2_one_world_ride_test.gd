@@ -132,6 +132,7 @@ func _auction_too_early(s: Ep2SessionRoot, trail: LakeTrailChamber) -> void:
 	var wide: float = 0.0
 	var step_max: float = 0.0
 	var held: bool = false
+	var mouths: Dictionary = {}                        # line -> its speaker's mouth said it
 	var before: Vector3 = trail._player_pos
 	var t: float = 0.0
 	var early: Object = trail.get("early")
@@ -144,11 +145,16 @@ func _auction_too_early(s: Ep2SessionRoot, trail: LakeTrailChamber) -> void:
 		far = maxf(far, _road_s(trail._player_pos))
 		if early != null:
 			held = held or early.call("holds_him")
+			var line: String = (early.get("said") as Array).back() if not (early.get("said") as Array).is_empty() else ""
+			if line != "" and early.call("holds_him"):
+				var who: Ep2Mouth = Ep2Mouth.of(early.get("officer" if "officer" in line else "clerk"))
+				mouths[line] = mouths.get(line, false) or (who != null and who.line == line and Ep2TownVoiceBank.stream(line) != null)
 			if early.call("turns_him"):
 				break
 	var said: Array = early.get("said") if early != null else []
 	check("he can turn off onto the auction road and ride down it", far > 60.0, "%.0f m, %s" % [far, trail.get_script().resource_path.get_file()])
 	check("the two claim men stop him and speak: three lines, both men", held and said.size() == 3, str(said))
+	check("...in recorded voices, each man's own mouth moving with his line", mouths.size() == 3 and not mouths.values().has(false), str(mouths))
 	check("...and the words are 'way too early'", trail._hud.speech_log.any(func(l: String) -> bool: return "way too early" in l.to_lower()))
 	check("he never gets past them", far > 60.0 and far < STOP_BEFORE, "%.1f m of %.0f" % [far, AuctionRoadChamber.CLAIM_S])
 	if early == null:
@@ -194,7 +200,8 @@ func _auction_too_early(s: Ep2SessionRoot, trail: LakeTrailChamber) -> void:
 	check("coming back too early he is told again", (early.get("said") as Array).size() > n)
 	early.call("shoot", early.get("clerk"))
 	await _frame(s)
-	check("a claim man shot there drops and says no more", not early.call("holds_him") and (early.get("down") as Dictionary).size() == 1)
+	check("a claim man shot there drops and says no more", not early.call("holds_him") and (early.get("down") as Dictionary).size() == 1
+		and not AudioManager.is_voice_playing())
 	# the auction opens: the real road stands in the early one's place
 	trail._place_at_distance(Ep2LakeRoad.FORK_S - 60.0)
 	trail.auction_fork_open = true
