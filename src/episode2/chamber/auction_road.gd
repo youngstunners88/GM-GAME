@@ -1085,6 +1085,7 @@ func _tick_film(delta: float) -> void:
 	if Ep2Extras.has(HEIST_SONG):
 		f.continue_track = HEIST_SONG
 		f.song_video_offset = Ep2HeistFilm.SONG_AT
+		f.music_fade = 1.2
 	add_child(f)
 	f.finished.connect(_on_heist_film_done)
 	draw_world(false)

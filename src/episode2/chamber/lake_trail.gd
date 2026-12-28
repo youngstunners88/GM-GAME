@@ -80,6 +80,7 @@ const BANDIT_SPECS: Array = [
 	{"s": 352.0, "lat": -9.0, "ambush": 1}, {"s": 368.0, "lat": 11.0, "ambush": 1},
 	{"s": 405.0, "lat": -10.0, "ambush": 1}, {"s": 421.0, "lat": 9.0, "ambush": 1}, {"s": 339.0, "lat": 12.0, "ambush": 1},
 ]
+const BARK_MUSIC_DB := -9.0
 const BANDIT_BARKS: Array = ["jh_bandit_1", "jh_bandit_2", "jh_bandit_3"]
 const RUSH_SPEED := 4.6
 const RUSH_AIM_SPEED := 2.6                  # he keeps coming, slower, while his gun is up
@@ -2414,7 +2415,8 @@ func _say_trail_line(id: String) -> void:
 			caption = Ep2JackHammer.toast_text(line)
 	if _hud != null and caption != "":
 		_hud.speech(caption, Ep2Speech.pace(id, caption), Ep2Speech.voiced(id))
-	_speak(id)
+	line_spoken.emit(id)
+	AudioManager.play_voice(id, Ep2TownVoiceBank.stream(id), true)      # the song settles under him, it never drops out
 
 func _bandit_bark(index: int) -> void:
 	var b: Dictionary = _bandits[index]
@@ -2437,7 +2439,7 @@ func _bandit_bark(index: int) -> void:
 	_bandit_voice.position=_bandit_world_position(b)+Vector3(0,1.5,0)
 	_bandit_voice.play()
 	Ep2Mouth.hear(_bandit_voice)
-	AudioManager.duck_for_speech(stream.get_length())
+	AudioManager.duck_for_speech(stream.get_length(), BARK_MUSIC_DB, true)
 
 func _flash(at: Vector3) -> void:
 	var light := OmniLight3D.new()
