@@ -30,3 +30,7 @@ allowed-tools: Read, Grep, Glob, Bash, Write, Edit
 `ep2_stockpile_pick_smoke_test`, `ep2_stockpile_test`, `ep2_stockpile_life_test`, `ep2_stockpile_way_test`, `ep2_stockpile_fright_test`,
 `ep2_stockpile_wounds_test` (`only=hits|held|errand|jail|rollback|voice`, `only=work part=0/4..3/4`).
 Look: `tools/ep2_shots/stockpile_crew_shot.tscn -- <dir> founder,pick,smoke,push 22,30,62` (`founder` is his own angle).
+
+## Hands on tools
+A body with 24 or 28 bones has no fingers: its hand stays flat on the tool whatever `reach(..., hold)` asks for. Before giving a man a tool, run
+`python3 tools/ep2_forge/add_finger_bones.py <body>.glb` (`--check` shows what it finds), import, and look at the hand close up. Gate: `ep2_stockpile_motion_test`.

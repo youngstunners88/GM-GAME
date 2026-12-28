@@ -4114,6 +4114,8 @@ func _tick_hotel(delta: float, story_busy: bool = false) -> void:
 			_hotel.company_revealed_here.connect(_on_company_revealed)
 	_hotel.tick(delta, _player_pos, _look_yaw, story_busy)
 	_night.step(delta)
+	if _night.watching_door():
+		_watch_night_door(delta)
 	if has_player_control() and not _mounted and _hotel.night_begins(_player_pos):
 		_hotel_try()
 	if not _climbing() and not _on_balcony() and not _mounted and not _depart_mounted:
@@ -4181,14 +4183,33 @@ func _hotel_try() -> bool:
 			return true
 		return false
 	if _hotel.at_bed(_player_pos) and _hotel.nights_paid > 0:
-		return _night.start(func() -> void:
+		var facing: float = _look_yaw
+		return _night.start(_hotel.night_room("B"), func() -> void:
+			_look_yaw = facing
+			_look_pitch = 0.0
 			_hotel.try_sleep(_player_pos)
 			_hotel_rest(guests), _hotel_morning)
 	return false
 
-## The light is back: what he has to say for himself.
+const MORNING_BREATH := 0.6                      # s of quiet before each voice of the morning
+
+## The light is back: the door opens, he says what he thinks of it, and nobody in the house speaks until he has.
 func _hotel_morning() -> void:
-	Ep2LbSays.say(self, ["hotel_lb_morning", "hotel_lb_morning_2"][(_night.nights - 1) % 2], 0.4, true)
+	_hotel.night_over()
+	var id: String = ["hotel_lb_morning", "hotel_lb_morning_2"][(_night.nights - 1) % 2]
+	if Ep2LbSays.say(self, id, MORNING_BREATH, true):
+		_hotel.hold_talk(MORNING_BREATH * 2.0 + Ep2TownVoiceBank.stream(id).get_length())
+
+## Before the dark he steps clear of the doorway and watches the door shut.
+func _watch_night_door(delta: float) -> void:
+	if _hotel.in_parlour(_player_pos) or _hotel.at_parlour(_player_pos):
+		var to: Vector3 = _hotel.world_of(Ep2GrandHotel.NIGHT_STAND)
+		_player_pos = _player_pos.move_toward(Vector3(to.x, _player_pos.y, to.z), 1.1 * delta)
+	var d: Vector3 = _hotel.night_door() - (_player_pos + Vector3.UP * eye_height)
+	var k: float = 1.0 - exp(-3.6 * delta)
+	_look_yaw = lerp_angle(_look_yaw, atan2(d.x, d.z), k)
+	_player_yaw = _look_yaw
+	_look_pitch = lerpf(_look_pitch, atan2(d.y, Vector2(d.x, d.z).length()), k)
 
 ## The way over the street between two doors, round whatever stands in it.
 func _street_way(from: Vector2, to: Vector2) -> Array:
@@ -4196,7 +4217,7 @@ func _street_way(from: Vector2, to: Vector2) -> Array:
 
 ## Scarlett and Daisy's night: black, and in the morning Daisy goes over to the bathhouse to freshen up.
 func _hotel_company_night() -> void:
-	_night.start(func() -> void:
+	_night.start(_hotel.night_room("A"), func() -> void:
 		_player_pos = _hotel.world_of(Ep2GrandHotel.WAKE_AT)
 		_hotel.wake_girls()
 		look_at_now(_hotel.world_of(Ep2GrandHotel.DAISY_WAKES + Vector3(0.0, 1.35, 0.0)))
