@@ -17,7 +17,8 @@
           "claude/dazzling-euler-elf45h",
           "a0fc96eb3dc3072f705d34f7e2291f1fd3885ec5"
         ]
-      ]
+      ],
+      "retried": true
     },
     "landed": {
       "sha": "9e28e402da14b04e032b31292dce61b3aae6ae85",
