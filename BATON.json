@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798464642.4304543,
   "lease_until": 1798469142.4304543,
-  "train": "claude/train-20261228-1416-9270b5b5",
+  "train": "claude/train-20261228-1430-fd2fb7fa",
   "auto": {
     "held": {
       "codex/dialogue-sharps": {
@@ -14,7 +14,16 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261228-1430-fd2fb7fa",
+      "sha": "fd2fb7fa38d80c209a39cea36da581a7f11a3795",
+      "aboard": [
+        [
+          "claude/fervent-brahmagupta-ruizdl",
+          "76eb438837a90b80e9ad99a7885e523c184ed3f5"
+        ]
+      ]
+    },
     "landed": {
       "sha": "9270b5b5a31d835aa61d30c2ba83c2c62049dcd8",
       "branches": [
