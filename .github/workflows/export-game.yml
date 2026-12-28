@@ -1289,6 +1289,10 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_town_people_test.tscn 2>&1 | tee town-people-tests.log
           grep -q 'EP2_TOWN_PEOPLE: ALL PASS' town-people-tests.log || { echo "GATE_MISSING town-people-tests.log: EP2_TOWN_PEOPLE: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' town-people-tests.log | head -30; tail -8 town-people-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' town-people-tests.log; then exit 1; fi
+          # The town's fixed places (floor heights, seats, building corners) are looked up, not worked out again: same answers as the formula.
+          timeout 120 "$GODOT_BIN" --headless res://tests/ep2_town_lookup_test.tscn 2>&1 | tee town-lookup-tests.log
+          grep -q 'EP2_TOWN_LOOKUP: 5 checks, 0 failed' town-lookup-tests.log || { echo "GATE_MISSING town-lookup-tests.log: EP2_TOWN_LOOKUP: 5 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' town-lookup-tests.log | head -30; tail -8 town-lookup-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' town-lookup-tests.log; then exit 1; fi
           # Full thirteen-person autonomy: ten minutes, avoidance, danger, social memory and malformed saves.
           timeout 600 "$GODOT_BIN" --headless res://tests/ep2_town_autonomy_test.tscn 2>&1 | tee town-autonomy-tests.log
           grep -q 'EP2_TOWN_AUTONOMY: ALL PASS' town-autonomy-tests.log || { echo "GATE_MISSING town-autonomy-tests.log: EP2_TOWN_AUTONOMY: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' town-autonomy-tests.log | head -30; tail -8 town-autonomy-tests.log; exit 1; }

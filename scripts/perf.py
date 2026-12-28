@@ -2,7 +2,7 @@
 """Measure before optimising, and prove the gain after (docs/performance/OPTIMIZATION.md).
 
   perf.py rank                                 the slowest gates of the full check
-  perf.py profile NAME -- COMMAND...           where a python or bash command spends its time
+  perf.py profile NAME -- COMMAND...           where a python, bash or Godot command spends its time
   perf.py before NAME [-n 5] -- COMMAND...     the number before the change
   perf.py after NAME                           the same command again, and the verdict
   perf.py report [--check]                     rebuild shipped-optimizations.md
@@ -177,17 +177,37 @@ def python_rows(command, log):
     return code, {f"{Path(f).name}:{line} {name} (called {n} times)": own for (f, line, name), (_, n, own, _, _) in stats.items()}
 
 
+def godot_rows(command, log):
+    """Godot's own script profiler. It writes about one frame a second, so a long test that lives in few frames is covered whole
+    and a test that plays frames is sampled. The first frame is the loading; it is left out when others follow."""
+    with open(log, "w") as out:
+        code = subprocess.run([command[0], "-d", "--profiling", *command[1:]], cwd=ROOT, env=real_env(),
+                              stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT).returncode
+    frames = Path(log).read_text(errors="replace").split("FRAME: total: ")[1:]
+    if len(frames) > 3:
+        frames = frames[1:]
+        print(f"{len(frames)} sampled frames")
+    cost, calls = defaultdict(float), defaultdict(int)
+    for frame in frames:
+        for m in re.finditer(r"^\d+:(\S.*)\n\ttotal: \S+ % \tself: ([\d.e-]+)/\S+ % tcalls: (\d+)", frame, re.M):
+            cost[m[1]] += float(m[2])
+            calls[m[1]] += int(m[3])
+    if not cost:
+        sys.exit("No profile came back: the scene did not run, or it was cut off in its first frame.")
+    return code, {f"{what.replace('res://', '')} (called {calls[what]} times)": sec for what, sec in cost.items()}
+
+
 def profile(name, command):
     bench_file(name)
     tool = Path(command[0]).name
-    kind = bash_rows if tool in ("bash", "sh") else python_rows if tool.startswith("python") else None
+    kind = bash_rows if tool in ("bash", "sh") else python_rows if tool.startswith("python") else godot_rows if tool.lower().startswith("godot") else None
     if not kind:
-        sys.exit("profile reads 'python3 file.py' and 'bash file.sh'. For the game use the probes named in OPTIMIZATION.md.")
+        sys.exit("profile reads 'python3 file.py', 'bash file.sh' and a Godot program with a scene. See the table in OPTIMIZATION.md for other probes.")
     command = [shutil.which(command[0]) or command[0], *command[1:]]
     with tempfile.TemporaryDirectory() as tmp:
         code, cost = kind(command, str(Path(tmp) / "profile"))
     total = sum(cost.values()) or 1
-    lines = [f"{sec:8.2f} s {sec / total:5.0%}  {what[:150]}" for what, sec in sorted(cost.items(), key=lambda i: -i[1])[:15]]
+    lines = [f"{sec:8.2f} s {sec / total:5.0%}  {what[:170]}" for what, sec in sorted(cost.items(), key=lambda i: -i[1])[:15]]
     text = f"{' '.join(command[1:])}\ntotal {total:.2f} s with the profiler on, exit {code}, commit {commit()}\n" + "\n".join(lines) + "\n"
     out = HOME / "profiles" / f"{name}.txt"
     out.parent.mkdir(parents=True, exist_ok=True)

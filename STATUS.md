@@ -1,5 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-28 (newest): **The slowest build checks take about half the time** (ready, ships on the next train). Players should see no difference; every check still runs.
+  - **Picture checks:** the town and stable-yard pictures now draw only the frames that are kept. Measured here: one town part 88 s instead of 172 s, the yard 31 s instead of 67 s. All 32 yard pictures match to the pixel on a fixed clock; the town pictures differ no more than two runs of the old code do.
+  - **Town test:** 136 s instead of 199 s. The game worked out where buildings and saloon seats are again and again on every frame; now it looks them up. Same answers at 216,720 points.
+  - **Machines:** GitHub's eight test machines were unevenly loaded (slowest 454 s, quickest 251 s). They share the work by fresh times now, about 330 s each by calculation. The real time shows after the first run.
+  - **Tested:** 15 related checks pass here, one of them new (`ep2_town_lookup_test`). Not checked: a browser, a phone.
+
 - 2026-12-28 **Boss films, mine cart and elevator boarding** (ready for release)
   - The stage-three wipe no longer pauses for Episode 2. The game prepares it during the level, spacing out slow loads. A warmed story cut starts the cart without building the lift first.
   - The facility builds in smaller pieces during the film and resumes shader preparation after a slow frame. The lift and woods use smaller hidden views. Woods construction waits through the lever pull.

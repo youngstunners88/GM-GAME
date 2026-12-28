@@ -79,6 +79,20 @@ class PerfTool(unittest.TestCase):
         got = self.run_tool("profile", "py", "--", "python3", str(slow))
         self.assertIn("sleep", got.stdout.splitlines()[2])
 
+    def test_profile_reads_the_game_profiler(self):
+        fake = self.dir / "godot-fake"
+        fake.write_text("""#!/bin/bash
+for i in 1 2 3 4; do
+printf 'FRAME: total: 1.0 script: 0.5/50 %%\\n0:res://a.gd::1::A.slow\\n\\ttotal: 0.3/30 %% \\tself: 0.2/20 %% tcalls: 3\\n1:res://a.gd::9::A.quick\\n\\ttotal: 0.1/1 %% \\tself: 0.01/1 %% tcalls: 1\\n'
+done
+""")
+        fake.chmod(0o755)
+        got = self.run_tool("profile", "game", "--", str(fake), "--headless", "res://tests/x.tscn")
+        self.assertIn("3 sampled frames", got.stdout, got.stderr)
+        self.assertRegex(got.stdout, r"0\.60.*A\.slow \(called 9 times\)")
+        fake.write_text("#!/bin/bash\n")
+        self.assertIn("No profile came back", self.run_tool("profile", "game", "--", str(fake), "x").stderr)
+
     def test_profile_refuses_what_it_cannot_read(self):
         self.assertIn("probes", self.run_tool("profile", "job", "--", "ls").stderr)
 
