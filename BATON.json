@@ -9,25 +9,14 @@
   "auto": {
     "held": {},
     "suspects": [
-      "claude/dazzling-euler-elf45h",
       "codex/dialogue-sharps"
     ],
-    "train": {
-      "branch": "claude/train-20261228-1351-7b61d703",
-      "sha": "7b61d7034219d028c4c695af0ff8cce0b11b6d24",
-      "aboard": [
-        [
-          "claude/dazzling-euler-elf45h",
-          "5adce380dafd19ab80e0b0560db5f878f7327b3d"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "a93186012a8cc32008c0526b4555eb6bf190fe89",
+      "sha": "7b61d7034219d028c4c695af0ff8cce0b11b6d24",
       "branches": [
-        "claude/bold-mccarthy-89kfvr"
-      ],
-      "live": true
+        "claude/dazzling-euler-elf45h"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
