@@ -1274,7 +1274,7 @@
       "since": 1798296450.5199106
     },
     "acct-dc90a8": {
-      "seen": 1798403858.6732268,
+      "seen": 1798418302.5525978,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -1287,6 +1287,13 @@
       "session": "79ef007d-51f9-5c71-b616-15d9afbf16e7",
       "state": "working",
       "at": 1798403858.67323
+    },
+    "claude/fix-auction-waiters-4df6": {
+      "brief": "Task: in the auction hall each waiter carries the drinks tray level on the raised right hand, clear of the clothes, glasses standing, walking and standing (goal auction_waiters). Context: ep2_auction_house.gd _people_job_list attaches Auc_Tray to a hanging hand; plan tools/live_playtest/plans/auction_waiters.json shows it. Approach: a raised-forearm skeleton modifier like Ep2AskHand, tray held level above the palm; robbery drop in _panic and ep2_heist_aftermath must still work. Constraints: no change to routes, guests, robbery, plan, goal, verdicts, front page. Done: before/after pictures, tests/ep2_auction_waiter_tray_test (level number) fails on master, ep2_auction_* and ep2_heist_film tests pass, ship.py ready.",
+      "holder": "acct-dc90a8",
+      "session": "0b63f03f-3cdd-5abd-ae73-96aaaa6e11a2",
+      "state": "working",
+      "at": 1798418302.5526006
     }
   },
   "playtest": {
