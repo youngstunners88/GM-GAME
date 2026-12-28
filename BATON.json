@@ -1343,7 +1343,7 @@
       "since": 1798296450.5199106
     },
     "acct-dc90a8": {
-      "seen": 1798461458.6817338,
+      "seen": 1798461756.9513412,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -1373,6 +1373,13 @@
       "session": "becd3f10-59fd-5237-ae60-8461d0b3d59c",
       "state": "working",
       "at": 1798461458.6817367
+    },
+    "claude/fervent-brahmagupta-ruizdl": {
+      "brief": "Task: founder note 2026-12-28 (one world on the lake trail). W1 the forest (woods he came from + lake forest) must stand on the horizon all along the ride to Logan's Lake; W2 the auction grounds must be visible from the trail before the river battle; W3 a player who turns off to the auction before the river battle is stopped and turned back by the gentlemen there, who tell him he is way too early. Context: src/episode2/chamber/lake_trail.gd (fork, preview_road, adopt_departure), auction_road.gd, session/world_routes.gd; skills ep2-world-is-one-place, ep2-auction-road-f9. Constraints: story order unchanged, no fades/teleports, no freeze (ep2-freeze-prevention), front page locked. Done: before/after captures from the real session, a gate that fails on old master, skills + ROUTING row, STATUS.md, ship.py ready.",
+      "holder": "acct-dc90a8",
+      "session": "8287ce76-9950-5b36-bdb1-45393f7b137f",
+      "state": "working",
+      "at": 1798461756.9513445
     }
   },
   "playtest": {
