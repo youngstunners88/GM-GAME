@@ -25,6 +25,7 @@ Skill: `measured-speedup`.
 | Slow thing | Measure | Number that counts |
 |---|---|---|
 | A Python or bash script or check | `python3 scripts/perf.py profile NAME -- python3 file.py` | `perf.py before` / `after` |
+| A game test or scene, by function | `python3 scripts/perf.py profile NAME -- "$GODOT_BIN" --headless --path . res://tests/x.tscn` | seconds of the test, two runs each side. The profiler slows small functions most: it ranks, it does not measure |
 | The full check, by gate | `python3 scripts/perf.py rank` | the gate's own seconds, then `ship.py speed` after it landed |
 | Ready to live, wasted runs | `python3 scripts/ship.py speed --days 2` | typical minutes |
 | A stall when a room is entered | skill `ep2-prebuild-frame-budget`, `tools/ep2_perf/` | heaviest step in ms |
@@ -48,4 +49,6 @@ Skill: `measured-speedup`.
 - **The first run reads from disk.** The key scan took over 50 s cold and 12 s warm on the same code. `perf.py` does one run that is not counted.
 - **Locale.** In UTF-8 `grep` needs minutes on models and pictures, in `LC_ALL=C` seconds. Python hands UTF-8 to what it starts.
 - **A pipe is one line** in a bash profile: its time stands at the command that was started last. Go by the line number.
+- **A capture draws frames nobody keeps.** Turn the viewport's drawing off while the picture settles, on for the frame that is saved.
+- **Compare a picture run with itself first.** Animals move on their own clock: 80 of 160 town pictures differ between two runs of the same code. `--fixed-fps 60` takes the real clock out: 32 of 32 yard pictures then match to the pixel.
 - **Two things at once** on one machine spoil both numbers.

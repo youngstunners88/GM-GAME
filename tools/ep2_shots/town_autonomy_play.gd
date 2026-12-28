@@ -128,7 +128,11 @@ func point_camera(ground: Vector3, focus: Vector3) -> void:
 		get_tree().quit(1)
 
 func capture(label: String) -> void:
-	for frame in 2: await RenderingServer.frame_post_draw
+	# The picture settles over two frames, but only the one that is saved is drawn: drawing is nearly all of this script's time.
+	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	await RenderingServer.frame_post_draw
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	await RenderingServer.frame_post_draw
 	var error: int = vp.get_texture().get_image().save_jpg(out.path_join(label + ".jpg"), .86)
 	if error != OK:
 		push_error("TOWN_AUTONOMY_PLAY: cannot write " + label)

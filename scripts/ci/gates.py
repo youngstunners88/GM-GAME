@@ -238,6 +238,10 @@ def audit(parts, jobs):
             print(f"AUDIT FAILED: {why}")
             return 1
     print("AUDIT OK: every line runs, once")
+    unknown = [g["name"] for g in found if g["name"] not in times().get("seconds", {})]
+    if unknown:
+        print(f"::notice title=Gate times are old::{len(unknown)} gates have no measured time, so the machines finish unevenly. "
+              "After a green full check: python3 scripts/ship-metrics.py gates <run id> --write")
     return 0
 
 
