@@ -5,19 +5,22 @@
   "session": "github-robot",
   "seen": 1798464642.4304543,
   "lease_until": 1798469142.4304543,
-  "train": "claude/train-20261228-1407-489328c5",
+  "train": "claude/train-20261228-1416-9270b5b5",
   "auto": {
-    "held": {},
-    "suspects": [
-      "codex/dialogue-sharps"
-    ],
+    "held": {
+      "codex/dialogue-sharps": {
+        "mark": "a79b880791446d8b8992fcf5d398162cbb02f06a",
+        "why": "checks failed at ep2_playtest_dude_test, run 52311626360"
+      }
+    },
+    "suspects": [],
     "train": {
-      "branch": "claude/train-20261228-1407-489328c5",
-      "sha": "489328c5f6a2f61936cdac5ad99740df1ccf4100",
+      "branch": "claude/train-20261228-1416-9270b5b5",
+      "sha": "9270b5b5a31d835aa61d30c2ba83c2c62049dcd8",
       "aboard": [
         [
-          "codex/dialogue-sharps",
-          "a79b880791446d8b8992fcf5d398162cbb02f06a"
+          "claude/trusting-sagan-q35d9z",
+          "5ee00f6c82011b31f400a6e657c3490e722b6f43"
         ]
       ]
     },
