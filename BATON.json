@@ -1323,7 +1323,7 @@
       "since": 1798296450.5199106
     },
     "acct-dc90a8": {
-      "seen": 1798459432.2455754,
+      "seen": 1798461458.6817338,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -1346,6 +1346,13 @@
       "session": "b465d99b-c654-57b4-87e7-311ca0beb628",
       "state": "working",
       "at": 1798459432.2455792
+    },
+    "claude/dazzling-euler-elf45h": {
+      "brief": "Task: founder notes 2026-12-28 (lake/trail): V1 wounded horse shows blood and Logan visibly patches it; V2 trail music goes smoothly mount -> trail -> Hammer's men; V3 stray red blood marks in the sky; V4 after the river battle he can ride to the auction (HUD still says 'horse is shot, Logan waits'); V5 vultures fly better and are heard. Context: logans_lake.gd, lake_trail.gd, ep2_horse_patch.gd, ep2_trail_vultures.gd. Constraints: Episode 2 locks, no regressions, comments current intent only. Done: each has a gate that fails before and passes after, captures looked at, ship.py ready.",
+      "holder": "acct-dc90a8",
+      "session": "becd3f10-59fd-5237-ae60-8461d0b3d59c",
+      "state": "working",
+      "at": 1798461458.6817367
     }
   },
   "playtest": {
