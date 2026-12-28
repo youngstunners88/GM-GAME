@@ -155,6 +155,9 @@ func _ready() -> void:
 	_check("Lil Blunt cannot walk through the cage's side bars", absf(side_in.x) >= MineLiftChamber.CAGE_HALF, str(side_in))
 	var door_in: Vector3 = lift._cage_bars(Vector3(0.0, 0.0, -2.05), Vector3(0.0, 0.0, -1.6))
 	_check("...but walks in through the open walkway doorway", absf(door_in.z - (-1.6)) < 0.01, str(door_in))
+	var edge := Vector3(0.750373, 0.0, -2.24033)
+	var guided: Vector3 = lift._cage_bars(edge, edge + Vector3(0, 0, 0.08))
+	_check("holding forward at the open jamb slides into the doorway", guided.z > edge.z and absf(guided.x) <= 0.75)
 	var top_out: Vector3 = lift._cage_bars(Vector3(0.0, 0.0, 1.0), Vector3(0.0, 0.0, 2.2))
 	_check("...and cannot leave through the shut surface gate", top_out.z <= MineLiftChamber.CAGE_HALF - MineLiftChamber.BODY_R + 0.001, str(top_out))
 	# --- ARRIVE: Inferno walks to the cage while he talks; Lil Blunt walks in

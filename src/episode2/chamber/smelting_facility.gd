@@ -476,7 +476,7 @@ func _on_video_film_finished() -> void:
 
 
 ## While the film plays, draw the finished room one shader look at a time into a tiny hidden view, resting between looks, so
-## little is left for the cut. A machine that a single look holds up keeps its film smooth instead and warms at the cut.
+## little is left for the cut. Slow frames give the film extra breathing room before the next draw.
 func _warm_looks_behind_film(delta: float) -> void:
 	if not _room_ready or _film_looks_done or not Ep2LookWarm.wanted():
 		return
@@ -491,7 +491,13 @@ func _warm_looks_behind_film(delta: float) -> void:
 	_film_look_rest -= delta
 	if _film_look_rest > 0.0:
 		return
-	if _film_look_cost > FILM_LOOK_MAX_COST or not _film_looks.reveal():
+	# A decoder hiccup used to abandon every remaining look until
+	# the final frame. Resume after a quiet interval instead.
+	if _film_look_cost > FILM_LOOK_MAX_COST:
+		_film_look_cost = 0.0
+		_film_look_rest = FILM_LOOK_REST * 2.0
+		return
+	if not _film_looks.reveal():
 		_film_looks_done = true
 		return
 	_film_look_cost = 0.0
@@ -1521,6 +1527,7 @@ func _build_visuals() -> void:
 	for bx in [-8.0, -4.5, 4.5, 8.0]:
 		_boulder(Vector3(bx, 0.0, 18.2), 2.8)
 
+	if _build_slice: await get_tree().process_frame
 	# --- timber frames + beams along the room, chains hanging from them.
 	var fz: float = -7.5
 	while fz < 18.0:
@@ -1529,6 +1536,7 @@ func _build_visuals() -> void:
 		_box(Vector3(19.4, 0.6, 0.6), Vector3(0.0, 9.9, fz), timber)
 		fz += 5.0
 
+	if _build_slice: await get_tree().process_frame
 	# --- THE MOLTEN CHANNEL: gold running across the room behind the Bull; the room's key light.
 	var channel := ShaderMaterial.new()
 	channel.shader = load(MOLTEN_SHADER)
@@ -1563,6 +1571,7 @@ func _build_visuals() -> void:
 	channel_embers.preprocess = 3.5
 	_visuals.add_child(channel_embers)
 
+	if _build_slice: await get_tree().process_frame
 	# --- crucibles pouring into the channel, steam rising.
 	for spec in [Vector3(-4.8, 0.0, CHANNEL_Z + 2.0), Vector3(4.8, 0.0, CHANNEL_Z + 1.8), Vector3(-2.8, 0.0, CHANNEL_Z + 3.4)]:
 		HideoutDressing.add_cauldron(_visuals, spec, channel, 1.85)
@@ -1616,6 +1625,7 @@ func _build_visuals() -> void:
 	fl.position = Vector3(-6.3, 2.0, 14.8)
 	_visuals.add_child(fl)
 
+	if _build_slice: await get_tree().process_frame
 	# --- the gold: ingot racks, piles, crates.
 	for spec2 in [Vector3(8.4, 0.0, 4.0), Vector3(-8.4, 0.0, 6.5)]:
 		if _prop(INGOT_RACK_MODEL, spec2, 1.2) == null:
@@ -1654,7 +1664,16 @@ func _build_visuals() -> void:
 	bull_key.position = BULL_POSITION + Vector3(-1.8, 2.8, -2.2)
 	_visuals.add_child(bull_key)
 	if _build_slice: await get_tree().process_frame
+	# A cold entry can miss the web warm-up. Keep each rig and clip alive
+	# until setup consumes them, without reading all four on one frame.
+	var rig_assets: Array[Resource] = []
+	if _build_slice:
+		for path in [BULL_RIG_MODEL, BULL_WALK_CLIP, BULL_RUN_CLIP, BULL_SIT_CLIPS]:
+			if not ResourceLoader.has_cached(path) and ResourceLoader.exists(path):
+				rig_assets.append(load(path))
+				await get_tree().process_frame
 	await _build_bull(timber)
+	rig_assets.clear()
 	if _build_slice: await get_tree().process_frame
 
 	# --- TARGET PRACTICE (skill ep2-range-lesson): three steel plates at 5.8 / 8.8 / 11.8 m down a marked lane.
@@ -1954,6 +1973,7 @@ func _build_bull(timber: StandardMaterial3D) -> void:
 		_bull.add_child(fb)
 		return
 	_bull.add_all_clips(BULL_SIT_CLIPS)
+	if _build_slice: await get_tree().process_frame
 	Ep2BullGait.install(_bull)
 	if _build_slice: await get_tree().process_frame
 	if _bull.anim:

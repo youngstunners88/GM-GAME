@@ -1,5 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-28 **Boss films, mine cart and elevator boarding** (ready for release)
+  - The stage-three wipe no longer pauses for Episode 2. The game prepares it during the level, spacing out slow loads. A warmed story cut starts the cart without building the lift first.
+  - The facility builds in smaller pieces during the film and resumes shader preparation after a slow frame. The lift and woods use smaller hidden views. Woods construction waits through the lever pull.
+  - Reproduced a held-forward jam at x = 0.750373 m. The player now slides into the open doorway. The same walk boarded and the woods were ready before the surface.
+  - Godot 4.3 headless checks passed for the director, opening, smelter, film prebuild, hidden views, walkway, interlude, music and touch cleanup. Cold resources can still exceed a frame. Browser and physical phone timings remain unverified.
+
 - 2026-12-28 (newest): **A method for making things faster, with proof** (ready, ships on the next train). Nothing in the game changed.
   - **Speed document:** `docs/performance/` holds a ranked list of what is slow, and `scripts/perf.py` measures before and after. It refuses a gain when the result changed or the difference is only noise. New skill: `measured-speedup`.
   - **First proven gain:** the security scan takes 7.5 s instead of 16.2 s (measured on a cloud machine). It also finds keys in files with a space in their name, which it skipped before.

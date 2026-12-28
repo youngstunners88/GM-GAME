@@ -443,9 +443,10 @@ func _on_prebuild_requested(chamber_id: String) -> void:
 		# uploads its meshes now, a few ms per frame) without touching the camera / environment of the chamber being played.
 		_pb_vp = SubViewport.new()
 		_pb_vp.name = "PrebuildViewport"
-		_pb_vp.size = Vector2i(320, 180)
+		var lift_route := chamber_id == "mine_lift" or (_active is MineLiftChamber and chamber_id == "woods_quad")
+		_pb_vp.size = Vector2i(80, 45) if lift_route else Vector2i(320, 180)
 		_pb_vp.own_world_3d = true
-		_pb_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		_pb_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED if lift_route else SubViewport.UPDATE_ALWAYS
 		add_child(_pb_vp)
 		_pb_vp.add_child(n)
 		n.call("prebuild_begin")
@@ -1014,7 +1015,9 @@ func _process(_delta: float) -> void:
 	else:
 		# No gameplay competes with shader preparation before the cart starts.
 		var opening := _mode == Mode.IDLE and _pb_id == "mine_lift"
-		_drive_prebuild(PREBUILD_MS_WAITING if waiting or opening else PREBUILD_MS)
+		var riding := _active is MineLiftChamber or _active is SmeltingFacilityChamber
+		var budget := 3.0 if riding else PREBUILD_MS
+		_drive_prebuild(PREBUILD_MS_WAITING if waiting or opening else budget)
 	# H2: the wood the world is missing, a few ms a frame - only while the story's own build is not using the frame
 	var town_scene: bool = _active is GoldTownChamber and (_active.armory_approach_in_progress() or _active.is_mounting_departure())
 	if not town_scene and not resting and (_pb_node == null or not is_instance_valid(_pb_node) or not _pb_node.has_method("is_prebuilding") or not bool(_pb_node.call("is_prebuilding"))):

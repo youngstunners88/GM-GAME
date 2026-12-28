@@ -110,7 +110,7 @@ func load_scene(path: String, transition_type: Transition = Transition.FADE, wip
         _:
             pass
 
-    await _warm_next_episode(_loading_path)
+    _warm_next_episode(_loading_path)
     if _cancel_defeated_boss_reload():
         return
 
@@ -158,22 +158,15 @@ func _divert_to_director(path: String) -> bool:
 ## Tests set this: Episode 2 is only read ahead where loading and playing share one thread (the web build).
 var warm_ahead_forced: bool = false
 
-## The wipe into the last stage also covers reading Episode 2, so its boss film starts and ends without a wait.
-## The earlier stages let go of it again.
+## Stage three gives us the whole level to prepare the next episode.
 func _warm_next_episode(path: String) -> void:
     if not (warm_ahead_forced or OS.has_feature("web")):
         return
     var stage: int = GameManager.LEVEL_SEQUENCE.find(path)
-    if stage < 0:
-        return
-    if stage < GameManager.LEVEL_SEQUENCE.size() - 1:
+    if stage == GameManager.LEVEL_SEQUENCE.size() - 1:
+        TransitionDirector.warm_during_stage(GameManager.EPISODE2_SCENE)
+    elif stage >= 0:
         TransitionDirector.forget_warm()
-        return
-    if not TransitionDirector.is_ready_for(GameManager.EPISODE2_SCENE):
-        AudioManager.fade_out_music(0.2)
-    get_tree().paused = true
-    await TransitionDirector.warm_behind_wipe(GameManager.EPISODE2_SCENE)
-    get_tree().paused = false
 
 func _abort_load() -> void:
     _loading_path = ""

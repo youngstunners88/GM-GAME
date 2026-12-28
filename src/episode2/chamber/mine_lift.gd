@@ -793,7 +793,7 @@ func get_handoff() -> Dictionary:
 
 ## Keep the walkway and boarding clear of woods construction. The ascent lasts at least 22 seconds.
 func prebuild_quiet() -> bool:
-	return not _world_revisit and _beat < Beat.LEVER
+	return not _world_revisit and _beat < Beat.RISE
 
 
 func _on_setup() -> void:
@@ -1178,6 +1178,13 @@ func _cage_bars(old: Vector3, new: Vector3) -> Vector3:
 		q.x = clampf(q.x, -door, door) if absf(q.z) > inner else clampf(q.x, -inner, inner)
 		return q
 	if absf(q.x) < outer and absf(q.z) < outer:
+		# Inferno can push a following player just outside the opening.
+		# Spend forward travel sliding along the jamb until the body fits.
+		if walk_open and old.z <= -CAGE_HALF and q.z > old.z and absf(old.x) <= 1.2 and absf(q.x) > door:
+			if absf(q.x) <= absf(old.x) + 0.001:
+				q.x = move_toward(q.x, 0.0, q.z - old.z)
+				if absf(q.x) > door:
+					return Vector3(q.x, q.y, old.z)
 		var via_walk: bool = walk_open and old.z <= -CAGE_HALF and absf(q.x) <= door
 		var via_top: bool = top_open and old.z >= CAGE_HALF and absf(q.x) <= door
 		if via_walk or via_top:

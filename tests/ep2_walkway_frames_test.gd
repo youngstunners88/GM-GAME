@@ -40,7 +40,7 @@ func _ready() -> void:
 		last = now
 		worst = maxf(worst, ms)
 		if session.get_active() != lift: continue
-		if lift._beat >= MineLiftChamber.Beat.LEVER:
+		if lift._beat >= MineLiftChamber.Beat.RISE:
 			boarded = true
 			break
 		if session._pb_node is WoodsQuadChamber:

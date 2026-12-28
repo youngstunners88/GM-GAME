@@ -106,6 +106,18 @@ func _ready() -> void:
 	_check("...and the film is still playing over it (still CINEMATIC)", c.get_beat_name() == "CINEMATIC")
 	_check("while the film covers the screen the 3D pass is OFF (it starved the decoder on weak GPUs)", c.get_viewport().disable_3d)
 	_check("the five-target range exists behind the film", c._mold_nodes.size() == 5)
+	# A single slow decoder frame must not push all remaining shader work to the cut.
+	Ep2LookWarm.forced = true
+	c._warm_looks_behind_film(0.016)
+	var remaining: int = c._film_looks.waiting()
+	c._warm_looks_behind_film(0.15)
+	_check("a slow frame rests the hidden view", remaining > 0 and c._film_looks.waiting() == remaining)
+	for frame in 30:
+		c._warm_looks_behind_film(0.016)
+	_check("preparation resumes while the film is still playing", c._film_looks.waiting() < remaining)
+	c._film_looks.finish()
+	c._drop_film_looks_view()
+	Ep2LookWarm.forced = false
 	# finish the film: the cut must be immediate (room already there), landing in the lesson
 	var vf = c.get_video_film()
 	vf.skip()

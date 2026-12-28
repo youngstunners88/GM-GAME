@@ -25,8 +25,6 @@ const MAX_SETTLE_SECONDS := 3.0
 const STALL_MS := 250.0
 ## Film-frame -> live runner dissolve.
 const DISSOLVE_SECONDS := 0.18
-## The scripts' and models' part of the bar in warm_behind_wipe; the hideout's files fill the rest.
-const WIPE_SCRIPTS_SHARE := 0.55
 ## A cover (the film's frozen last frame) that has been up this long shows the progress bar: after ~1.2 s of an
 ## unmoving picture a phone player starts to think the game crashed. It fades in over ALIVE_FADE_SECONDS.
 const ALIVE_AFTER_SECONDS := 1.2
@@ -95,7 +93,9 @@ var abort_count: int = 0
 var worst_step_ms: float = 0.0
 var _compiling: bool = false    # compile_with_bar is running: the bar is over the live picture
 var _compile_frac: float = 0.0
-var _compile_share: float = 1.0 # how much of the bar compile_with_bar fills
+var _stage_warm := false
+var _stage_rest := 0.0
+const STAGE_BUDGET_MS := 2.0
 var _waited: float = 0.0
 var _shown_for: float = 0.0
 var _settle: int = 0
@@ -281,6 +281,7 @@ func prewarm(path: String) -> void:
 func compile_with_bar() -> void:
 	if is_busy() or state != S.WARMING or _compiling:
 		return
+	_stage_warm = false
 	# Drain the remaining models and textures here too. A single upload can
 	# otherwise interrupt the film even with a small per-frame budget.
 	_late.append_array(_queue)
@@ -297,7 +298,7 @@ func compile_with_bar() -> void:
 		var t0: int = Time.get_ticks_usec()
 		_load_item(str(_late.pop_front()))
 		worst_step_ms = maxf(worst_step_ms, float(Time.get_ticks_usec() - t0) / 1000.0)
-		_compile_frac = _compile_share * (1.0 - float(_late.size()) / float(total))
+		_compile_frac = 1.0 - float(_late.size()) / float(total)
 	# Render the last queued model before giving the decoder the screen.
 	while not _render_queue.is_empty() and not _going:
 		await get_tree().process_frame
@@ -324,24 +325,15 @@ func _hide_compile_bar() -> void:
 	_apply_card_layout()
 
 
-## Everything Episode 2 opens with, loaded behind a cover that is already opaque (the wipe into the last stage), with the
-## bar over it. The boss film then starts and ends without a load. Returns at once when it is already in memory.
-func warm_behind_wipe(path: String) -> void:
+## Never hold the stage-three wipe for a later episode. Keep one owner
+## of the queue and let the normal boss fallback finish a short run.
+func warm_during_stage(path: String) -> void:
 	if is_busy() or _compiling:
 		return
 	prewarm(path)
-	var room_to_warm: bool = Ep2HideoutWarm.wanted() and not Ep2HideoutWarm.done()
-	_compile_share = WIPE_SCRIPTS_SHARE if room_to_warm else 1.0
-	await compile_with_bar()
-	if room_to_warm and not _going:
-		_show_compile_bar()
-		_progress_shown = _compile_share
-		while not Ep2HideoutWarm.done() and not _going:
-			_compile_frac = lerpf(_compile_share, 1.0, Ep2HideoutWarm.progress())
-			Ep2HideoutWarm.step(BUDGET_COVERED_MS)
-			await get_tree().process_frame
-		_hide_compile_bar()
-	_compile_share = 1.0
+	_stage_rest = 0.0
+	_stage_warm = true
+	set_process(true)
 
 
 ## Let go of a warmed destination the player is not heading for.
@@ -358,6 +350,7 @@ func _is_script_or_scene(path: String) -> bool:
 
 
 func _reset_warm() -> void:
+	_stage_warm = false
 	stall_count = 0
 	_queue.clear()
 	_late.clear()
@@ -421,7 +414,29 @@ func _process(delta: float) -> void:
 	if _frozen and not get_tree().paused:
 		get_tree().paused = true         # something unpaused the tree under the cover (a scene's _ready, a state change)
 	if state == S.WARMING or state == S.READY:
+		# Single-threaded web loads cannot be interrupted. After an expensive
+		# item, leave several frames to input, physics and rendering.
+		if _stage_warm and not _going and not _compiling and _stage_rest > 0.0:
+			_stage_rest -= minf(delta, 1.0 / 60.0)
+			return
+		var started := Time.get_ticks_usec()
+		var draws_before := rendered_count
 		_pump_render(delta)
+		if _stage_warm and not _going and not _compiling:
+			# Avoid combining a shader upload with another cold load.
+			if draws_before == rendered_count:
+				if state == S.WARMING:
+					_pump_warm(STAGE_BUDGET_MS)
+					set_process(true)
+				elif Ep2HideoutWarm.wanted() and not Ep2HideoutWarm.done():
+					Ep2HideoutWarm.step(STAGE_BUDGET_MS)
+				else:
+					_stage_warm = false
+			if _stage_warm:
+				var cost := (Time.get_ticks_usec() - started) / 1.0e6
+				if cost > 0.008:
+					_stage_rest = minf(0.25, cost * 2.0)
+				return
 		if state == S.READY and _render_queue.is_empty() and not _going:
 			set_process(false)
 	if state == S.WARMING or state == S.LOADING or (state == S.COVERING and _cover != null):
@@ -446,14 +461,14 @@ func _pump_warm(budget_ms: float) -> void:
 	while not _queue.is_empty():
 		var p: String = str(_queue.front())
 		# Keep long compiles, model loads and texture uploads off the death animation.
-		if not covered and (_is_script_or_scene(p) or p.get_extension().to_lower() in ["glb", "jpg", "png"]):
+		if not covered and not _stage_warm and (_is_script_or_scene(p) or p.get_extension().to_lower() in ["glb", "jpg", "png"]):
 			_late.append(_queue.pop_front())
 			continue
 		_queue.pop_front()
 		_load_item(p)
 		if float(Time.get_ticks_usec() - t0) / 1000.0 >= budget_ms:
 			break
-	if covered and _queue.is_empty() and not _late.is_empty():
+	if (covered or _stage_warm) and _queue.is_empty() and not _late.is_empty():
 		_queue = _late.duplicate()
 		_late.clear()
 	if _queue.is_empty() and _late.is_empty() and state == S.WARMING:
@@ -583,6 +598,7 @@ func go(path: String, card_title: String = "", card_subtitle: String = "", cover
 		ErrorReporter.report("scene_load_failed", {"path": path, "route": "transition_director"})
 		_fail_early(path, cover)
 		return
+	_stage_warm = false
 	_going = true
 	_opening_progress = 0.0
 	_progress_shown = 0.0

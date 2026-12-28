@@ -610,7 +610,9 @@ func _tick_hideout_warm() -> void:
 	var expired := _warm_hold and Time.get_ticks_msec() - _warm_hold_ms >= OPENING_LIMIT_MS
 	if expired or not Ep2HideoutWarm.wanted() or Ep2HideoutWarm.done():
 		if _warm_hold:
-			if not expired and not _root.opening_lift_ready() and _lift_in_time():
+			# A story cut already has the cart assets. The lift belongs to
+			# the training session and must never hold the last video frame.
+			if not TransitionDirector.handoff_holding() and not expired and not _root.opening_lift_ready() and _lift_in_time():
 				_banner.text = _bar(0.95)
 				return
 			_warm_hold = false

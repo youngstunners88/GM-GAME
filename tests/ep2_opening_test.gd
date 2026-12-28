@@ -5,6 +5,20 @@ func _ready() -> void:
 	GameManager.ep2_story_unlocked = true
 	Ep2HideoutWarm.force = true
 	Ep2LookWarm.forced = true
+	# Simulate the last boss handing over a fully warmed episode.
+	Ep2HideoutWarm.step(1.0e9)
+	var story: Variant = load(GameManager.EPISODE2_SCENE).instantiate()
+	add_child(story)
+	var director := TransitionDirector
+	director._going = true
+	director.state = director.S.SWAPPING
+	var immediate: bool = story.prepare_under_cover() == 1.0 and story._root.get_mode() == Ep2SessionRoot.Mode.RUNNER and story._root._pb_node == null
+	director.state = director.S.IDLE
+	director._going = false
+	story.queue_free()
+	await get_tree().process_frame
+	Ep2HideoutWarm.release()
+	print("EP2 story starts without waiting for the elevator=", immediate)
 	var normal := await _run(false)
 	var stalled := await _run(true)
 	guard.restore()
@@ -13,7 +27,7 @@ func _ready() -> void:
 	var lift: bool = (entry_script.lift_fits(500, 900, 0.0) and entry_script.lift_fits(500, 1200, 0.5)
 		and not entry_script.lift_fits(500, 1200, 0.1) and not entry_script.lift_fits(3500, 1200, 0.5))
 	print("EP2 opening: normal=", normal, " stalled=", stalled, " lift=", lift)
-	get_tree().quit(0 if normal and stalled and lift else 1)
+	get_tree().quit(0 if immediate and normal and stalled and lift else 1)
 
 
 func _run(stall: bool) -> bool:

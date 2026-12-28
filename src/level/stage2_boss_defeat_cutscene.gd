@@ -15,12 +15,12 @@ func play() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if not ResourceLoader.exists(VIDEO):
 		print("[VIDEO] %s: file missing from the build: %s (skipping the film)" % [name, VIDEO])
-		_finish()
+		_finish.call_deferred() # Give the boss time to connect finished.
 		return
 	var stream: VideoStream = load(VIDEO) as VideoStream
 	if stream == null:
 		print("[VIDEO] %s: not decodable as a VideoStream: %s (skipping the film)" % [name, VIDEO])
-		_finish()
+		_finish.call_deferred() # Give the boss time to connect finished.
 		return
 
 	var vp: Vector2 = get_viewport().get_visible_rect().size
