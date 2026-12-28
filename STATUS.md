@@ -1,5 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-28 (newest): **The shot horse, the ride's music, the red marks in the sky, the auction road and the vultures** (ready, ships on the next train). Pictures: `docs/captures/lake-notes-1228/`.
+  - **Shot horse:** it bleeds down the neck (seen from the saddle) and both flanks, and drips where it walks. At Logan's it steps round to show its flank; its head used to hide the work. Logan washes the blood off, salves the hole, lays a dressing and winds a bandage round. The work takes 12.8 s (was 9.2 s).
+  - **Music:** a line of speech on the trail lowers the song gently instead of cutting it, the town song and the ride's song overlap longer, and the song fades before the hold-up film.
+  - **Red marks in the sky:** pools of blood stayed behind in the air when the game moved a room. They now belong to the body. The sleeping trail's vultures are hidden over the lake.
+  - **Auction road after the river battle:** the trail forgot the battle, sent him back to the lake and kept the fork shut. It now says to ride to the auction and the turn is easier to take. A save made on the trail before this update still lacks the mark: load one from the lake.
+  - **Vultures:** they circle faster, beat and glide, bank into turns, and one comes down low past him every 11 to 19 s. Their recordings were far quieter than the song; in the test they now measure 3.6 dB above it when he is under the flock.
+  - **Tested:** new `ep2_lake_notes_1228_test` (in GitHub's checks) and the related suites. Not checked: a browser, a phone, by ear.
 - 2026-12-28 **Boss films, mine cart and elevator boarding** (ready for release)
   - The stage-three wipe no longer pauses for Episode 2. The game prepares it during the level, spacing out slow loads. A warmed story cut starts the cart without building the lift first.
   - The facility builds in smaller pieces during the film and resumes shader preparation after a slow frame. The lift and woods use smaller hidden views. Woods construction waits through the lever pull.
