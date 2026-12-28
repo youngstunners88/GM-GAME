@@ -1,15 +1,7 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
-- 2026-12-28 (newest): **The ride to Logan's Lake is one world: the forest and the auction are in sight, and he is turned back if he is too early** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/one-world-ride/`.
-  - **Fault, forest:** after Continue on the lake trail nothing built the forest, and the trail's own mesas stood more than a kilometre off. That is the bare desert in the picture, reproduced on the live build.
-  - **Fix:** forest, mesas, rocks and scrub are there however he comes in, and the tree line now runs along the whole northern horizon of the ride.
-  - **Auction:** its road, hall, smoke, flags and the two gentlemen are in sight from the start, no longer only after the river battle.
-  - **Too early:** he can ride down the auction road, but the gentlemen stop him at a bar, tell him he is way too early, and his horse is led back. If he comes again they say it again. After the river battle the road opens as before.
-  - **Trees gone inside the forest (second picture): cause not found.** The exact live build drew every tree in each order tried. The rooms no longer share their trees, and all trees are planted afresh each time he rides back in.
-  - **Voices:** the gentlemen's three lines are recorded, in the voices these two already have, and their mouths move with the words.
-  - **Tested:** new `ep2_one_world_ride_test`, 26 checks; the previous build fails it. Not checked: a phone; the new build in a browser.
 - 2026-12-28 (newest): **Free web research through Treg** (tooling only, nothing changes in the game). Skill `treg-free-research`. It waits for a new key: the one stored as `TREQ_API_KEY` expired on 2026-09-12.
-- 2026-12-28: **The Stockpile and the women: your seven pictures** (ready, ships on the next train). Pictures: `docs/founder-feedback/2026-12-28_stockpile_and_women/`.
+- 2026-12-28 (newest): **The Stockpile and the women: your seven pictures** (ready, ships on the next train). Pictures: `docs/founder-feedback/2026-12-28_stockpile_and_women/`.
   - **Shovel man and crew:** his hands had no fingers to close, so they lay flat on the shaft. He and the barrow man grip now. His leading hand slides on the shaft as he digs and lifts; the crew rest less and walk quicker.
   - **Barrels through the floor:** 12 barrels, crates, rails and posts were sunk in the boards. All stand on them now, and a check fails if one sinks again.
   - **The giant:** his mouth moves when he speaks, his gestures are calm and clear, and he has a belly laugh. A speaker without a moving mouth now fails the check.
@@ -18,6 +10,14 @@
   - **The hotel night:** she finishes speaking, the door shuts, the lamps go out, then it is black. His yell, then the springs, never together. In the morning he speaks first, then she does.
   - **Not built:** the green slime on her after the blackout; the hotel stays suggestive, never explicit.
   - **Not checked:** a browser, a phone, the sounds by ear.
+- 2026-12-28 (newest): **The ride to Logan's Lake is one world: the forest and the auction are in sight, and he is turned back if he is too early** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/one-world-ride/`.
+  - **Fault, forest:** after Continue on the lake trail nothing built the forest, and the trail's own mesas stood more than a kilometre off. That is the bare desert in the picture, reproduced on the live build.
+  - **Fix:** forest, mesas, rocks and scrub are there however he comes in, and the tree line now runs along the whole northern horizon of the ride.
+  - **Auction:** its road, hall, smoke, flags and the two gentlemen are in sight from the start, no longer only after the river battle.
+  - **Too early:** he can ride down the auction road, but the gentlemen stop him at a bar, tell him he is way too early, and his horse is led back. If he comes again they say it again. After the river battle the road opens as before.
+  - **Trees gone inside the forest (second picture): cause not found.** The exact live build drew every tree in each order tried. The rooms no longer share their trees, and all trees are planted afresh each time he rides back in.
+  - **Voices:** the gentlemen's three lines are recorded, in the voices these two already have, and their mouths move with the words.
+  - **Tested:** new `ep2_one_world_ride_test`, 26 checks; the previous build fails it. Not checked: a phone; the new build in a browser.
 
 - 2026-12-28 (newest): **The shot horse, the ride's music, the red marks in the sky, the auction road and the vultures** (ready, ships on the next train). Pictures: `docs/captures/lake-notes-1228/`.
   - **Shot horse:** it bleeds down the neck (seen from the saddle) and both flanks, and drips where it walks. At Logan's it steps round to show its flank; its head used to hide the work. Logan washes the blood off, salves the hole, lays a dressing and winds a bandage round. The work takes 12.8 s (was 9.2 s).
