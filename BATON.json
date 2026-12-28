@@ -22,7 +22,8 @@
           "claude/fervent-brahmagupta-ruizdl",
           "aaa391c28bda45605025ade6218237e2be48a985"
         ]
-      ]
+      ],
+      "retried": true
     },
     "landed": {
       "sha": "a1c1ea5db66cfa06fb99d2008e266de64c9eecc9",
