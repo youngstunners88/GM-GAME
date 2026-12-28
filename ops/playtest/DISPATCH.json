@@ -228,5 +228,19 @@
   "branch": "claude/fix-held-grip-0511",
   "opened": "2026-12-27",
   "missed": "earlier sessions fixed colour, forearms, leaf and aim; the Borchardt above his fist and the unequal glove sizes were not visible to any plan before this pass"
+ },
+ {
+  "goal": "lake_shipment_push",
+  "build": "4df6ca5c",
+  "session": "session_01HPXfKAwPtZ7jn7DjN2ojhi",
+  "branch": "claude/fix-lake-shipment-push-4df6",
+  "opened": "2026-12-28"
+ },
+ {
+  "goal": "auction_waiters",
+  "build": "4df6ca5c",
+  "session": "session_01HPXfKCb1rKDPCr93RkeJUZ",
+  "branch": "claude/fix-auction-waiters-4df6",
+  "opened": "2026-12-28"
  }
 ]
