@@ -54,6 +54,8 @@ static func populate_steps(house: Node3D, made: Array) -> Array:
 				var path: String = str(row[0])
 				if not Ep2Extras.has(path):
 					continue
+				await Ep2Slice.warm(path)
+				if Ep2Slice.due(): await Ep2Slice.next()
 				var pos: Vector3 = row[1]
 				var f: Ep2TownFolk = house.call("_person", path, pos, float(row[2]))
 				f.name = "AuctionCrowd%d" % made.size()

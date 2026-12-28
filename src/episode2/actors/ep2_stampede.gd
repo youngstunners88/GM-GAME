@@ -66,6 +66,24 @@ var _nearest: float = 999.0
 var _rng := RandomNumberGenerator.new()
 
 
+## Bison standing ready, hidden, before the run (ready_one): the herd then starts without building twelve animals in one frame.
+var _ready_nodes: Array = []
+func ready_one() -> void:
+	if _ready_nodes.size() < COUNT and ResourceLoader.exists(MODEL):
+		var node: Node3D = _bison(load(MODEL))
+		node.hide()
+		_ready_nodes.append(node)
+
+
+func _bison(packed: PackedScene) -> Node3D:
+	var node: Node3D = packed.instantiate() as Node3D if packed != null else _stand_in()
+	add_child(node)
+	Ep2CreatureHealth.attach(node, HP)
+	for anim in node.find_children("*", "AnimationPlayer", true, false):
+		_set_clips_looping(anim)
+	return node
+
+
 ## Form the herd `side` (+1 / -1) of the trail, aimed at `target` (where he will be), then charge after the telegraph.
 func begin(target: Vector3, trail_dir: Vector3, side: float) -> void:
 	_target = target
@@ -83,18 +101,17 @@ func begin(target: Vector3, trail_dir: Vector3, side: float) -> void:
 		var col: float = float(i % 4) - 1.5
 		var lane: float = col * 3.2 + _rng.randf_range(-0.7, 0.7)
 		var p: Vector3 = origin - heading * (float(row) * 4.2 + _rng.randf_range(0.0, 1.6)) + side_v * lane
-		var node: Node3D = packed.instantiate() as Node3D if packed != null else _stand_in()
+		var node: Node3D = _ready_nodes.pop_front() if not _ready_nodes.is_empty() else _bison(packed)
 		node.name = "Bison%d" % i
-		add_child(node)
+		node.show()
 		node.scale = Vector3.ONE * _rng.randf_range(0.95, 1.12)
 		var players: Array = node.find_children("*", "AnimationPlayer", true, false)
 		var anim: AnimationPlayer = players[0] as AnimationPlayer if not players.is_empty() else null
-		herd.append({"node": node, "anim": anim, "health": Ep2CreatureHealth.attach(node, HP), "pos": p, "dead": false, "t_dead": 0.0, "lane": lane,
+		herd.append({"node": node, "anim": anim, "health": Ep2CreatureHealth.of(node), "pos": p, "dead": false, "t_dead": 0.0, "lane": lane,
 			"bob": _rng.randf_range(0.0, TAU), "speed": SPEED * _rng.randf_range(0.94, 1.06),
 			"delay": 0.0 if row == 0 else float(row) * 0.12 + _rng.randf_range(0.0, 0.1), "running": false,
 			"stagger": 0.0, "wounded": false, "was_near": false, "fallen_puffed": false})
 		if anim != null:
-			_set_clips_looping(anim)
 			_play_from_anywhere(anim, "stand" if anim.has_animation("stand") else "run", 0.7)
 		_place(herd[i])
 	_build_dust(origin)

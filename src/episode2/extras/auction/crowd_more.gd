@@ -48,6 +48,7 @@ static func populate_steps(house: Node3D, made: Array) -> Array:
 	for i0 in range(0, PEOPLE.size(), PER_STEP):
 		steps.append(func() -> void:
 			for row in PEOPLE.slice(i0, i0 + PER_STEP):
+				if Ep2Slice.due(): await Ep2Slice.next()
 				# +-4 % in height: the same Tripo body never stands at one size twice
 				var f: Ep2TownFolk = house.call("_person", str(row[0]), row[1], float(row[2]) * rng.randf_range(0.96, 1.04))
 				f.name = "Crowd%d" % made.size()
