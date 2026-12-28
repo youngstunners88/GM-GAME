@@ -1306,6 +1306,9 @@
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
+    },
+    "acct-unknown": {
+      "seen": 1798457630.280243
     }
   },
   "jobs": {
@@ -1315,6 +1318,13 @@
       "session": "79ef007d-51f9-5c71-b616-15d9afbf16e7",
       "state": "working",
       "at": 1798403858.67323
+    },
+    "codex/transition-stalls": {
+      "brief": "Reduce loading after bosses two and three, at the cart film and elevator. Keep videos and access gates intact. Verify with Godot transition tests.",
+      "holder": "acct-unknown",
+      "session": "codex-cart-827a",
+      "state": "working",
+      "at": 1798457630.2802472
     }
   },
   "playtest": {
