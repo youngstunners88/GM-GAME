@@ -1,0 +1,71 @@
+{
+ "goal": "Seen from Lil Blunt's own eyes at the bar, Inferno's arm stays whole and black-furred, with no pale patch or slit, from the drink until his rifle is back in his fist",
+ "shipped": "",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "log": "c.skip_armory_intro()"
+  },
+  {
+   "log": "c.get_bull().set('visible',true)"
+  },
+  {
+   "log": "c.set('_minister_task','')"
+  },
+  {
+   "log": "c.get_opponent().set('visible',false)"
+  },
+  {
+   "log": "c._opp.set('position',cls('Ep2GoldTown').DROP_POINT)"
+  },
+  {
+   "log": "c.get_bull().set('position',cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(0.9,0,-7.0)))"
+  },
+  {
+   "place": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',cls('GoldTownChamber').BAR_SPOT)"
+  },
+  {
+   "log": "c._pour_two()"
+  },
+  {
+   "wait": 11
+  },
+  {
+   "log": "c._glass2.set('visible',false)"
+  },
+  {
+   "beat": "DRINKS"
+  },
+  {
+   "log": "c._bull_route([cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.3,0,-7.8))],1.4)"
+  },
+  {
+   "until": "c._bull_task=='at_bar'",
+   "max": 25
+  },
+  {
+   "until": "c._bull_laid",
+   "max": 15
+  },
+  {
+   "expect": "his rifle is laid on the bar",
+   "is": "c._bull_laid"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "until": "c._fp_drink_t>=0.0",
+   "max": 40
+  },
+  {
+   "film": "eyes",
+   "frames": 18,
+   "every": 8
+  }
+ ]
+}

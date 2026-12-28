@@ -242,5 +242,34 @@
   "session": "session_01HPXfKCb1rKDPCr93RkeJUZ",
   "branch": "claude/fix-auction-waiters-4df6",
   "opened": "2026-12-28"
+ },
+ {
+  "goal": "auction_papers_hands",
+  "build": "f4e188da",
+  "session": "session_01HPXfKDAK5Eg6NgHMQQHmQR",
+  "branch": "claude/fix-auction-papers-hands-f4e1",
+  "opened": "2026-12-28"
+ },
+ {
+  "goal": "town_drink_hands",
+  "build": "f4e188da",
+  "session": "session_01HPXfKDAK5Eg6NgHMQQHmQR",
+  "branch": "claude/fix-auction-papers-hands-f4e1",
+  "opened": "2026-12-28"
+ },
+ {
+  "goal": "lake_push_pickaxe",
+  "build": "f4e188da",
+  "session": "session_01HPXfKDAK5Eg6NgHMQQHmQR",
+  "branch": "claude/fix-auction-papers-hands-f4e1",
+  "opened": "2026-12-28",
+  "missed": "the last fix put guns away at the Shipment; the pickaxe takes another path"
+ },
+ {
+  "goal": "bar_inferno_arm_eyes",
+  "build": "f4e188da",
+  "session": "session_01HPXfKB7mj37PYtdxtAAUGe",
+  "branch": "claude/fix-bar-inferno-arm-eyes-f4e1",
+  "opened": "2026-12-28"
  }
 ]
