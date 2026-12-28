@@ -367,8 +367,12 @@ func key_energy() -> float:
 
 
 ## Both his hands are on something else: once it is down, no part of the gun is drawn.
-var put_away: bool = false
-var _was_put_away: bool = false
+var put_away: bool = false:
+	set(on):
+		if on == put_away:
+			return
+		put_away = on
+		set_shown(_shown)
 
 
 ## The gun is all the way down, out of the frame.
@@ -523,8 +527,7 @@ func step(delta: float, moving: bool, sprinting: bool, walk_phase: float) -> voi
 	var ads: float = gun.ads
 	var ads_k: float = ads * ads * (3.0 - 2.0 * ads)
 	_vm_low = move_toward(_vm_low, 1.0 if lowered else 0.0, delta * 2.6)
-	if put_away != _was_put_away or (put_away and is_down() and rifle.visible):
-		_was_put_away = put_away
+	if put_away and is_down() and rifle.visible:
 		set_shown(_shown)
 	var sprint: float = 1.0 if (sprinting and moving and ads < 0.1) else 0.0
 	var pos: Vector3 = (hip_pos + Vector3(rifle.get_meta("hip_offset", Vector3.ZERO))).lerp(VM_LOW_POS, _vm_low).lerp(VM_SPRINT_POS, sprint * (1.0 - _vm_low))
