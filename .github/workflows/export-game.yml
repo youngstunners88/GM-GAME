@@ -743,7 +743,7 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stockpile-way-tests.log; then exit 1; fi
           # The digger's hands stay on his shovel over still soles; the smoker and the men at rest shift their weight.
           timeout 420 "$GODOT_BIN" --headless --fixed-fps 30 res://tests/ep2_stockpile_motion_test.tscn > stockpile-motion-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stockpile-motion-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' stockpile-motion-tests.log | head -40; tail -12 stockpile-motion-tests.log; exit 1; }
-          grep -q 'EP2_STOCKPILE_MOTION: 10 checks, 0 failed' stockpile-motion-tests.log || { echo "GATE_MISSING stockpile-motion-tests.log: EP2_STOCKPILE_MOTION: 10 checks, 0 failed"; tail -8 stockpile-motion-tests.log; exit 1; }
+          grep -q 'EP2_STOCKPILE_MOTION: 11 checks, 0 failed' stockpile-motion-tests.log || { echo "GATE_MISSING stockpile-motion-tests.log: EP2_STOCKPILE_MOTION: 11 checks, 0 failed"; tail -8 stockpile-motion-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stockpile-motion-tests.log; then exit 1; fi
           # The bathhouse, and the Assay Office: its giant, his Gold Bonds, and nobody behind his counter.
           timeout 420 "$GODOT_BIN" --headless res://tests/ep2_assay_bath_test.tscn > assay-bath-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc assay-bath-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' assay-bath-tests.log | head -40; tail -12 assay-bath-tests.log; exit 1; }

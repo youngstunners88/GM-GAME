@@ -67,12 +67,17 @@ func _digger() -> void:
 	var creep := 0.0
 	var low := INF
 	var high := -INF
+	var near := INF
+	var far := -INF
 	var n := 0
 	var trace: Array = []
 	for i in 95:
 		await _step()
 		if crew.hands.by_id.digger.state != "dig" or s.held < 1.0: continue
 		n += 1
+		var slid: float = (_drawn(m, "Left") - s.node.global_position).dot(s.node.global_basis.y.normalized())
+		near = minf(near, slid)
+		far = maxf(far, slid)
 		var up: Vector3 = s.node.global_basis.y.normalized()
 		for side in ["Left", "Right"]:
 			var p: Vector3 = _drawn(m, side)
@@ -95,6 +100,7 @@ func _digger() -> void:
 	check("the digger was seen through a stroke", n > 60, "%d frames, left palm off the shaft %s" % [n, trace])
 	for side in ["Left", "Right"]:
 		check("his %s hand never leaves the shaft" % side.to_lower(), off[side] < ON_SHAFT, "%.3f m at %.2f s" % [off[side], at[side]])
+	check("his leading hand goes down the shaft to lift and back up it to throw", near < 0.80 and far - near > 0.15, "%.2f to %.2f m from the blade's tip" % [near, far])
 	check("his right arm is never dragged behind his back", behind < 0.22, "%.2f m" % behind)
 	check("his soles stay where he set them", creep < STILL, "%.3f m" % creep)
 	check("his knees do the lifting", high - low > 0.08, "hips travel %.2f m" % (high - low))
