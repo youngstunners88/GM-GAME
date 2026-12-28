@@ -1,7 +1,8 @@
 """Give a rigged character a mouth that opens: four lip bones under the head, a cut along the lip line, and an inside.
 
 Usage: mouth.py [--out DIR] [name ...]   (no name = the whole cast; without --out the GLBs are edited in place)
-A model that already has the lip bones is refused: start again from the version in git."""
+A model that already has a working mouth is refused: start again from the version in git. Lip bones that carry no skin (a rebuild of the
+mesh dropped it) are taken out first and the mouth is cut anew."""
 import os
 import sys
 
@@ -489,10 +490,62 @@ def bones(g, face, skin):
     return base, [slot] + [i for i in family if i != slot]
 
 
+def lip_slots(g):
+    joints = g.j["skins"][0]["joints"]
+    return [i for i, n in enumerate(joints) if g.j["nodes"][n].get("name") in BONES]
+
+
+def lip_skin(g):
+    """How many vertices follow the jaw bone. 0 = the bones are there and nothing moves with them."""
+    joints = g.j["skins"][0]["joints"]
+    jaw = [i for i, n in enumerate(joints) if g.j["nodes"][n].get("name") == BONES[0]]
+    count = 0
+    for p in surfaces(g):
+        on = np.isin(g.read(p["attributes"]["JOINTS_0"]), jaw)
+        count += int(((g.read_float(p["attributes"]["WEIGHTS_0"]) * on).sum(1) > .05).sum())
+    return count
+
+
+def strip_hollow(g):
+    """Take the lip bones out of a model whose skin does not know them, so the mouth can be cut as on a new one."""
+    skin = g.j["skins"][0]
+    slots = lip_slots(g)
+    keep = [i for i in range(len(skin["joints"])) if i not in slots]
+    to = np.zeros(len(skin["joints"]), np.int64)
+    to[keep] = np.arange(len(keep))
+    for m in g.j["meshes"]:
+        for p in m["primitives"]:
+            if "JOINTS_0" in p["attributes"]:
+                j = g.read(p["attributes"]["JOINTS_0"])
+                p["attributes"]["JOINTS_0"] = g.add(to[j].astype(j.dtype), "VEC4", 34962)
+    skin["inverseBindMatrices"] = g.add(g.read(skin["inverseBindMatrices"])[keep], "MAT4")
+    dead = {skin["joints"][i] for i in slots}
+    skin["joints"] = [skin["joints"][i] for i in keep]
+    place = {old: new for new, old in enumerate(i for i in range(len(g.j["nodes"])) if i not in dead)}
+    for sk in g.j["skins"]:
+        sk["joints"] = [place[n] for n in sk["joints"]]
+        if "skeleton" in sk:
+            sk["skeleton"] = place[sk["skeleton"]]
+    for row in g.j["nodes"]:
+        if "children" in row:
+            row["children"] = [place[n] for n in row["children"] if n in place]
+            if not row["children"]:
+                del row["children"]
+    for sc in g.j["scenes"]:
+        sc["nodes"] = [place[n] for n in sc["nodes"] if n in place]
+    for an in g.j.get("animations", []):
+        an["channels"] = [c for c in an["channels"] if c["target"].get("node") in place]
+        for c in an["channels"]:
+            c["target"]["node"] = place[c["target"]["node"]]
+    g.j["nodes"] = [n for i, n in enumerate(g.j["nodes"]) if i not in dead]
+
+
 def build(spec, out=None):
     g = Glb(spec["path"])
-    if any(n.get("name") in BONES for n in g.j["nodes"]):
-        return spec["path"], "already has a mouth: restore it from git first"
+    if lip_slots(g):
+        if lip_skin(g) > 0:
+            return spec["path"], "already has a mouth: restore it from git first"
+        strip_hollow(g)
     face = Face(g, spec)
     base, head_joint = bones(g, face, 0)
     first, moved, added, cuts = None, 0, 0, 0

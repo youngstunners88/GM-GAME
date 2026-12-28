@@ -41,7 +41,7 @@ func _lines() -> void:
 		var row: Dictionary = Ep2TownVoiceBank.LINES[id]
 		if row["speaker"] == "lil_blunt" or not row["ready"]:
 			continue                                    # he is the camera: his own face is never in the picture while he talks
-		if not Ep2Mouth.CAST.has(row["speaker"]):
+		if not Ep2Mouth.CAST.has(row["speaker"]) and not row["speaker"] in no_actor:
 			no_actor.append(row["speaker"])
 		var take: AudioStream = Ep2TownVoiceBank.stream(id)
 		if take == null:
@@ -61,8 +61,7 @@ func _lines() -> void:
 			shut += int(p.x < 0.1)
 		if wide < 0.5 or shut < 3:
 			still.append(id)
-	if not no_actor.is_empty():
-		print("[NOTE] voices missing from Ep2Mouth.CAST (they move only when played from the speaker himself): %s" % [no_actor])
+	_check(no_actor.is_empty(), "everyone with a recorded voice is in Ep2Mouth.CAST with the model that says it: a new speaker needs lips before he ships %s" % [no_actor])
 	_check(Ep2Mouth.CAST.size() >= 50, "the cast list holds the speaking parts (%d)" % Ep2Mouth.CAST.size())
 	var played: Dictionary = {"sheriff": GoldTownChamber.SHERIFF_MODEL, "minister": Ep2Extras.MINISTER, "rich": Ep2Extras.RICH, "utah": Ep2Extras.UTAH,
 		"prisoner": Ep2Extras.PRISONER, "bam": Ep2TownLaw.BAM_MODEL, "bartender": GoldTownChamber.BARTENDER_MODEL, "stranger": GoldTownChamber.COWBOY_DUEL_MODEL,
@@ -142,6 +141,8 @@ func _opens(m: Ep2Mouth, actor: Node3D) -> String:
 	var ids: Array = Ep2Mouth.BONES.map(func(b: String) -> int: return sk.find_bone(b))
 	if ids.has(-1):
 		return "a lip bone is missing"
+	if _follows(actor, sk, "LipJaw") < 20:
+		return "its lip bones carry no skin: the jaw drops and the face stands still (run tools/ep2_lips/mouth.py again)"
 	if m._inside == null:
 		return "nothing inside the mouth"
 	if m._lips != null or m._inside.visible:
@@ -181,6 +182,29 @@ func _opens(m: Ep2Mouth, actor: Node3D) -> String:
 	if gap[Vector2(0.3, -1)] > width * 0.88 or gap[Vector2(0.3, 1)] < width * 1.02:
 		return "the corners do not move"
 	return ""
+
+
+## How many of the face's points go with bone `name` (the mouth's own inside left out).
+func _follows(actor: Node3D, sk: Skeleton3D, name: String) -> int:
+	var n: int = 0
+	for node in actor.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.skin == null or mi.mesh == null or mi.name == "MouthInside":
+			continue
+		var slot: int = -1
+		for b in mi.skin.get_bind_count():
+			if mi.skin.get_bind_name(b) == name or mi.skin.get_bind_bone(b) == sk.find_bone(name):
+				slot = b
+		if slot < 0:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var a: Array = mi.mesh.surface_get_arrays(s)
+			var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+			var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+			for i in bones.size():
+				if bones[i] == slot and w[i] > 0.2:
+					n += 1
+	return n
 
 
 ## A browser's player: it plays, but its position stands still.

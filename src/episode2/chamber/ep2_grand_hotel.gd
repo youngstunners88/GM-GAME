@@ -21,7 +21,7 @@ const STAIR_RISERS := 15
 const STAIR_GOING := (STAIR_Z.y - STAIR_Z.x) / float(STAIR_RISERS - 1)
 const WELL_FRONT_Z := -2.24
 const PARTITION_Z := -6.0
-const DOOR_A_X := -1.9                            # Room 1 (taken: its door stays shut)
+const DOOR_A_X := -1.9                            # Room 1, the parlour: open but for a night
 const DOOR_B_X := 2.95                            # Room 2 (his, once paid)
 const DOOR_HALF := 0.46
 const IW := 3.86                                  # the walls' inner faces (x = +-IW, z = -0.14 .. -8.86)
@@ -46,6 +46,7 @@ const WOMEN: Array = [
 ## The approved Meshy window cast carries its own hair and costume silhouettes. All three are
 ## mounted together; the shipped fallback art stays usable if the streamed cast is incomplete.
 const WINDOW_CAST: Array[String] = ["hotel_window_garnet", "hotel_window_peacock", "hotel_window_violet"]
+const WINDOW_HANDS: Array = ["clasp", "half", "clasp"]      # how each one's hands rest (Ep2TalkArms.RESTS)
 const CAST_Z := -0.42
 const DOORMAN_AT := Vector3(1.3, 0.44, 0.75)
 const CLERK_MODEL := "hotel_receptionist"
@@ -114,9 +115,9 @@ const HOUSE_VOICE_MAX_DB := 2.0
 const HOUSE_HEARD_M := 14.0
 
 const PARLOUR_GIRLS: Array = [
-	# [model, name, height, local position, yaw]
-	["hotel_scarlett", "Scarlett", 1.68, Vector3(-1.55, FLOOR_UP, -7.45), -0.15],   # framed in the doorway, seen from the corridor
-	["hotel_daisy", "Daisy", 1.64, Vector3(-3.1, FLOOR_UP, -7.25), 0.7],
+	# [model, name, height, local position, yaw, how her hands rest (Ep2TalkArms.RESTS)]
+	["hotel_scarlett", "Scarlett", 1.68, Vector3(-1.55, FLOOR_UP, -7.45), -0.15, "half"],   # framed in the doorway, seen from the corridor
+	["hotel_daisy", "Daisy", 1.64, Vector3(-3.1, FLOOR_UP, -7.25), 0.7, "clasp"],
 ]
 ## Per girl: the spot she strolls to and back from, the ground speed her walk clip was captured at, and the speed she strolls at.
 const GIRL_STROLL: Array = [
@@ -130,6 +131,7 @@ const GIRL_TURN_START := deg_to_rad(38.0)               # further round than a t
 const GIRL_TURN_DONE := deg_to_rad(6.0)
 const SETTEE_AT := Vector3(-2.3, FLOOR_UP, -8.05)
 const WAKE_AT := Vector3(-3.35, FLOOR_UP, -6.5)         # where he comes to after the parlour night, clear of the doorway
+const NIGHT_STAND := Vector3(-2.35, FLOOR_UP, -7.2)     # where he watches the parlour's door shut
 const DAISY_WAKES := Vector3(-2.35, FLOOR_UP, -6.95)
 const COMPANY_SPOT := Vector3(-1.9, FLOOR_UP, -6.45)    # just inside Room 1's door
 const PARLOUR_HELLO_R := 3.2                            # how near Room 1's door the girls notice him upstairs
@@ -176,6 +178,11 @@ var _xf: Transform3D = Transform3D.IDENTITY
 var _inv: Transform3D = Transform3D.IDENTITY
 var _pending: Array = []
 var _door_open: float = 0.0
+var _night_in: String = ""                         # the room a night is on in: "A" (parlour), "B" (Room 2) or ""
+var _night_shut: float = 0.0                       # how far that room's door has been shut on the night, 0..1
+var _parlour_shut: float = 0.0                     # 0 = Room 1's door folded open against the corridor, 1 = shut
+var _voice_left: float = 0.0                       # s of whatever line was spoken last in the house
+var _lamp_nodes: Array = []                        # [light, its energy] upstairs: what goes out for a night
 var _any_call: float = 0.0
 var _call_voice_left: float = 0.0
 var _door_side: int = 0
@@ -356,6 +363,7 @@ func _furnish_parlour(kit: Node3D) -> void:
 	o.light_color = Color(1.0, 0.6, 0.55)
 	o.shadow_enabled = false
 	add_child(o)
+	_lamp_nodes.append([o, o.light_energy])
 
 
 ## Letterpress illustration and live type: use the same prices as the actual optional purchases.
@@ -424,6 +432,8 @@ func _lamps() -> void:
 		o.light_color = Color(1.0, 0.78, 0.5)
 		o.shadow_enabled = false
 		add_child(o)
+		if o.position.y > FLOOR_UP:
+			_lamp_nodes.append([o, o.light_energy])
 
 
 # --- where he walks ----------------------------------------------------------------------------------------------------------------
@@ -583,6 +593,7 @@ func _speak(player: AudioStreamPlayer3D, id: String) -> bool:
 	var away: float = _listener.distance_to(player.global_position) if player.is_inside_tree() and _listener.is_finite() else 0.0
 	Ep2Speech.play_3d(player, take, away, HOUSE_HEARD_M if house else Ep2Speech.HEARD_M,
 		AudioManager.VOICE_DUCK_DB if house else Ep2Speech.TOWN_TALK_DUCK_DB)
+	_voice_left = maxf(_voice_left, take.get_length())
 	if player == _desk_voice:
 		_clerk_talk = take.get_length()
 	lines_said.append(id)
@@ -766,6 +777,7 @@ func _spawn_girl(i: int) -> void:
 	f.turn_rate = 3.5
 	f.max_turn_deg_s = 100.0
 	f.walk_clip_speed = float(GIRL_STROLL[i][1])
+	Ep2TalkArms.install(f, str(row[5]), 1.0, ["Idle", "Talk", "Greet", "Shift"])
 	f.play_clip("Idle")
 	var player: AnimationPlayer = f.anim_player()
 	if player != null and player.current_animation != "":
@@ -801,7 +813,7 @@ func _spawn_woman(i: int) -> void:
 		f.clip_blend = 0.24
 		f.turn_rate = 3.2
 		f.max_turn_deg_s = 95.0
-		_keep_gestures_in_window(f)
+		Ep2TalkArms.install(f, str(WINDOW_HANDS[i]))
 	f.name = "WindowWoman%d" % i
 	f.face_yaw(0.0)                                  # out of the window, toward the street
 	var look := Ep2HeadTrack.new()
@@ -841,6 +853,7 @@ func tick(delta: float, player: Vector3, look_yaw: float, story_busy: bool = fal
 	spawn_pending()
 	_any_call = maxf(0.0, _any_call - delta)
 	_call_voice_left = maxf(0.0, _call_voice_left - delta)
+	_voice_left = maxf(0.0, _voice_left - delta)
 	_listener = player + Vector3(0, 1.6, 0)
 	_look_yaw = look_yaw
 	var l: Vector3 = _inv * player
@@ -899,7 +912,15 @@ func tick(delta: float, player: Vector3, look_yaw: float, story_busy: bool = fal
 	# Room 2's door: open while a night is paid or he is in the room (never shuts him in)
 	var in_room: bool = level == 1 and l.z < PARTITION_Z and l.x > 0.0 and inside(player)
 	var want: float = 1.0 if nights_paid > 0 or in_room else 0.0
-	_door_open = move_toward(_door_open, want, delta / 0.9)
+	if _night_in == "B":
+		_door_open = 1.0 - _night_shut
+	else:
+		_door_open = move_toward(_door_open, want, delta / 0.9)
+	_parlour_shut = _night_shut if _night_in == "A" else move_toward(_parlour_shut, 0.0, delta / 0.9)
+	if door_a != null:
+		var shut: float = smoothstep(0.0, 1.0, _parlour_shut)
+		door_a.rotation.y = PI * (1.0 - shut)
+		door_a.position.z = PARTITION_Z + 0.1 * (1.0 - shut)
 	if door_b != null:
 		door_b.rotation.y = -deg_to_rad(100.0) * (_door_open * _door_open * (3.0 - 2.0 * _door_open))   # into the room, against the wall
 
@@ -1318,7 +1339,7 @@ func _girl_life(g: Dictionary, delta: float, l: Vector3, near: bool) -> void:
 			f.walk_to(to, float(g.pace))
 	elif float(g.idle_in) <= 0.0:
 		g.idle_in = _rng.randf_range(GIRL_IDLE_GAP.x, GIRL_IDLE_GAP.y)
-		f.gesture("Idle2", 1.0, 0.45)
+		f.gesture("Shift", 1.0, 0.45)
 
 
 ## [E] in the parlour's doorway: pay the girls for their company till dawn. `seen_rich`: he has already been to Rich & Utah's.
@@ -1334,6 +1355,39 @@ func try_company(player: Vector3, seen_rich: bool) -> String:
 	_say_queue.clear()
 	_girl_says("Daisy", DAISY_PAID, "Greet")
 	return "paid"
+
+
+# --- a night with company (Ep2HotelNight) -------------------------------------------------------------------------------------------
+
+## What the night needs of the room it is in ("A" the parlour, "B" Room 2).
+func night_room(which: String) -> Dictionary:
+	_night_in = which
+	_night_shut = 0.0
+	return {"quiet": quiet, "door": func(k: float) -> void: _night_shut = k, "lamps": _dim}
+
+
+func night_door() -> Vector3:
+	return world_of(Vector3(DOOR_A_X if _night_in == "A" else DOOR_B_X, FLOOR_UP + 1.25, PARTITION_Z))
+
+
+## Day: the door is opened again.
+func night_over() -> void:
+	_night_in = ""
+
+
+## Nobody in the house, and not he either, is speaking or about to.
+func quiet() -> bool:
+	return _voice_left <= 0.0 and _say_queue.is_empty() and not Ep2LbSays.busy(town)
+
+
+## The girls hold their next line for `seconds`: somebody else has the word.
+func hold_talk(seconds: float) -> void:
+	_say_t = maxf(_say_t, seconds)
+
+
+func _dim(k: float) -> void:
+	for row in _lamp_nodes:
+		(row[0] as OmniLight3D).light_energy = float(row[1]) * k
 
 
 ## In the dark of the parlour night: who stands where in the morning.

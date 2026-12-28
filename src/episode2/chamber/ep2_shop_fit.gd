@@ -28,9 +28,11 @@ const FIT: Array = [
 const STEAM: Array = [[Vector3(2.6, 0.72, -1.75), 1.0], [Vector3(2.6, 0.72, -4.25), 1.0], [Vector3(2.6, 0.72, -6.75), 1.0], [Vector3(1.0, 1.95, -8.1), 0.6],
 	[Vector3(3.35, 0.85, 0.75), 0.6]]
 const NOTICE_AT := Vector3(-3.84, 1.95, -1.2)
-## [picture, place of its middle, yaw it faces, width]: two over the side windows where a customer stands, one over the shelves behind.
+## [picture, place of its middle, yaw it faces, width]: two over the side windows where a customer stands, the big one on two posts
+## before the shelves, under the ceiling and clear of the giant and the cage from the counter.
 const PICTURES: Array = [["gold_bond", Vector3(-2.84, 2.92, -2.2), PI * 0.5, 1.75], ["gold_certificate", Vector3(2.84, 2.92, -2.2), -PI * 0.5, 1.75],
-	["bond_factory", Vector3(1.38, 3.15, -7.80), 0.0, 2.4]]
+	["bond_factory", Vector3(1.02, 2.40, -6.85), 0.0, 3.3]]
+const STANDS_AT := 3.0                            # m wide: a picture this big stands on posts
 const WASH_AT := Vector3(-2.93, FLOOR, -3.6)      # at the basin nearest the door
 const WASH_YAW := -PI * 0.5
 
@@ -61,6 +63,8 @@ static func furnish(root: Node3D) -> void:
 	for row in PICTURES:
 		if Ep2Slice.due(): await Ep2Slice.next()
 		_picture(root, BONDS + str(row[0]) + ".jpg", assay * Transform3D(Basis(Vector3.UP, float(row[2])), row[1]), float(row[3]), 9.0 / 16.0, true)
+		if float(row[3]) >= STANDS_AT:
+			_posts(root, assay * Transform3D(Basis.IDENTITY, row[1]), float(row[3]))
 	for at in [Vector3(-0.7, 2.7, -1.9), Vector3(0.7, 2.7, -1.9)]:                  # the customers' side is lit, so the pictures read
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.80, 0.55)
@@ -88,7 +92,7 @@ static func _picture(root: Node3D, art: String, xf: Transform3D, wide: float, ta
 	if framed:                                          # dark pictures with fine lettering: a little of their own light
 		m.emission_enabled = true
 		m.emission_texture = m.albedo_texture
-		m.emission_energy_multiplier = 0.45
+		m.emission_energy_multiplier = 0.45 if wide < STANDS_AT else 0.8      # the big one is in the back of the shop
 	q.material_override = m
 	holder.add_child(q)
 	if framed:
@@ -96,6 +100,23 @@ static func _picture(root: Node3D, art: String, xf: Transform3D, wide: float, ta
 		if f != null:
 			f.scale = Vector3.ONE * wide / 1.6
 			holder.add_child(f)
+
+
+## Two posts from the floor to the top of a standing board.
+static func _posts(root: Node3D, middle: Transform3D, wide: float) -> void:
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.20, 0.12, 0.07)
+	wood.roughness = 0.85
+	var top: float = middle.origin.y + wide * 9.0 / 32.0
+	for side in [-1.0, 1.0]:
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.09, top - FLOOR, 0.07)
+		var post := MeshInstance3D.new()
+		post.name = "BoardPost"
+		post.mesh = bm
+		post.material_override = wood
+		post.transform = middle * Transform3D(Basis.IDENTITY, Vector3(side * wide * 0.36, (FLOOR + top) * 0.5 - middle.origin.y, -0.06))
+		root.add_child(post, true)
 
 
 static func _steam(k: float) -> CPUParticles3D:
