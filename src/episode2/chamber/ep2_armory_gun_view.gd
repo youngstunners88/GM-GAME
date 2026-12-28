@@ -46,11 +46,11 @@ const HELD := {
 		"hip_rotation": Vector3(0.03, PI + 0.28, -0.04), "hip_offset": Vector3(0.015, 0.055, -0.08), "arm_pivot": Vector3(-0.14, -0.23, -0.33)},
 	Ep2ArmoryState.BUFF: {"view_scale": 1.4, "gun_scale": 1.0, "gun_at": Vector3.ZERO, "muzzle": Vector3(0, 0.0, 0.75), "eye": Vector3(0, 0.0794, -0.24), "scoped": true,
 		"hands": [{"at": Vector3.ZERO, "size": 1.0, "mirror": false, "forearm_grown": true, "open": 0.03,
-				"grip": Vector3(-0.02, -0.115, -0.24), "forearm": Vector3(-0.82, -0.2, -0.54), "around": Vector3(0.12, 0.31, 0.94)},
+				"grip": Vector3(0.001, -0.123, -0.245), "forearm": Vector3(-0.71, -0.21, -0.68), "around": Vector3(-0.59, 0.275, 0.76)},
 			{"at": Vector3.ZERO, "size": 1.0, "mirror": true, "forearm_grown": true,
-				"grip": Vector3(0.0, -0.057, 0.165), "forearm": Vector3(0.88, -0.26, -0.40), "around": Vector3(0.3, 0.45, 0.84)}],
+				"grip": Vector3(-0.004, -0.061, 0.165), "forearm": Vector3(0.86, -0.22, -0.46), "around": Vector3(0.35, 0.125, 0.93)}],
 		"hip_rotation": Vector3(0.03, PI + 0.26, -0.04), "hip_offset": Vector3(0.02, -0.02, -0.2), "arm_pivot": Vector3(0.0, -0.075, -0.11),
-		"reload_roll": 0.06},
+		"reload_roll": 0.13},
 }
 ## Measured in the model frame (the build script prints its Blender anchors; game = (x, z, -y)): muzzle, the eye when aimed (on the
 ## line through the rear and front sights), the trigger-hand grip and the support hand.
@@ -179,8 +179,8 @@ static func _make_held(id: String) -> Node3D:
 			carry.basis = carry.basis.scaled(Vector3.ONE * Ep2Viewmodel.VM_SCALE * float(a.get("view_scale", 1.0)))
 			var eye: Vector3 = (carry * hand.transform).affine_inverse() * Vector3.ZERO
 			Ep2LilBluntArms.grow_forearm(hand, left, eye - Ep2LilBluntArms.mouth(left))
-		if spec.has("open"):
-			Ep2LilBluntArms.open_round(hand, left, spec["open"], OPEN_REACH)
+		if spec.has("open") or id == Ep2ArmoryState.BUFF:
+			Ep2LilBluntArms.open_round(hand, left, spec.get("open", 0.0), OPEN_REACH, id == Ep2ArmoryState.BUFF)
 		hands.add_child(hand, true)
 	root.set_meta("meshy", true)
 	root.set_meta("vm_scale", float(a.get("view_scale", 1.0)))

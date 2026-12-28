@@ -56,9 +56,19 @@ static func skin_material() -> StandardMaterial3D:
 	return _skin
 
 
+static func sharps_thumb(point: Vector3, left: bool) -> Vector3:
+	# Uncurl the glove toward the muzzle. Fade the turn out across the web and palm.
+	var side_z := -point.z if left else point.z
+	var weight := smoothstep(0.008, 0.045, side_z) * smoothstep(0.27, 0.33, point.y) * (1.0 - smoothstep(0.0, 0.075, point.x))
+	var base := Vector3(0.015, 0.355, point.z)
+	var turned := base + (point - base).rotated(Vector3.BACK, (-1.36 if left else -1.0) * weight)
+	turned.z += (0.025 if left else -0.028) * weight
+	return turned
+
+
 ## Open a glove's closed fist round something of radius `r` (glove metres) that stands along the fist's axis: every point keeps its
 ## direction from the axis and moves out just enough to clear it, fading to nothing at `reach`. Skin, colour and texture stay his own.
-static func open_round(hand: Node3D, left: bool, r: float, reach: float = 0.34) -> void:
+static func open_round(hand: Node3D, left: bool, r: float, reach: float = 0.34, thumb_forward: bool = false) -> void:
 	var axis: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_AROUND, left).normalized()
 	var fist: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_FIST, left)
 	for n in hand.find_children("*", "MeshInstance3D", true, false) + ([hand] if hand is MeshInstance3D else []):
@@ -76,7 +86,11 @@ static func open_round(hand: Node3D, left: bool, r: float, reach: float = 0.34) 
 			var a: Array = mi.mesh.surface_get_arrays(i)
 			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 			for k in v.size():
-				var p: Vector3 = to_hand * v[k] - fist
+				var point: Vector3 = to_hand * v[k]
+				if thumb_forward:
+					point = sharps_thumb(point, left)
+					v[k] = back * point
+				var p: Vector3 = point - fist
 				var along: Vector3 = axis * p.dot(axis)
 				var off: Vector3 = p - along
 				var d: float = off.length()

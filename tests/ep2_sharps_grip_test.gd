@@ -12,6 +12,7 @@ const TRIGGER := Vector3(0.0, -0.12, -0.13)
 ## The leaf medallion's centre and face on the glove, and the first finger's last joint (tip end), in the glove's own frame (right hand).
 const MEDALLION := Vector3(0.195, 0.255, 0.12)
 const MEDALLION_FACE := Vector3(0.0, 0.0, 1.0)
+const THUMB_PAD := Vector3(-0.12, 0.34, 0.049)
 const FINGER := [Vector3(-0.12, 0.37, -0.03), Vector3(-0.23, 0.377, -0.03)]
 var failures: int = 0
 var checks: int = 0
@@ -99,6 +100,11 @@ func _ready() -> void:
 		# in centimetres of his own hand: a smaller glove does not make a gap smaller
 		var gap: float = _to_segment(fist, gun.global_transform * line[0], gun.global_transform * line[1]) / hand.global_basis.get_scale().x * 100.0
 		check("the %s fist is closed round the %s" % [side, "fore-end" if left else "wrist of the stock"], gap <= 5.5, "palm centre %.1f cm from the wood's centre" % gap)
+		# Check each pad in rifle space so camera angle cannot disguise a thumb over the barrel.
+		var pad := gun.to_local(hand.to_global(Ep2LilBluntArms.sharps_thumb(Ep2ArmoryGunView._side(THUMB_PAD, left), left)))
+		var wood := Geometry3D.get_closest_point_to_segment(pad, line[0], line[1])
+		var lateral := pad.x if left else -pad.x
+		check("the %s thumb rests alongside the wood" % side, lateral > 0.025 and lateral < 0.065 and absf(pad.y - wood.y) < 0.024, str(pad))
 		var face: Vector3 = (hand.global_basis * Ep2ArmoryGunView._side(MEDALLION_FACE, left)).normalized()
 		var leaf: Vector3 = hand.global_transform * Ep2ArmoryGunView._side(MEDALLION, left)
 		var turned: float = rad_to_deg(face.angle_to(-leaf))
