@@ -423,7 +423,7 @@ func _ready() -> void:
 	check("day-88 success hands on to Logan's Lake (after_day88), not end_session", "\"next_chamber\": \"logans_lake\", \"after_day88\": true" in river)
 	check("the session knows the auction road", "\"auction_road\"" in _text("res://src/episode2/session/ep2_session_root.gd"))
 	check("Save/Continue accepts the auction road", "\"auction_road\"]" in _text("res://src/autoload/game_manager.gd"))
-	check("a post-day-88 lake save resumes post-day-88", "\"after_day88\": is_instance_valid(_active)" in _text("res://src/episode2/session/ep2_session_root.gd")
+	check("a post-day-88 lake save resumes post-day-88", "\"after_day88\": _river_done()" in _text("res://src/episode2/session/ep2_session_root.gd")
 		and Ep2SessionRoot.section_handoff({"room": "logans_lake", "after_day88": true}) == {"after_day88": true}
 		and Ep2SessionRoot.section_handoff({"room": "logans_lake", "after_day88": false}).is_empty())
 	# 2. horse at the water + stock

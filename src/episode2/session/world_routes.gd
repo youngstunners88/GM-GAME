@@ -75,6 +75,7 @@ func travel(session: Node, id: String, position: Vector3) -> bool:
   room._air_jumps=previous._air_jumps
  if not continuing_story and room.has_method("release_look"): room.release_look()
  if room is WoodsQuadChamber:
+  room.renew_forest()
   room._riding=false;room._beat=room.Beat.SNEAK;room.camera_max.z=1760.0
   if room.story_open: room.resume_story()
  elif room is GoldTownChamber:
@@ -99,6 +100,8 @@ func travel(session: Node, id: String, position: Vector3) -> bool:
   if previous is LogansLakeChamber:
    # One horse: ridden away from the lake it carries him up the trail; left drinking, the trail is walked.
    room.set_return_mounted(previous.is_riding_horse())
+   room.river_done=room.river_done or previous.after_day88
+   room.say_errand(previous._hud.objective)
    room.place_from_lake(previous._player_pos)       # J13: on from exactly where he stands, not snapped 2 m from the trail's end
   else:
    room._place_at_distance(0.0)
@@ -215,7 +218,8 @@ func tick(session: Node, delta: float) -> void:
    c._resolve({"next_chamber":"lake_trail","companion":""})
   return
  if id=="lake_trail":
-  c.auction_fork_open=rooms.has("auction_road") or (rooms.has("logans_lake") and rooms.logans_lake.node._beat==LogansLakeChamber.Beat.ROAD)
+  c.auction_fork_open=c.river_done or rooms.has("auction_road") or (rooms.has("logans_lake") and rooms.logans_lake.node._beat==LogansLakeChamber.Beat.ROAD)
+  if rooms.has("auction_road") and is_instance_valid(c.early): c.preview_road(rooms.auction_road.node)   # the real road replaces the early view
  if id=="auction_road" and c.road_s(p)<AuctionRoadChamber.TRAIL_BACK_S and rooms.has("lake_trail"):
   var trail: Node=rooms.lake_trail.node
   travel(session,"lake_trail",AuctionRoadChamber.to_trail(p))

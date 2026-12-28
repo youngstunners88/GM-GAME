@@ -1,6 +1,6 @@
 ---
 name: route-town-interiors
-description: "Router for 51 project skills. Use for the town, streets, shops, saloon, hotel, hideout, cabin, doors, windows, posters, furniture, auction hall, woods, mine yard."
+description: "Router for 52 project skills. Use for the town, streets, shops, saloon, hotel, hideout, cabin, doors, windows, posters, furniture, auction hall, woods, mine yard."
 ---
 
 # Town, buildings, rooms and world dressing

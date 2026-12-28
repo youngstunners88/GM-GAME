@@ -247,7 +247,7 @@ static func shop_spots(piece: String) -> Dictionary:
 ## Floor height under a world point near a walk-in shop: the porch boards are 0.44 m up (two steps in front), the shop floor is level
 ## with the street (its plank floor is 0.06). Everyone else stands on y = 0.
 static func shop_floor_y(piece: String, world: Vector3) -> float:
-	if not _placed.has(piece):
+	if not _is_placed(piece):
 		return 0.0
 	var l: Vector3 = world_to_local(piece, world)
 	var half: float = float(FOOTPRINT.get(piece, [8.0, 9.0, 0.0])[0]) * 0.5 + 0.2
@@ -285,7 +285,7 @@ const PORCH_STEP_HALF := 0.9
 
 ## Ground square -> the PORCH_PIECES whose floor or porch touches it, in their order. Most of the street touches none.
 const PORCH_CELL := 4.0
-static var _porches_near: Dictionary = _map_porches()
+static var _porches_near: Dictionary = {}
 
 
 static func _porch_cell(x: float, z: float) -> Vector2i:
@@ -294,13 +294,14 @@ static func _porch_cell(x: float, z: float) -> Vector2i:
 
 static func _map_porches() -> Dictionary:
 	var out: Dictionary = {}
-	var placed: Dictionary = _place_layout()
 	for piece in PORCH_PIECES:
+		if not _is_placed(piece):
+			continue
 		var fp: Array = FOOTPRINT[piece]
 		var half: float = float(fp[0]) * 0.5 + 0.2
 		var depth: float = float(fp[1])
 		var floor_box := AABB(Vector3(-half, 0.0, -depth), Vector3(half * 2.0, 0.0, depth + PORCH_DEPTH + PORCH_STEP_DEPTH))
-		var box: AABB = ((placed[piece][1] as Transform3D) * floor_box).grow(0.1)
+		var box: AABB = ((_placed[piece][1] as Transform3D) * floor_box).grow(0.1)
 		var from: Vector2i = _porch_cell(box.position.x, box.position.z)
 		var to: Vector2i = _porch_cell(box.end.x, box.end.z)
 		for x in range(from.x, to.x + 1):
@@ -314,6 +315,8 @@ static func ground_y(world: Vector3) -> float:
 		var ay: float = armory_ground_y(world)
 		if not is_nan(ay):
 			return ay
+	if _porches_near.is_empty():
+		_porches_near = _map_porches()
 	for piece in _porches_near.get(_porch_cell(world.x, world.z), []):
 		var l: Vector3 = world_to_local(piece, world)
 		var fp: Array = FOOTPRINT.get(str(piece), [8.0, 9.0, 0.0])
@@ -340,7 +343,7 @@ const ARMORY_STEPS := [[3.45, 0.30], [3.75, 0.15]]   # [front edge, tread height
 
 ## Floor under `world` at the two-storey Armory, NAN away from it.
 static func armory_ground_y(world: Vector3) -> float:
-	if not _placed.has("Bldg_Armory"):
+	if not _is_placed("Bldg_Armory"):
 		return NAN
 	var l: Vector3 = world_to_local("Bldg_Armory", world)
 	if absf(l.x) > ARMORY_DECK_HALF or l.z < -12.0 or l.z > 4.0:
@@ -403,7 +406,13 @@ static func building_xform(entry: Array) -> Transform3D:
 
 
 ## Kit piece -> [its LAYOUT entry, its transform, the inverse]. The buildings never move, and this is asked for all day long.
-static var _placed: Dictionary = _place_layout()
+static var _placed: Dictionary = {}
+
+
+static func _is_placed(piece: String) -> bool:
+	if _placed.is_empty():
+		_placed = _place_layout()
+	return _placed.has(piece)
 
 
 static func _place_layout() -> Dictionary:
@@ -415,17 +424,17 @@ static func _place_layout() -> Dictionary:
 
 
 static func entry(piece: String) -> Array:
-	return _placed[piece][0] if _placed.has(piece) else []
+	return _placed[piece][0] if _is_placed(piece) else []
 
 
-## A world point in a building's LOCAL frame (x along the front, z negative = inside). The building has to be in LAYOUT.
+## A world point in a building's LOCAL frame (x along the front, z negative = inside). Unchanged when there is no such building.
 static func world_to_local(piece: String, p: Vector3) -> Vector3:
-	return (_placed[piece][2] as Transform3D) * p
+	return (_placed[piece][2] as Transform3D) * p if _is_placed(piece) else p
 
 
 ## A point given in a building's LOCAL frame (x along the front, z negative = inside) -> world.
 static func local_to_world(piece: String, p: Vector3) -> Vector3:
-	return (_placed[piece][1] as Transform3D) * p if _placed.has(piece) else p
+	return (_placed[piece][1] as Transform3D) * p if _is_placed(piece) else p
 
 
 static func door_world(piece: String, out: float = 1.0) -> Vector3:

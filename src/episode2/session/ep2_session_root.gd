@@ -118,9 +118,15 @@ func capture_section_checkpoint() -> void:
 	section_checkpoint = {"version": 1, "episode": 2, "label": "Episode 2 — " + (room.replace("_", " ").capitalize() if room != "" else "mine run %d" % (_segment + 1)), "state": state,
 		"section": {"segment": _segment, "mode": _mode, "room": room, "chain_n": _chain_n,
 		"distance": _completed_distance, "rewarded": _rewarded_chambers.keys(), "totals": _totals.duplicate(true),
-		"after_day88": is_instance_valid(_active) and _active is LogansLakeChamber and bool(_active.after_day88)}}
+		"after_day88": _river_done()}}
 	if is_instance_valid(_active) and _active is GoldTownChamber and _active.handoff.has("playtest"):
 		section_checkpoint.section["playtest"] = Ep2Playtest.PRESET     # a save in the warped town resumes at Dude's (Ep2Playtest)
+
+## The river battle is behind him: known to the lake he came back to and to the trail he rides out on.
+func _river_done() -> bool:
+	if not is_instance_valid(_active):
+		return false
+	return (_active is LogansLakeChamber and _active.after_day88) or (_active is LakeTrailChamber and _active.river_done)
 
 func restore_section(record: Dictionary) -> bool:
 	if not GameManager.valid_resume(record) or int(record.episode) != 2: return false
@@ -428,8 +434,16 @@ func _on_prebuild_requested(chamber_id: String) -> void:
 	# A run resumed at the lake has no trail in the world: the trail is the room he rides into next, and it asks for the road at the fork.
 	if chamber_id == "auction_road" and _active is LogansLakeChamber and not world_routes.rooms.has("lake_trail"):
 		chamber_id = "lake_trail"
-	if not CHAMBER_SCENES.has(chamber_id) or (_pb_node != null and is_instance_valid(_pb_node)):
+	if not CHAMBER_SCENES.has(chamber_id):
 		return
+	if _pb_node != null and is_instance_valid(_pb_node):
+		# On a loaded trail the road and the lake are both ahead: the one he is riding toward has the build slot.
+		if not (_active is LakeTrailChamber and _active.river_done and _pb_id != chamber_id and _pb_id in ["auction_road", "logans_lake"]):
+			return
+		_pb_node.queue_free()
+		if is_instance_valid(_pb_vp): _pb_vp.queue_free()
+		_pb_node = null
+		_pb_vp = null
 	var n: Node = CHAMBER_SCENES[chamber_id].instantiate()
 	if n is AuctionRoadChamber:
 		n.receive_farmer(_farmer_sets_out())
@@ -503,9 +517,7 @@ const WORLD_WOODS_MS := 3.0
 func _needs_world_woods() -> bool:
 	if world_routes.rooms.has("woods_quad") or _active == null or not is_instance_valid(_active):
 		return false
-	if _active is GoldTownChamber:
-		return true
-	return _active is LakeTrailChamber and is_instance_valid((_active as LakeTrailChamber)._adopted_town)
+	return _active is GoldTownChamber or _active is LakeTrailChamber
 
 
 func _drive_world_woods(budget_ms: float) -> void:
@@ -542,7 +554,7 @@ func _drive_world_woods(budget_ms: float) -> void:
 	vp.queue_free()
 	if _active is GoldTownChamber:
 		_active.open_woods_return(woods)
-	elif _active is LakeTrailChamber and is_instance_valid((_active as LakeTrailChamber)._adopted_town):
+	elif _active is LakeTrailChamber:
 		Ep2WoodsHorizon.adopt(_active._visuals, woods, -GoldTownChamber.DEPART_HORSE, ["ForestFloor"])   # the same pieces the town draws
 
 

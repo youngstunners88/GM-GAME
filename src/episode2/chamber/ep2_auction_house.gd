@@ -337,8 +337,25 @@ func _kit_piece(piece: String, pos: Vector3, yaw: float = 0.0, parent: Node3D = 
 			var mat: Material = m.mesh.surface_get_material(si)
 			if mat != null and mat.resource_name == "Glow":
 				m.set_surface_override_material(si, _lamplit_glass())
+	if piece == "Auc_Building":
+		_clear_of_haze(n)
 	parent.add_child(n)
 	return n
+
+
+## The hall is the landmark of the road: the desert's haze never bleaches it into the sky, so it reads from the lake trail 400 m off.
+static func _clear_of_haze(building: Node3D) -> void:
+	var clear: Dictionary = {}
+	for mi in building.find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = mi
+		for si in m.mesh.get_surface_count():
+			var mat: BaseMaterial3D = m.get_active_material(si) as BaseMaterial3D
+			if mat == null:
+				continue
+			if not clear.has(mat):
+				clear[mat] = mat.duplicate()
+				(clear[mat] as BaseMaterial3D).disable_fog = true
+			m.set_surface_override_material(si, clear[mat])
 
 
 ## Window glass lit from inside: warm, not blown to white under the filmic curve (the kit's emission 3.0 clips).
@@ -429,6 +446,19 @@ func _sound(file: String, pos: Vector3, loop: bool, unit: float, db: float = 0.0
 		p.autoplay = true
 		p.play()
 	return p
+
+
+## The hall's outside alone, with its two painted signs: for a room that only sees it from far off.
+static func far_shell() -> Node3D:
+	var house := Ep2AuctionHouse.new()
+	var out := Node3D.new()
+	house._kit = (load(KIT) as PackedScene).instantiate() as Node3D
+	house._kit_piece("Auc_Building", Vector3.ZERO, 0.0, out)
+	for sign_board in [house._sign("AUCTIONHOUSE", 7.0, Vector3(0, 10.15, Z0 - 0.22), PI), house._sign("GOLDRUSH", 6.0, Vector3(0, 7.7, Z0 - 0.2), PI, true, 0.45)]:
+		if sign_board != null:
+			(sign_board as Node3D).reparent(out, false)
+	house.free()
+	return out
 
 
 ## The hall, the stage, the signage and the light: what the road already sees from the gate.

@@ -40,6 +40,7 @@ var finish_reason: String = ""        # why the film ended: end / skip / decoder
 var _real_start_ms: int = 0       # wall clock at start(): the stall check must not trust the (test-driven) film clock
 var _skip_armed: bool = false      # JUMP must be RELEASED once (after the first second) before a hold can skip the film
 var _done: bool = false
+var music_fade: float = 0.0            # seconds the song before the film takes to leave (0: it stops with the first picture)
 var _music_muted: bool = false
 var _hint: Label = null
 var _driven_externally: bool = false
@@ -357,6 +358,18 @@ func release(seconds: float = 0.8) -> void:
 
 
 func _mute_music() -> void:
+	if music_fade > 0.0 and is_inside_tree():
+		AudioManager.fade_out_music(music_fade)
+		var later: Tween = create_tween()
+		later.tween_interval(music_fade)
+		later.tween_callback(_mute_bus)
+		return
+	_mute_bus()
+
+
+func _mute_bus() -> void:
+	if _done or _finishing:
+		return
 	var bus: int = AudioServer.get_bus_index("Music")
 	if bus >= 0 and not AudioServer.is_bus_mute(bus):
 		AudioServer.set_bus_mute(bus, true)

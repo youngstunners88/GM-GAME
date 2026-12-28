@@ -1,6 +1,6 @@
 ---
 name: route-studio
-description: "Router for 122 project skills. Use for design documents, sprints, stories, QA plans, releases, team-* orchestration, ship repair, other models, tooling and everything else."
+description: "Router for 123 project skills. Use for design documents, sprints, stories, QA plans, releases, team-* orchestration, ship repair, other models, tooling and everything else."
 ---
 
 # Studio process: design docs, planning, QA, release, other models

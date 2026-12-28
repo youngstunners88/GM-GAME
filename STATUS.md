@@ -5,6 +5,7 @@
   - **Town test:** 136 s instead of 199 s. The game worked out where buildings and saloon seats are again and again on every frame; now it looks them up. Same answers at 216,720 points.
   - **Machines:** GitHub's eight test machines were unevenly loaded (slowest 454 s, quickest 251 s). They share the work by fresh times now, about 330 s each by calculation. The real time shows after the first run.
   - **Tested:** 15 related checks pass here, one of them new (`ep2_town_lookup_test`). Not checked: a browser, a phone.
+- 2026-12-28 (newest): **Free web research through Treg** (tooling only, nothing changes in the game). Skill `treg-free-research`. It waits for a new key: the one stored as `TREQ_API_KEY` expired on 2026-09-12.
 - 2026-12-28 (newest): **The Stockpile and the women: your seven pictures** (ready, ships on the next train). Pictures: `docs/founder-feedback/2026-12-28_stockpile_and_women/`.
   - **Shovel man and crew:** his hands had no fingers to close, so they lay flat on the shaft. He and the barrow man grip now. His leading hand slides on the shaft as he digs and lifts; the crew rest less and walk quicker.
   - **Barrels through the floor:** 12 barrels, crates, rails and posts were sunk in the boards. All stand on them now, and a check fails if one sinks again.
@@ -14,7 +15,22 @@
   - **The hotel night:** she finishes speaking, the door shuts, the lamps go out, then it is black. His yell, then the springs, never together. In the morning he speaks first, then she does.
   - **Not built:** the green slime on her after the blackout; the hotel stays suggestive, never explicit.
   - **Not checked:** a browser, a phone, the sounds by ear.
+- 2026-12-28 (newest): **The ride to Logan's Lake is one world: the forest and the auction are in sight, and he is turned back if he is too early** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/one-world-ride/`.
+  - **Fault, forest:** after Continue on the lake trail nothing built the forest, and the trail's own mesas stood more than a kilometre off. That is the bare desert in the picture, reproduced on the live build.
+  - **Fix:** forest, mesas, rocks and scrub are there however he comes in, and the tree line now runs along the whole northern horizon of the ride.
+  - **Auction:** its road, hall, smoke, flags and the two gentlemen are in sight from the start, no longer only after the river battle.
+  - **Too early:** he can ride down the auction road, but the gentlemen stop him at a bar, tell him he is way too early, and his horse is led back. If he comes again they say it again. After the river battle the road opens as before.
+  - **Trees gone inside the forest (second picture): cause not found.** The exact live build drew every tree in each order tried. The rooms no longer share their trees, and all trees are planted afresh each time he rides back in.
+  - **Not done:** the three new lines have no recorded voices yet; until then their words show at the top of the screen.
+  - **Tested:** new `ep2_one_world_ride_test`, 25 checks; the previous build fails it. Not checked: a phone; the new build in a browser.
 
+- 2026-12-28 (newest): **The shot horse, the ride's music, the red marks in the sky, the auction road and the vultures** (ready, ships on the next train). Pictures: `docs/captures/lake-notes-1228/`.
+  - **Shot horse:** it bleeds down the neck (seen from the saddle) and both flanks, and drips where it walks. At Logan's it steps round to show its flank; its head used to hide the work. Logan washes the blood off, salves the hole, lays a dressing and winds a bandage round. The work takes 12.8 s (was 9.2 s).
+  - **Music:** a line of speech on the trail lowers the song gently instead of cutting it, the town song and the ride's song overlap longer, and the song fades before the hold-up film.
+  - **Red marks in the sky:** pools of blood stayed behind in the air when the game moved a room. They now belong to the body. The sleeping trail's vultures are hidden over the lake.
+  - **Auction road after the river battle:** the trail forgot the battle, sent him back to the lake and kept the fork shut. It now says to ride to the auction and the turn is easier to take. A save made on the trail before this update still lacks the mark: load one from the lake.
+  - **Vultures:** they circle faster, beat and glide, bank into turns, and one comes down low past him every 11 to 19 s. Their recordings were far quieter than the song; in the test they now measure 3.6 dB above it when he is under the flock.
+  - **Tested:** new `ep2_lake_notes_1228_test` (in GitHub's checks) and the related suites. Not checked: a browser, a phone, by ear.
 - 2026-12-28 **Boss films, mine cart and elevator boarding** (ready for release)
   - The stage-three wipe no longer pauses for Episode 2. The game prepares it during the level, spacing out slow loads. A warmed story cut starts the cart without building the lift first.
   - The facility builds in smaller pieces during the film and resumes shader preparation after a slow frame. The lift and woods use smaller hidden views. Woods construction waits through the lever pull.

@@ -72,7 +72,6 @@ numeric parts so CI holds it; mutation-check it against today's J13 bug before f
 ## Related
 `ep2-one-world-no-e-teleport` (no E-to-enter), `ep2-one-horse-one-world` (the horse and the mount), `ep2-revisit-route-integrity`
 (going back), `ep2-no-blackouts`, `ep2-world-common-sense`. This skill is the umbrella: when they disagree, the five invariants win.
-</content>
-</invoke>
-
 The same place in a different light on the way back is not a hand-over fault: see `ep2-one-light-path`.
+
+Something that should be on the horizon and is not (forest, mesas, auction), above all after Continue: see `ep2-world-always-complete`.

@@ -358,19 +358,7 @@ func _ground() -> void:
 	plane.material_override = Ep2Pbr.make("bank_dry", Color(0.62, 0.50, 0.34), 8.0) if pbr else _plain(Color(0.62, 0.50, 0.34), 0.97)
 	plane.position = at(170.0)
 	_visuals.add_child(plane)
-	var pts := PackedVector3Array()
-	var rs: float = ROAD_FROM_S
-	while rs <= ROAD_TO_S:
-		pts.append(at(rs))
-		rs += 4.0
-	var road_mat: ShaderMaterial = Ep2LakeRoad.dirt_road_material()
-	# a wagon road packed darker than the desert it crosses, with wheel ruts, so it reads as a road to the gate (the trail's pale dust
-	# alone vanished into the plain); eased in over its first 30 m from the trail's own dust, so the fork has no colour seam
-	road_mat.set_shader_parameter("dust_tint", ROAD_DUST_TINT)
-	road_mat.set_shader_parameter("rut_dark", ROAD_RUT_DARK)
-	road_mat.set_shader_parameter("tint_ramp", 30.0 / (ROAD_TO_S - ROAD_FROM_S))
-	var road: MeshInstance3D = Ep2LakeRoad.ribbon(_visuals, pts, Ep2LakeRoad.BRANCH_W, road_mat, 0.021)
-	road.name = "AuctionRoad"
+	draw_road()
 	var water := MeshInstance3D.new()                 # Logan's still water behind the road's first metre: the lake he just left
 	water.name = "LakeBehind"
 	var wm := PlaneMesh.new()
@@ -406,6 +394,23 @@ func _ground() -> void:
 		flat.mesh = pm
 		flat.material_override = ground
 		beyond.add_child(flat)
+
+
+## The carriage road from the fork to the grounds' yard.
+func draw_road() -> void:
+	var pts := PackedVector3Array()
+	var rs: float = ROAD_FROM_S
+	while rs <= ROAD_TO_S:
+		pts.append(at(rs))
+		rs += 4.0
+	var road_mat: ShaderMaterial = Ep2LakeRoad.dirt_road_material()
+	# a wagon road packed darker than the desert it crosses, with wheel ruts, so it reads as a road to the gate (the trail's pale dust
+	# alone vanished into the plain); eased in over its first 30 m from the trail's own dust, so the fork has no colour seam
+	road_mat.set_shader_parameter("dust_tint", ROAD_DUST_TINT)
+	road_mat.set_shader_parameter("rut_dark", ROAD_RUT_DARK)
+	road_mat.set_shader_parameter("tint_ramp", 30.0 / (ROAD_TO_S - ROAD_FROM_S))
+	var road: MeshInstance3D = Ep2LakeRoad.ribbon(_visuals, pts, Ep2LakeRoad.BRANCH_W, road_mat, 0.021)
+	road.name = "AuctionRoad"
 
 
 ## The lake he just left stands behind him: its own visuals, in its own place (lake_xform), as the ridge does it. The stand-alone ground goes.
@@ -453,10 +458,10 @@ func adopt_trail(trail: Node3D) -> void:
 		if node != null: node.visible = false
 
 
-## Every copy of this road inside visuals lent to it (the trail's RoadAhead, the lake's inside that): hidden while lent, shown on return.
+## Every copy of this road inside visuals lent to it (the trail's RoadAhead and its early view of the grounds, the lake's inside that): hidden while lent, shown on return.
 var _hidden_copies: Array = []
 func _hide_copies_of_me(visuals: Node) -> void:
-	for ahead in visuals.find_children("RoadAhead", "Node3D", true, false):
+	for ahead in visuals.find_children("RoadAhead", "Node3D", true, false) + visuals.find_children(Ep2AuctionEarly.NAME, "Node3D", true, false):
 		if (ahead as Node3D).visible:
 			(ahead as Node3D).visible = false
 			_hidden_copies.append(ahead)
@@ -471,7 +476,7 @@ func return_lake() -> void:
 		_lake_visuals.transform = Transform3D.IDENTITY
 		for ahead in _hidden_copies:
 			if is_instance_valid(ahead): (ahead as Node3D).visible = true
-		Ep2LakeRoad.show_branch(_lake_visuals, _lake_visuals.get_node_or_null("RoadAhead") == null)   # back on the trail the copy of this road stands for it (lake_trail preview_road)
+		Ep2LakeRoad.show_branch(_lake_visuals, _lake_visuals.get_node_or_null("RoadAhead") == null and _lake_visuals.get_node_or_null(Ep2AuctionEarly.NAME) == null)   # back on the trail the copy of this road stands for it (lake_trail preview_road)
 		if _lake_horse != null and is_instance_valid(_lake_horse):
 			_lake_horse.reparent(_lent_from, false)
 	_lake_horse = null
@@ -1085,6 +1090,7 @@ func _tick_film(delta: float) -> void:
 	if Ep2Extras.has(HEIST_SONG):
 		f.continue_track = HEIST_SONG
 		f.song_video_offset = Ep2HeistFilm.SONG_AT
+		f.music_fade = 1.2
 	add_child(f)
 	f.finished.connect(_on_heist_film_done)
 	draw_world(false)
@@ -1460,6 +1466,8 @@ func _build_horse() -> void:
 
 func _on_setup() -> void:
 	print("[EP2] auction road started")
+	var blood: Ep2HorseWound = Ep2HorseWound.of(_horse) if _horse != null and armory != null and armory.horse_wounds > 0 else null
+	if blood != null: blood.show_wounds(armory.horse_wounds)
 	Ep2HeistFilm.start_fetch(self)                     # a no-op when Episode 2's entry already began it
 	_mounted = bool(handoff.get("road_mounted", true))
 	_player_pos = at(START_S)
