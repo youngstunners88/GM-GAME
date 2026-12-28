@@ -139,7 +139,7 @@ func _process(delta: float) -> void:
         advance_region_score()
 
 ## Plays `intro` once, then goes straight into the `paths` rotation (an `intro_mix`-second blend at the intro's tail).
-func play_region_intro(intro: String, paths: Array, intro_mix: float = 1.5, seconds: float = 8.0) -> void:
+func play_region_intro(intro: String, paths: Array, intro_mix: float = 1.5, seconds: float = 8.0, mix_in: float = 2.0) -> void:
     var found: Array = paths.filter(func(p): return ResourceLoader.exists(p))
     if not ResourceLoader.exists(intro):
         play_region_score(found, seconds)
@@ -153,7 +153,7 @@ func play_region_intro(intro: String, paths: Array, intro_mix: float = 1.5, seco
         _override_token += 1
         _saved_stream = null
         _saved_playlist = []
-    crossfade_music(intro, 2.0)
+    crossfade_music(intro, mix_in)
     _region_tracks = found
     _region_mix_seconds = maxf(seconds, 0.5)
     _region_intro_mix = maxf(intro_mix, 0.3)
@@ -241,7 +241,7 @@ func crossfade_music(path: String, seconds: float = 4.0) -> void:
         # the blend owned the level until now: settle on the duck's real target (a line may have ended mid-ramp)
         if fresh_ref.get_ref() != null and current_music_player == fresh_ref.get_ref():
             _crossfade_deck_id = 0
-            _tween_music_to(_music_rest_db(), 0.3)
+            _tween_music_to(_music_rest_db(), maxf(0.3, absf(_music_rest_db() - _duck_smooth_db) / _duck_rate(_music_rest_db() < _duck_smooth_db)))
         for reference in refs:
             var outgoing: AudioStreamPlayer = reference.get_ref()
             if outgoing != null and _retiring.has(outgoing):
@@ -605,12 +605,23 @@ func _music_rest_db() -> float:
 ## ~0.5 s: the same times the plain duck / restore tweens use on a single deck.
 const DUCK_DOWN_DB_PER_S := 80.0
 const DUCK_UP_DB_PER_S := 32.0
+## A line said on the move (the ride) settles the song instead of dropping it: a shallower duck, slow down and slower back up.
+const SOFT_DUCK_DB := -11.0
+const SOFT_DUCK_IN_S := 0.7
+const SOFT_DUCK_OUT_S := 2.2
+var _soft_duck: bool = false
 var _duck_smooth_db: float = 0.0
 var _crossfade_deck_id: int = 0
 
 func _smooth_duck(delta: float) -> void:
     var target: float = _music_rest_db()
-    _duck_smooth_db = move_toward(_duck_smooth_db, target, (DUCK_DOWN_DB_PER_S if target < _duck_smooth_db else DUCK_UP_DB_PER_S) * delta)
+    _duck_smooth_db = move_toward(_duck_smooth_db, target, _duck_rate(target < _duck_smooth_db) * delta)
+
+
+func _duck_rate(down: bool) -> float:
+    if _soft_duck:
+        return -SOFT_DUCK_DB / (SOFT_DUCK_IN_S if down else SOFT_DUCK_OUT_S)
+    return DUCK_DOWN_DB_PER_S if down else DUCK_UP_DB_PER_S
 
 
 ## Is a crossfade still bringing the CURRENT deck in?
@@ -652,19 +663,20 @@ func is_voice_playing() -> bool:
 const TALK_DUCK_IN_S := 0.3     # town talk duck: eased in over this, and back out over TALK_DUCK_OUT_S after the last line + grace
 const TALK_DUCK_OUT_S := 0.7
 var _talk_duck_eased: bool = false
-func duck_for_speech(seconds: float, db: float = GREETING_DUCK_DB) -> void:
+func duck_for_speech(seconds: float, db: float = GREETING_DUCK_DB, soft: bool = false) -> void:
     _voice_gen += 1
+    _soft_duck = soft
     _voice_ducking = true
     _duck_target_db = minf(_duck_target_db, db) if _duck_target_db < 0.0 else db
     _talk_duck_eased = true
-    _tween_music_to(_duck_target_db, TALK_DUCK_IN_S, true)   # eased in (F3): the music subsides, it does not drop
+    _tween_music_to(_duck_target_db, SOFT_DUCK_IN_S if soft else TALK_DUCK_IN_S, true)   # eased in (F3): the music subsides, it does not drop
     if _override_player and is_instance_valid(_override_player):
         _override_player.create_tween().tween_property(_override_player, "volume_db", _duck_target_db, TALK_DUCK_IN_S)
     var gen: int = _voice_gen
     var t := get_tree().create_timer(maxf(seconds, 0.1) + VOICE_RESTORE_GRACE)
     t.timeout.connect(func() -> void: _restore_after_voice(gen))
 
-func play_voice(name: String, recorded_stream: AudioStream = null) -> void:
+func play_voice(name: String, recorded_stream: AudioStream = null, soft: bool = false) -> void:
     # Streamed town recordings use the same single speech slot and music duck.
     # Existing callers retain their original root-file lookup.
     var stream: AudioStream = recorded_stream
@@ -684,8 +696,10 @@ func play_voice(name: String, recorded_stream: AudioStream = null) -> void:
     add_child(_voice_player)
     _voice_gen += 1
     _voice_ducking = true
-    _duck_target_db = VOICE_DUCK_DB
-    _duck_music_for_voice(VOICE_DUCK_DB, 0.15)
+    _soft_duck = soft
+    _duck_target_db = SOFT_DUCK_DB if soft else VOICE_DUCK_DB
+    _talk_duck_eased = _talk_duck_eased or soft
+    _duck_music_for_voice(_duck_target_db, SOFT_DUCK_IN_S if soft else 0.15)
     _voice_player.play()
     _voice_player.finished.connect(_on_voice_finished)
     voice_started.emit(_voice_player)
@@ -696,7 +710,7 @@ func _duck_music_for_voice(db: float, seconds: float) -> void:
     if _override_player and is_instance_valid(_override_player):
         var duck := _override_player.create_tween()
         duck.tween_property(_override_player,"volume_db",db,seconds)
-    _tween_music_to(db, seconds)
+    _tween_music_to(db, seconds, _soft_duck)
 
 func _on_voice_finished() -> void:
     if _voice_player and is_instance_valid(_voice_player):
@@ -715,7 +729,7 @@ func _restore_after_voice(gen: int) -> void:
         return
     _voice_ducking = false
     _duck_target_db = 0.0
-    _tween_music_to(0.0, TALK_DUCK_OUT_S if _talk_duck_eased else 0.5, _talk_duck_eased)
+    _tween_music_to(0.0, SOFT_DUCK_OUT_S if _soft_duck else (TALK_DUCK_OUT_S if _talk_duck_eased else 0.5), _talk_duck_eased)
     _talk_duck_eased = false
     if _override_player and is_instance_valid(_override_player):
         var restore := _override_player.create_tween()

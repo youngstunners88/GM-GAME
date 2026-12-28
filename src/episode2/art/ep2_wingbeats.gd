@@ -21,8 +21,8 @@ func _ready() -> void:
 		var p := AudioStreamPlayer3D.new()
 		p.name = "Wingbeat%d" % i
 		p.bus = "SFX"
-		p.unit_size = 14.0
-		p.max_distance = 120.0
+		p.unit_size = 40.0
+		p.attenuation_filter_db = 0.0
 		add_child(p)
 		_voices.append(p)
 
@@ -45,13 +45,13 @@ static func available() -> bool:
 func beat(at: Vector3, strength: float) -> void:
 	if _rng.randf() < 0.14:
 		return
-	if _play(FLAPS, at, lerpf(-14.0, -4.0, clampf(strength, 0.0, 1.0)) + _rng.randf_range(-3.0, 2.0), _rng.randf_range(0.84, 1.14)):
+	if _play(FLAPS, at, lerpf(-14.0, -5.0, clampf(strength, 0.0, 1.0)) + _rng.randf_range(-3.0, 2.0), _rng.randf_range(0.84, 1.14)):
 		beats += 1
 
 
 ## A hiss or grunt from the bird at `at`.
 func call_out(at: Vector3) -> bool:
-	if _play(CALLS, at, _rng.randf_range(-9.0, -4.0), _rng.randf_range(0.88, 1.1)):
+	if _play(CALLS, at, _rng.randf_range(-3.0, 0.0), _rng.randf_range(0.88, 1.1)):
 		calls += 1
 		return true
 	return false

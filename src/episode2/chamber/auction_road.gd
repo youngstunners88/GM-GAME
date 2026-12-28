@@ -1090,6 +1090,7 @@ func _tick_film(delta: float) -> void:
 	if Ep2Extras.has(HEIST_SONG):
 		f.continue_track = HEIST_SONG
 		f.song_video_offset = Ep2HeistFilm.SONG_AT
+		f.music_fade = 1.2
 	add_child(f)
 	f.finished.connect(_on_heist_film_done)
 	draw_world(false)
@@ -1465,6 +1466,8 @@ func _build_horse() -> void:
 
 func _on_setup() -> void:
 	print("[EP2] auction road started")
+	var blood: Ep2HorseWound = Ep2HorseWound.of(_horse) if _horse != null and armory != null and armory.horse_wounds > 0 else null
+	if blood != null: blood.show_wounds(armory.horse_wounds)
 	Ep2HeistFilm.start_fetch(self)                     # a no-op when Episode 2's entry already began it
 	_mounted = bool(handoff.get("road_mounted", true))
 	_player_pos = at(START_S)

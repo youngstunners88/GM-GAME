@@ -11,7 +11,7 @@ const WINGS := AUDIO_DIR + "vulture_wings.ogg"
 const CRY := AUDIO_DIR + "vulture_cry.wav"
 const WINGS_FALLBACK := "res://src/assets/sounds/ep2_birds_flutter.mp3"
 const CRY_FALLBACK := "res://src/assets/sounds/ep2_bird_call_1.mp3"
-const THERMAL_RATE := 0.21                # rad/s of the shared turn
+const THERMAL_RATE := 0.30                # rad/s of the shared turn
 const BODY_RADIUS := 0.5                  # body and each wing: a bird at 30-60 m is a fair target
 const WING_REACH := 0.85
 const CORPSE_SECONDS := 20.0
@@ -19,6 +19,12 @@ const GROUND_Y := 0.11                    # the trail's desert is the flat y = 0
 const FALL_GRAVITY := 9.4
 const HEAR_RANGE := 165.0
 const WOUND_SAG := 7.0
+const BEAT_CYCLE := 6.0                   # seconds of one run of beats and the glide after it
+const PASS_RANGE := 70.0                  # he is under the flock: one of them may come down for a look
+const PASS_SECONDS := 10.0
+const PASS_HEIGHT := 8.5
+const PASS_SIDE := 7.0
+const PASS_LENGTH := 36.0
 const WOUND_WIDEN := 8.0
 
 var birds: Array[Node3D] = []
@@ -35,6 +41,12 @@ var _cry: AudioStreamPlayer3D = null
 var _cry_t: float = 2.5
 var _beats: Ep2Wingbeats = null
 var _heard_t: float = 0.0
+var _pass_bird: int = -1
+var _pass_k: float = 0.0
+var _pass_in: float = 4.0
+var _pass_at := Vector3.ZERO
+var _pass_dir := Vector3.FORWARD
+var _pass_called: bool = false
 
 
 func _init() -> void:
@@ -54,14 +66,15 @@ func _build_birds() -> void:
 		birds.append(node)
 		var st: Dictionary = {
 			"node": node, "health": Ep2CreatureHealth.attach(node, HP),
-			"radius": 15.0 + float(i) * 1.6,
-			"height": 26.0 + float(i) * 2.05,
+			"radius": 17.0 + float(i) * 2.3,
+			"height": 25.0 + float(i) * 2.1,
 			"wounded": false, "dead": false, "dead_t": 0.0, "settled": false, "velocity": Vector3.ZERO,
-			"sag": 0.0, "lag": 0.0,
+			"sag": 0.0, "lag": 0.0, "roll": 0.0, "pitch": 0.0, "v": Vector3.ZERO,
 		}
 		_scatter(st, i)
 		_states.append(st)
 		_place(st)
+		_face_turn(st)
 
 
 ## Each bird's slot in the turn and its own wing rhythm; the same seed restages the same flock.
@@ -73,21 +86,21 @@ func _scatter(st: Dictionary, index: int) -> void:
 
 
 func _build_audio() -> void:
-	_wings = _voice("VultureWings", 40.0, 190.0, WINGS_GLIDE_DB, _stream(WINGS, WINGS_FALLBACK))
+	_wings = _voice("VultureWings", 45.0, WINGS_GLIDE_DB, _stream(WINGS, WINGS_FALLBACK))
 	if _wings.stream is AudioStreamOggVorbis:
 		(_wings.stream as AudioStreamOggVorbis).loop = true
-	_cry = _voice("VultureCry", 30.0, 190.0, -5.0, _stream(CRY, CRY_FALLBACK))
+	_cry = _voice("VultureCry", 45.0, -1.0, _stream(CRY, CRY_FALLBACK))
 	_beats = Ep2Wingbeats.new()
 	_beats.name = "Wingbeats"
 	add_child(_beats)
 
 
-func _voice(label: String, unit: float, reach: float, db: float, stream: AudioStream) -> AudioStreamPlayer3D:
+func _voice(label: String, unit: float, db: float, stream: AudioStream) -> AudioStreamPlayer3D:
 	var p := AudioStreamPlayer3D.new()
 	p.name = label
 	p.bus = "SFX"
 	p.unit_size = unit
-	p.max_distance = reach
+	p.attenuation_filter_db = 0.0          # out in the open: the air does not muffle them
 	p.volume_db = db
 	p.stream = stream
 	add_child(p)
@@ -105,6 +118,7 @@ func _stream(path: String, fallback: String) -> AudioStream:
 func _process(delta: float) -> void:
 	phase += delta * THERMAL_RATE
 	_heard_t = maxf(0.0, _heard_t - delta)
+	_tick_pass(delta)
 	var alive: int = 0
 	for st in _states:
 		st["t"] = float(st["t"]) + delta
@@ -122,41 +136,122 @@ func _fly(st: Dictionary, delta: float) -> void:
 	if wounded:
 		st["sag"] = move_toward(float(st["sag"]), 1.0, delta * 0.45)
 		st["lag"] = float(st["lag"]) + delta * THERMAL_RATE * 0.38     # it cannot hold its place in the turn
-	_place(st)
 	var node: Node3D = st["node"]
 	var seed_v: float = float(st["seed"])
+	var from: Vector3 = node.position
 	var flap_amount: float = _flap_amount(st)
 	var before: float = cos(float(st["flap_t"]))
 	# each bird keeps its own uneven tempo: it labours, eases, and beats again
-	var tempo: float = 1.0 + 0.2 * sin(t * 0.83 + seed_v) + 0.09 * sin(t * 2.71 + seed_v * 1.7)
-	st["flap_t"] = float(st["flap_t"]) + delta * (11.0 if wounded else 8.2) * tempo
-	if before > 0.0 and cos(float(st["flap_t"])) <= 0.0 and flap_amount > 0.45 and _beats != null and _heard_t > 0.0:
+	var tempo: float = 1.0 + 0.14 * sin(t * 0.83 + seed_v) + 0.07 * sin(t * 2.71 + seed_v * 1.7)
+	st["flap_t"] = float(st["flap_t"]) + delta * (11.0 if wounded else 9.0) * tempo
+	_place(st)
+	if before > 0.0 and cos(float(st["flap_t"])) <= 0.0 and flap_amount > 0.45 and _beats != null and visible and _heard_t > 0.0:
 		_beats.beat(node.global_position if node.is_inside_tree() else node.position, flap_amount)
-	node.rotation.z = -0.24 + (0.16 * sin(t * 3.1) if wounded else 0.03 * sin(t * 0.7 + seed_v))   # the inside wing dropped into the turn
-	Ep2VultureMesh.flap(node, float(st["flap_t"]), flap_amount)
+	if delta > 0.0:
+		_steer(st, (node.position - from) / delta, delta)
+	var held: float = 1.0 - flap_amount
+	var sway: float = 0.16 * sin(t * 3.1) if wounded else held * (0.07 * sin(t * 1.9 + seed_v) + 0.04 * sin(t * 4.3 + seed_v * 2.0))   # a vulture teeters on held wings
+	node.rotation.z = float(st["roll"]) + sway
+	var stroke: float = float(st["flap_t"])
+	Ep2VultureMesh.flap(node, stroke - 0.35 * sin(stroke), flap_amount)                 # a quick downstroke, a slower lift
 
 
+## Nose along the way it really moves, leaning into its turn.
+func _steer(st: Dictionary, v: Vector3, delta: float) -> void:
+	st["v"] = v
+	var level: float = Vector2(v.x, v.z).length()
+	if level < 0.5:
+		return
+	var node: Node3D = st["node"]
+	var ease_k: float = 1.0 - exp(-delta * 5.0)
+	var turn: float = clampf(wrapf(atan2(-v.x, -v.z) - node.rotation.y, -PI, PI), -2.5 * delta, 2.5 * delta)
+	node.rotation.y += turn
+	st["roll"] = lerpf(float(st["roll"]), clampf(turn / maxf(delta, 0.001) * 1.05, -0.8, 0.8), ease_k)
+	st["pitch"] = lerpf(float(st["pitch"]), clampf(atan2(v.y, level) * 0.6, -0.5, 0.45), ease_k)
+	node.rotation.x = float(st["pitch"])
+
+
+## A run of deep beats, then held wings, then beats again: 1 while it beats, 0 on the glide.
 func _flap_amount(st: Dictionary) -> float:
 	var t: float = float(st["t"])
 	if bool(st["wounded"]):
 		return 0.62 + 0.22 * sin(t * 5.7)
-	return clampf(sin(t * 0.55 + float(st["seed"])) * 1.6 + 0.35, 0.3, 1.0)
+	if _pass_on(st):
+		return lerpf(0.0, 1.0, smoothstep(0.46, 0.56, _pass_k)) if _pass_k > 0.12 else 0.3
+	var part: float = fposmod(t + float(st["seed"]) * 3.0, BEAT_CYCLE + float(st["seed"]) * 0.35) / (BEAT_CYCLE + float(st["seed"]) * 0.35)
+	return smoothstep(0.0, 0.08, part) * (1.0 - smoothstep(0.52, 0.64, part))
 
 
-## Its place in the shared thermal, facing along the turn.
+## Its place in the shared thermal, or on a low pass over the rider.
 func _place(st: Dictionary) -> void:
-	var angle: float = phase + float(st["slot"]) - float(st["lag"]) + sin(float(st["t"]) * 0.23 + float(st["seed"])) * 0.06
+	var t: float = float(st["t"])
+	var seed_v: float = float(st["seed"])
+	var angle: float = phase + float(st["slot"]) - float(st["lag"]) + sin(t * 0.23 + seed_v) * 0.06
 	var sag: float = float(st["sag"])
-	var radius: float = float(st["radius"]) + sag * WOUND_WIDEN
+	var radius: float = float(st["radius"]) + sag * WOUND_WIDEN + 2.4 * sin(t * 0.13 + seed_v * 2.0)
 	var column := Vector3(cos(phase * 0.17) * 7.0, 0.0, sin(phase * 0.13) * 7.0)     # the thermal itself drifts over the desert
-	var y: float = float(st["height"]) + sin(float(st["t"]) * 0.4 + float(st["seed"])) * 0.9 - sag * WOUND_SAG
+	var y: float = float(st["height"]) + sin(t * 0.19 + seed_v) * 1.6 - sag * WOUND_SAG
 	y -= sin(float(st["flap_t"])) * 0.1 * _flap_amount(st)        # each downbeat lifts the body: the flap carries weight
 	var node: Node3D = st["node"]
 	node.position = column + Vector3(cos(angle) * radius, y, sin(angle) * radius)
-	var tangent := Vector3(-sin(angle), 0.0, cos(angle))
-	# The model noses along -Z, so turn -Z onto the tangent of the circle.
-	node.rotation.y = atan2(-tangent.x, -tangent.z)
-	node.rotation.x = 0.03 * sin(angle * 1.3)
+	if _pass_on(st):
+		var k: float = smoothstep(0.0, 0.42, _pass_k) * (1.0 - smoothstep(0.58, 1.0, _pass_k))
+		node.position = node.position.lerp(_pass_at + _pass_dir * (_pass_k - 0.5) * PASS_LENGTH, k)
+
+
+## Faces it along its turn at once (a bird that is only now put into the sky).
+func _face_turn(st: Dictionary) -> void:
+	var angle: float = phase + float(st["slot"])
+	(st["node"] as Node3D).rotation = Vector3(0.0, atan2(sin(angle), -cos(angle)), -0.24)
+	st["roll"] = -0.24
+	st["pitch"] = 0.0
+	st["v"] = Vector3(-sin(angle), 0.0, cos(angle)) * float(st["radius"]) * THERMAL_RATE
+
+
+## Now and then one drops out of the thermal and sweeps low past the rider with a cry, then beats back up to the others.
+func _tick_pass(delta: float) -> void:
+	if _pass_bird >= 0:
+		_pass_k += delta / PASS_SECONDS
+		if _heard_t > 0.0:
+			_pass_at = _pass_at.lerp(_pass_spot(), 1.0 - exp(-delta * 2.0))      # he rides on: the pass goes with him
+		if not _pass_called and _pass_k > 0.36:
+			_pass_called = true
+			if _heard_t > 0.0 and visible: _call_from(birds[_pass_bird])
+		if _pass_k >= 1.0:
+			_pass_bird = -1
+			_pass_in = _rng.randf_range(11.0, 19.0)
+		return
+	if _heard_t <= 0.0 or not visible or not is_inside_tree():
+		return
+	var here: Vector3 = to_local(listener)
+	if Vector2(here.x, here.z).length() > PASS_RANGE:
+		return
+	_pass_in -= delta
+	if _pass_in > 0.0:
+		return
+	var best_d: float = INF
+	for i in _states.size():
+		var st: Dictionary = _states[i]
+		var d: float = (st["node"] as Node3D).position.distance_to(here)
+		if not bool(st["dead"]) and not bool(st["wounded"]) and d < best_d:
+			best_d = d
+			_pass_bird = i
+	if _pass_bird < 0:
+		return
+	_pass_k = 0.0
+	_pass_called = false
+	var way: Vector3 = _states[_pass_bird]["v"]                                   # it goes on the way it is already flying
+	way.y = 0.0
+	_pass_dir = way.normalized() if way.length() > 0.1 else Vector3.FORWARD
+	_pass_at = _pass_spot()
+
+
+func _pass_spot() -> Vector3:
+	return to_local(listener) + Vector3(-_pass_dir.z, 0.0, _pass_dir.x) * PASS_SIDE + Vector3.UP * PASS_HEIGHT
+
+
+func _pass_on(st: Dictionary) -> bool:
+	return _pass_bird >= 0 and is_same(_states[_pass_bird], st)
 
 
 func _fall(st: Dictionary, delta: float) -> void:
@@ -183,15 +278,15 @@ func _fall(st: Dictionary, delta: float) -> void:
 		node.visible = false                # the body stops drawing so a long ride costs nothing
 
 
-const WINGS_GLIDE_DB := -24.0
-const WINGS_BEAT_DB := -1.0
+const WINGS_GLIDE_DB := -23.0
+const WINGS_BEAT_DB := -5.5
 var wing_plays: int = 0                   # how many times the wing sound started (gates read these)
 var cry_plays: int = 0
 var wing_peak_db: float = -80.0           # the loudest the wings got while he was in range
 
 
 func _tick_audio(alive: int, delta: float) -> void:
-	var near: bool = _heard_t > 0.0 and alive > 0 and listener.distance_to(global_position) < HEAR_RANGE
+	var near: bool = visible and _heard_t > 0.0 and alive > 0 and listener.distance_to(global_position) < HEAR_RANGE
 	if _wings != null:
 		if near and not _wings.playing and _wings.stream != null:
 			_wings.play()
@@ -207,8 +302,8 @@ func _tick_audio(alive: int, delta: float) -> void:
 			if near: wing_peak_db = maxf(wing_peak_db, _wings.volume_db)
 	_cry_t -= delta
 	if _cry_t <= 0.0:
-		_cry_t = _rng.randf_range(3.0, 13.0) if _rng.randf() < 0.75 else _rng.randf_range(0.6, 1.6)   # now and then one answers another
-		if near and listener.distance_to(global_position) < _cry.max_distance:
+		_cry_t = _rng.randf_range(3.0, 9.0) if _rng.randf() < 0.7 else _rng.randf_range(0.6, 1.6)   # now and then one answers another
+		if near and not birds.is_empty():
 			var pick: int = _rng.randi_range(0, birds.size() - 1)
 			if not bool(_states[pick]["dead"]):
 				_call_from(birds[pick])
@@ -294,6 +389,8 @@ func alive_count() -> int:
 func reset_flock() -> void:
 	_rng.seed = 1914
 	phase = 0.0
+	_pass_bird = -1
+	_pass_in = 4.0
 	for i in _states.size():
 		var st: Dictionary = _states[i]
 		(st["health"] as Ep2CreatureHealth).configure(HP)
@@ -310,6 +407,7 @@ func reset_flock() -> void:
 		node.rotation = Vector3.ZERO
 		Ep2VultureMesh.spread(node)
 		_place(st)
+		_face_turn(st)
 
 
 func _kill(st: Dictionary, at: Vector3) -> void:
@@ -318,9 +416,9 @@ func _kill(st: Dictionary, at: Vector3) -> void:
 	st["settled"] = false
 	var node: Node3D = st["node"]
 	# It keeps the way it was flying: a bird does not stop in the air when it is shot.
-	var along := -node.global_transform.basis.z
+	var along: Vector3 = st["v"]
 	along.y = 0.0
-	st["velocity"] = along.normalized() * float(st["radius"]) * THERMAL_RATE
+	st["velocity"] = along.limit_length(8.0)
 	node.rotation.z = 0.0
 	Ep2VultureMesh.fold(node)
 	bird_hit.emit(at, true)

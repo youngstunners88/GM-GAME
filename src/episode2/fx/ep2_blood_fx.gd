@@ -23,7 +23,6 @@ static func spurt(parent: Node3D, at: Vector3, dir: Vector3, size: float = 1.0) 
 	root.name = "BloodSpurt"
 	parent.add_child(root)
 	if root.is_inside_tree():
-		root.top_level = true
 		root.global_transform = Transform3D(Basis.IDENTITY, at)
 	else:
 		root.position = at
@@ -138,8 +137,9 @@ static func stain(body: Node3D, at: Vector3, normal: Vector3, size: float = 1.0)
 
 
 ## A glossy, soft-edged pool lying horizontally 12 mm above `at_ground`. Its local X/Y
-## scale is the current radius, growing with an ease-out from 0.08 m to `radius`. `carried`: it stays on a parent that moves (a raft).
-static func pool(parent: Node3D, at_ground: Vector3, radius: float, grow_s: float = 6.0, carried: bool = false) -> Node3D:
+## scale is the current radius in the parent's units, growing with an ease-out from 0.08 m to `radius`. It is part of its parent: a room
+## shown from another place, or a raft going down the river, takes its blood along.
+static func pool(parent: Node3D, at_ground: Vector3, radius: float, grow_s: float = 6.0) -> Node3D:
 	var r: float = maxf(radius, 0.01)
 	var start: float = minf(0.08, r)
 	var mark := MeshInstance3D.new()
@@ -151,15 +151,17 @@ static func pool(parent: Node3D, at_ground: Vector3, radius: float, grow_s: floa
 	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mark)
 	var flat := Basis(Vector3.RIGHT, -PI * 0.5)
+	var unit: float = 1.0
 	if mark.is_inside_tree():
-		mark.top_level = not carried
 		mark.global_transform = Transform3D(flat, at_ground + Vector3(0.0, 0.012, 0.0))
 	else:
 		mark.transform = Transform3D(flat, at_ground + Vector3(0.0, 0.012, 0.0))
-	mark.scale = Vector3(start, start, 1.0)
+	if mark.is_inside_tree():
+		unit = 1.0 / maxf(parent.global_basis.get_scale().x, 0.001)
+	mark.scale = Vector3(start * unit, start * unit, 1.0)
 	if mark.is_inside_tree():
 		var grow: Tween = mark.create_tween()
-		grow.tween_property(mark, "scale", Vector3(r, r, 1.0), maxf(grow_s, 0.01)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		grow.tween_property(mark, "scale", Vector3(r * unit, r * unit, 1.0), maxf(grow_s, 0.01)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		var dry: Tween = mark.create_tween()
 		dry.tween_property(mark.material_override, "albedo_color", POOL_DRY, DRY_SECONDS)
 	return mark

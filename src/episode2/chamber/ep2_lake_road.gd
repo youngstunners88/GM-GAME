@@ -8,6 +8,7 @@ const POINTS: Array = [
 	Vector2(258,-24),Vector2(304,-13),Vector2(355,-15),Vector2(401,-18),
 	Vector2(450,-19),Vector2(496,-18)]
 const FORK_S := 172.0
+const AUCTION_OBJECTIVE := "Ride the trail to the AUCTION GROUNDS sign and turn onto the auction road."      # the lake and the trail say the same
 const FORK_YAW := PI * 0.25
 const FORK_DRAWN := 150.0             # metres of the branch drawn from the trail's rooms (the road room carries it on to the grounds)
 const GREEN_FROM_S := 250.0
