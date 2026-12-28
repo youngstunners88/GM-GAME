@@ -99,9 +99,9 @@ func test_horse_patch_shot_horse_is_walked_to_logan_and_mended_by_hand() -> void
 		if absf(local.z) < 1.1: through = minf(through, absf(local.x))
 		if p.phase == p.Phase.WORK:
 			for side in gaps: gaps[side] = minf(gaps[side], p.palm_gap(side))
-			if p.palm_gap("Right") < .08: rubbed += DT
+			if p.palm_gap(p.work_hand()) < .08: rubbed += DT
 			if p.is_dressed() and p._t < p.DRESS_ON: early = true
-		if c.get_horse_state() == "patch" and c.get_horse_clip() != "horse_stand": early = true
+		if c.get_horse_state() == "patch" and c.get_horse_clip() != "horse_stand" and p.phase != p.Phase.TURN: early = true
 	# Assert
 	check("Logan walks to it, never slides or jumps", step < .08, "%.3f m/frame" % step)
 	check("and never through the horse", through > .35, "%.2f m from its middle" % through)

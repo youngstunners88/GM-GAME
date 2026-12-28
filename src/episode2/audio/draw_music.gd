@@ -28,7 +28,7 @@ static func begin_auction_ride(owner: Node) -> void:
  var am: Node=owner.get_node_or_null("/root/AudioManager")
  if am == null: return
  auction_ride=true
- am.play_region_intro(RIDE_THEME,[WoodsQuadChamber.TOWN_MUSIC,TOWN_TRACK],1.5,8.0)
+ am.play_region_intro(RIDE_THEME,[WoodsQuadChamber.TOWN_MUSIC,TOWN_TRACK],5.0,8.0,5.0)
 static func _region(owner: Node, tracks: Array) -> void:
  auction_ride=false
  var am: Node=owner.get_node_or_null("/root/AudioManager")

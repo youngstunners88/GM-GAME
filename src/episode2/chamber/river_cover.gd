@@ -4187,7 +4187,9 @@ func _bloody_raft(m: Dictionary) -> void:
 	var folk: Node3D = m["folk"]
 	if bool(raft["broken"]) or not is_instance_valid(folk) or folk.get_parent() != raft["node"]:
 		return
-	Ep2BloodFx.pool(raft["node"], Vector3(clampf(folk.position.x, -0.7, 0.7), 0.19, folk.position.z), 0.55, 2.0, true)
+	var node: Node3D = raft["node"]
+	var on_logs := Vector3(clampf(folk.position.x, -0.7, 0.7), 0.19, folk.position.z)
+	Ep2BloodFx.pool(node, node.global_transform * on_logs if node.is_inside_tree() else on_logs, 0.55, 2.0)
 
 ## A man off his raft: out of the raft's frame and into the world where he stood, then over the nearer side edge (pitched by `kick`:
 ## shot, or thrown when the raft breaks up), into the water, carried off by the current and under. He lies as the dead lie.
