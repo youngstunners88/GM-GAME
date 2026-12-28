@@ -491,8 +491,7 @@ func _warm_looks_behind_film(delta: float) -> void:
 	_film_look_rest -= delta
 	if _film_look_rest > 0.0:
 		return
-	# A decoder hiccup used to abandon every remaining look until
-	# the final frame. Resume after a quiet interval instead.
+	# Resume hidden draws after a quiet interval.
 	if _film_look_cost > FILM_LOOK_MAX_COST:
 		_film_look_cost = 0.0
 		_film_look_rest = FILM_LOOK_REST * 2.0
