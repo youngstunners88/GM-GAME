@@ -14,22 +14,12 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261228-1518-d5478045",
-      "sha": "d5478045cc4a9bacab34574a7b0e38b6511bcb47",
-      "aboard": [
-        [
-          "claude/fervent-brahmagupta-ruizdl",
-          "922829296b9f3e22dbc0997b33cfe3972285938c"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "a1c1ea5db66cfa06fb99d2008e266de64c9eecc9",
+      "sha": "d5478045cc4a9bacab34574a7b0e38b6511bcb47",
       "branches": [
-        "claude/jolly-thompson-bqlhc7"
-      ],
-      "live": true
+        "claude/fervent-brahmagupta-ruizdl"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
