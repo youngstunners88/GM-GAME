@@ -208,7 +208,12 @@ func _build_steps() -> Array:
 		steps.append(_build_house)
 	for i in GATE_GUARDS.size() + 3:
 		steps.append(_build_people)
-	return steps
+	return steps + [_ensure_hooves]
+
+
+## The certificate comes after the guns: it is held by the same hand.
+func _first_person_steps() -> Array:
+	return super() + [_ensure_cert]
 
 
 ## The auction house in three slices (shell, furniture, people); if the streamed pack is not mounted yet, _tick finishes it later.
@@ -358,7 +363,9 @@ func _ground() -> void:
 	plane.material_override = Ep2Pbr.make("bank_dry", Color(0.62, 0.50, 0.34), 8.0) if pbr else _plain(Color(0.62, 0.50, 0.34), 0.97)
 	plane.position = at(170.0)
 	_visuals.add_child(plane)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	draw_road()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	var water := MeshInstance3D.new()                 # Logan's still water behind the road's first metre: the lake he just left
 	water.name = "LakeBehind"
 	var wm := PlaneMesh.new()
@@ -377,6 +384,7 @@ func _ground() -> void:
 	_visuals.add_child(beyond)
 	var ground := ShaderMaterial.new()
 	ground.shader = load("res://src/episode2/art/auction_ground.gdshader")
+	if Ep2Slice.due(): await Ep2Slice.next()
 	if ResourceLoader.exists(Ep2LakeLandscape.FLOOR):
 		ground.set_shader_parameter("forest", load(Ep2LakeLandscape.FLOOR))
 	var dry_set: Texture2D = Ep2Pbr._load("bank_dry", "albedo") if pbr else null
@@ -632,6 +640,7 @@ func _road_props() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 881
 	var rock: StandardMaterial3D = Ep2Pbr.make("stone_rustic", Color(0.47, 0.38, 0.30), 1.6) if Ep2Pbr.available() else _plain(Color(0.47, 0.38, 0.30), 0.95)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	var scrub: StandardMaterial3D = _plain(Color(0.42, 0.44, 0.26), 0.95)
 	var stones := MultiMesh.new()
 	stones.transform_format = MultiMesh.TRANSFORM_3D
@@ -669,8 +678,11 @@ func _road_props() -> void:
 	field.multimesh = stones
 	field.material_override = rock
 	_visuals.add_child(field)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_kerbs()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_lamps()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	var mile: StandardMaterial3D = _plain(Color(0.78, 0.74, 0.66), 0.9)
 	for s in [30.0, 90.0, 180.0, 290.0]:
 		var post := MeshInstance3D.new()
@@ -782,6 +794,7 @@ func _build_shade_trees() -> void:
 	var stone: StandardMaterial3D = Ep2Pbr.make("stone_rustic", Color(0.66, 0.6, 0.52), 1.0) if Ep2Pbr.available() else _plain(Color(0.66, 0.6, 0.52), 0.9)
 	var soil: StandardMaterial3D = _plain(Color(0.24, 0.17, 0.11), 1.0)
 	for row in SHADE_TREES:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var spot: Vector3 = at(float(row[0]), float(row[1]))
 		var tree: Node3D = load(Ep2AuctionHouse.OAK).new()
 		tree.name = "ShadeTree%d" % shade_trees.size()
@@ -854,6 +867,7 @@ func _build_wagon() -> void:
 	_cart.set_parked(true)
 	_place_cart()
 	for side in CLAIM_PANELS:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var board: Node3D = Ep2PaintedSign.board("CLAIMOFFICE", CLAIM_BOARD_W, false, 0.5, CLAIM_POST)
 		if board == null:
 			break
@@ -1021,14 +1035,16 @@ func _tick_cart(delta: float) -> void:
 func _build_people() -> void:
 	if guards.size() < GATE_GUARDS.size() + 1:
 		var before := guards.size()
-		_build_guards()
+		await _build_guards()
 		if guards.size() > before:
 			return
 	var clerk_model: String = clerk_model_path()
 	if _clerk == null and Ep2Extras.has(clerk_model):
+		await Ep2Slice.warm(clerk_model)
 		_clerk = _person("ClaimClerk", clerk_model, at(CLAIM_S - 2.6, -2.2))
 		return
 	if _claimant == null and Ep2Extras.has(officer_model_path()):
+		await Ep2Slice.warm(officer_model_path())
 		_claimant = _person("CertificateOfficer", officer_model_path(), at(CLAIM_S + 0.5, OFFICER_D))
 		_claimant.hold_clip("Idle")
 
@@ -1056,6 +1072,7 @@ func _build_guards() -> void:
 		var path: String = Ep2AuctionHouse.PEOPLE + str(sp[1]) + ".glb"
 		if not Ep2Extras.has(path):
 			continue
+		await Ep2Slice.warm(path)
 		var g: Ep2TownFolk = _person(str(sp[0]), path, sp[2])
 		g.face_point(sp[3])
 		g.rotation.y = g.facing
@@ -1555,6 +1572,12 @@ func _viewmodel_lowered() -> bool:
 	return (cert != null and cert.is_out()) or (_claim_line >= 0 and not _claim_done)
 
 
+func _ensure_hooves() -> void:
+	if _hooves == null:
+		_hooves = Ep2HoofSound.new()
+		add_child(_hooves)
+
+
 func _ensure_cert() -> void:
 	if cert == null and _camera != null:
 		cert = Ep2CertificateShow.new()
@@ -1688,9 +1711,7 @@ func _finish_claim() -> void:
 
 func _tick(delta: float) -> void:
 	_build_people()
-	if _hooves == null:
-		_hooves = Ep2HoofSound.new()
-		add_child(_hooves)
+	_ensure_hooves()
 	var ground_speed: float = Vector2(_player_pos.x - _hoof_prev.x, _player_pos.z - _hoof_prev.z).length() / maxf(delta, 0.0001)
 	_hoof_prev = _player_pos
 	_hooves.step(delta, ground_speed if (_mounted and not _hitched and ground_speed < 20.0) else 0.0)

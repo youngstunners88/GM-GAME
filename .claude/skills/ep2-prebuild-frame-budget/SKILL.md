@@ -45,14 +45,23 @@ Back at the lake from the ridge, Logan's Day-88 line holds the auction road's bu
 player body/first person 265-353 ms, hall people 100-230 ms each) ran the moment he stopped talking: on [E], the heed and the walk-in
 (190 / 132 / 120 ms frames). `LogansLakeChamber.prebuild_quiet()` now also holds from [E] until MOUNT_SETTLE (1.5 s) in the saddle.
 Gate `tests/ep2_m4_remount_frames_test` (real frames; mutation without the hold fails). Board `docs/captures/fix-the-shit-7/m4/m4_board.jpg`.
-STILL OPEN: those heavy steps now run in the first seconds of the ride. Next: split `_build_wagon` (one GLB per step) and the hall's
-person slices, then hold-free.
+Those steps are split per person and per model now (next section but one).
 
 ## A run resumed at the lake (2026-12-23)
 No trail is in the world, so riding out built the whole trail in one 2.9 s frame. `_on_prebuild_requested` now builds `lake_trail` there instead of
 the auction road (the trail asks for the road near the fork), and the lake's mouth waits on it (`_wants_handoff`, `world_routes.tick`). Gate
-`tests/ep2_lake_resume_trail_test`. `auction_ride_audio.tscn -- scale=1` run headless prints every frame over 60 ms on the ride. STILL OPEN: the
-auction road's own steps on the trail reach 100-250 ms, and the hand-over at the fork ~120 ms.
+`tests/ep2_lake_resume_trail_test`. `auction_ride_audio.tscn -- scale=1` run headless prints every frame over 60 ms on the ride. See the next section
+for the auction road's own steps.
+
+## The auction road, built on the ride (2026-12-28)
+- **Measure:** `tools/ep2_shots/auction_ride_audio.tscn -- out=DIR step=100000 long=25` headless names the build step of every long frame.
+  `GM_PREBUILD_MS=7` with `tools/ep2_perf/prebuild_steps.tscn` lists the build alone, one row per frame. Run the ride twice: small frames vary a lot.
+- **Causes, in order of size:** a model read inside `_person` (warm it first), several people in one job, a script in the streamed pack compiled on the
+  ride (`Ep2SessionRoot.HALL_SCRIPTS` compiles the big ones with the session), things made on a room's first tick (`_ensure_cert`, `_ensure_hooves`),
+  twelve bison at once (`Ep2Stampede.ready_one`), and the trail taken out of the world and put back in one frame at the fork.
+- **Pause only where nothing is half registered:** after `add_child` and naming, before dressing. Callers must `await`; a helper that returns a value cannot pause.
+- **Gate:** `ep2_build_slice_test` builds the road both ways and compares every node, and fails when pause points are lost.
+- STILL OPEN: the hand-over at the fork is 110-118 ms; one picture of Inferno Bull is about 100 ms when a run is resumed at the lake.
 
 ## The walk to Logan
 Two builds ran whole in one frame each as he came near: Logan's dock gait and the river wood (110-115 ms). They now build in slices; worst frame on the walk

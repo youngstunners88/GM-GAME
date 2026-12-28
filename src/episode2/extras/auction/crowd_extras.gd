@@ -32,11 +32,23 @@ var extras: Array = []
 var _house: Node = null
 
 
+## Set by a caller that awaits build() itself; otherwise the five are built the moment this enters the tree.
+var in_slices := false
+
 func _ready() -> void:
+	if not in_slices:
+		build()
+
+
+## Stands the five in the hall, one after the other; a background build pauses between them.
+func build() -> void:
 	_house = get_parent()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1124
 	for row in EXTRAS:
+		var guest: String = GUEST_DIR + str(GUESTS[str(row[0])]) + ".glb"
+		if Ep2Extras.has(guest): await Ep2Slice.warm(guest)
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var f: Ep2TownFolk = _guest(str(row[0]), float(row[1]))
 		var meshy: bool = f != null
 		if f == null:

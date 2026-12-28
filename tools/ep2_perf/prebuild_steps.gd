@@ -11,6 +11,8 @@ func _ready() -> void:
 		for id in ids:
 			twice.append_array([id, id])
 		ids = twice
+	# GM_PREBUILD_MS=7 builds as the game does, that share a frame with the pause points at work: each row is then one frame's build work
+	var share_ms: float = float(OS.get_environment("GM_PREBUILD_MS"))
 	for id in ids:
 		var vp := SubViewport.new()
 		vp.own_world_3d = true
@@ -22,6 +24,11 @@ func _ready() -> void:
 		vp.add_child(n)
 		var add_ms: float = (Time.get_ticks_usec() - t0) / 1000.0
 		n.call("prebuild_begin")
+		if share_ms > 0.0:
+			await _as_played(id, n, share_ms)
+			vp.queue_free()
+			await get_tree().process_frame
+			continue
 		var steps: Array = n._pb_steps
 		var times: Array = []
 		var i := 0
@@ -40,3 +47,21 @@ func _ready() -> void:
 		vp.queue_free()
 		await get_tree().process_frame
 	get_tree().quit()
+
+
+func _as_played(id: String, n: Node, share_ms: float) -> void:
+	var frames: Array = []
+	var done := false
+	while not done:
+		var i: int = n._pb_i
+		var steps: Array = n._pb_steps
+		var what: String = "%d %s" % [i, (steps[i] as Callable).get_method()] if i < steps.size() else "warm-up views"
+		var from: int = Time.get_ticks_usec()
+		done = n.prebuild_step(share_ms)
+		frames.append([(Time.get_ticks_usec() - from) / 1000.0, frames.size(), what])
+		await get_tree().process_frame
+	var over := frames.filter(func(f): return f[0] > 33.0)
+	frames.sort_custom(func(a, b): return a[0] > b[0])
+	print("PREBUILD %s frames=%d over 33 ms=%d top:" % [id, frames.size(), over.size()])
+	for f in frames.slice(0, 24):
+		print("   %.1f ms  frame %d  step %s" % f)

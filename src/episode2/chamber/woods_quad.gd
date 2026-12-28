@@ -392,6 +392,7 @@ func grow_surface_vista() -> void:
 
 
 func _step_bull() -> void:
+	await Ep2Slice.warm(SmeltingFacilityChamber.BULL_RIG_MODEL)
 	if _bull == null:      # Inferno is built (and his shaders warmed) in the background too, not at the cut
 		_bull = _build_bull(BULL_START, 0.0)
 
