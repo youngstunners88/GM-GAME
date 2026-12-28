@@ -687,6 +687,7 @@
     "tool-farm": "user-invocable-only",
     "tool-hold-anchor": "user-invocable-only",
     "train-playtest": "user-invocable-only",
+    "treg-free-research": "user-invocable-only",
     "ux-design": "user-invocable-only",
     "ux-review": "user-invocable-only",
     "video-upscale": "user-invocable-only",
