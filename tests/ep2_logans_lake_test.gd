@@ -21,6 +21,87 @@ func walk(c: LogansLakeChamber, target: Vector3) -> bool:
 		c.set_move_input(Vector2(0, 1))
 		c.step(1.0 / 60.0)
 	return false
+## Any mesh of the held weapon that would be drawn right now.
+func gun_drawn(c: LogansLakeChamber) -> bool:
+	return c._vm.rifle.find_children("*", "MeshInstance3D", true, false).any(func(m: MeshInstance3D) -> bool: return m.is_visible_in_tree())
+
+
+## Look every way with both hands on the crate: the directions (yaw, pitch) in which the gun is drawn.
+func gun_seen_looking_round(c: LogansLakeChamber) -> Array:
+	var seen: Array = []
+	for yaw in [-1.2, -0.45, 0.0, 0.45, 1.2, PI]:
+		for pitch in [-1.3, -0.8, -0.35, 0.0, 0.6]:
+			c._look_yaw = PI * 0.5 + yaw
+			c._look_pitch = pitch
+			c.step(1.0 / 60.0)
+			if c.push_state() != c.Push.HANDS_ON or gun_drawn(c): seen.append(Vector2(yaw, pitch))
+	c._look_yaw = PI * 0.5
+	c._look_pitch = 0.0
+	return seen
+
+
+func take_hold(c: LogansLakeChamber) -> bool:
+	c._look_yaw = PI * 0.5
+	var took: bool = c.start_rig()
+	for i in 180:
+		if c.push_state() == c.Push.HANDS_ON: break
+		c.step(1.0 / 60.0)
+	return took and c.push_state() == c.Push.HANDS_ON
+
+
+func step_back(c: LogansLakeChamber) -> void:
+	c.set_move_input(Vector2(0, -1))
+	advance(c, 0.3)
+	c.set_move_input(Vector2.ZERO)
+	advance(c, 0.8)
+
+
+## The push with each gun he can own in his hand: none of it is drawn while both hands are on the crate, and it comes back as they come off.
+func _push_with_guns() -> void:
+	var st := Ep2ArmoryState.post_hideout()
+	st.purchase_river_gear("btc")
+	for id in Ep2ArmoryState.IDS: st.acquire(id)
+	var c: LogansLakeChamber = load("res://src/episode2/chamber/logans_lake.tscn").instantiate()
+	add_child(c)
+	c.set_physics_process(false)
+	c.bind_armory(st)
+	c.setup(0, [], 0)
+	c._beat = LogansLakeChamber.Beat.STAGE
+	c._player_pos = c._collide(LogansLakeChamber.STAGING_MARK)
+	advance(c, 0.5)
+	for id in Ep2ArmoryState.IDS:
+		if c.armory.equipped != id: c.select_weapon(id)
+		advance(c, 0.8)
+		check("%s: it is in his hand at the crate" % id, c.armory.equipped == id and gun_drawn(c))
+		check("%s: both hands take hold" % id, take_hold(c))
+		var seen: Array = gun_seen_looking_round(c)
+		check("%s: none of it is drawn while both hands are on the crate, wherever he looks" % id, seen.is_empty(), "drawn in %d of 30 looks" % seen.size())
+		step_back(c)
+		check("%s: the same gun is back up in his hand when he lets go" % id, not c.pushing() and c.armory.equipped == id and gun_drawn(c) and c._vm._vm_low <= 0.0)
+	var win: String = Ep2ArmoryState.WIN
+	c.select_weapon(win)
+	advance(c, 0.8)
+	take_hold(c)
+	c.select_weapon(Ep2ArmoryState.PICK)
+	advance(c, 0.8)
+	step_back(c)
+	check("what he picks with his hands on the crate is in his hand when he lets go", c.armory.equipped == Ep2ArmoryState.PICK and gun_drawn(c))
+	c.select_weapon(win)
+	advance(c, 0.8)
+	take_hold(c)
+	c.set_move_input(Vector2(0, 1))
+	var drawn: int = 0
+	for i in 240:
+		c.step(1.0 / 60.0)
+		if not c.pushing(): break
+		if gun_drawn(c): drawn += 1
+	c.set_move_input(Vector2.ZERO)
+	check("none of it is drawn all the way down the push", drawn == 0 and c.push_state() == c.Push.SHOVED, "%d frames" % drawn)
+	advance(c, 0.8)
+	check("the same gun is back up once the crate has left him", c.armory.equipped == win and gun_drawn(c) and c._vm._vm_low <= 0.0)
+	c.free()
+
+
 func _ready() -> void:
 	# Chamber handoffs save the armory. Keep this fixture's completed shipment out of later CI tests.
 	var prior_session: Dictionary = GameManager.session_data().duplicate(true)
@@ -194,6 +275,7 @@ func _ready() -> void:
 		and ridge.armory.river_gear and ridge.armory.day88_outflow_started and ridge.blocked_reason() == "")
 	check("finish input cannot duplicate the hand-off", not c.start_rig() and results.size() == 1)
 	session.free()
+	_push_with_guns()
 	GameManager.restore_session_data(prior_session)
 	check("fixture restores the prior save for later gameplay tests", GameManager.save_session())
 	print("LOGANS_LAKE: %s" % ("ALL PASS" if failures == 0 else "%d FAIL" % failures))

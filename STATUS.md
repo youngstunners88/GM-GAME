@@ -5,6 +5,12 @@
   - **Fix:** the right forearm stays up with the palm under the tray, walking and standing. Plate and rim are one flat tray and the drink is in the glasses.
   - **Same as before:** who they are, their routes and pauses, the guests, and the robbery: the trays drop to the floor, the arms come down, and a retry puts the trays back.
   - **Tested:** new `ep2_auction_waiter_tray_test`, 18 checks: the tray is level at 1.000 at worst (1 is level); the previous build falls to -0.97 and fails 14 checks. Not checked: a browser, a phone, a waiter who is shot.
+- 2026-12-28 (newest): **No gun stands up between his arms while he pushes the Shipment** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/lake-push-no-gun/`.
+  - **Fault:** his gun went down for the push but was still drawn, and its barrel reached into the picture.
+  - **Fix:** once it is down it is not drawn at all. The same gun comes back up when he lets go or the crate leaves him.
+  - **Same as before:** in the compared pictures only the barrel's own pixels changed; glove, bracer and forearm colours measure the same to the digit.
+  - **Tested:** `ep2_logans_lake_test` looks 30 ways with each of his eight guns; the old code fails 9 of its checks. Not checked: a browser, a phone.
+  - **Seen, not changed:** the same barrel shows on the auction road while he holds up his certificate, and in the saloon behind his glass. With the pickaxe picked, the pickaxe stays in view during the push.
 - 2026-12-28 (newest): **Lil Blunt's own hands on the rope and on the Shipment** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bare-hands-9ce3/`.
   - **Colour:** his bare hands were never matched to the brighter lake and ridge light, as the guns were. Now they are. Glove on the rope 100-113 red (was 179-193); bracer 105-168 (was 181-239); glove on the Shipment 101-115 (was 145-164).
   - **Stripes, holes, black bits:** the glove was cut off a pistol. The grip's filling and a spare trigger finger were still in the fist, and his wrist came through the bracer. All gone; the fist is closed round the line.

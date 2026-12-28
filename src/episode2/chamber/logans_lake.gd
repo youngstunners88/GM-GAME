@@ -859,6 +859,13 @@ func _viewmodel_lowered() -> bool:
 	return pushing() or _hands_k > 0.05
 
 
+## Once it is down, none of it is drawn: its barrel would stand up between his arms. Set only then, so its light on the way down is unchanged.
+func _tick_viewmodel(delta: float) -> void:
+	if _vm != null:
+		_vm.put_away = _viewmodel_lowered() and _vm.is_down()
+	super._tick_viewmodel(delta)
+
+
 ## Both hands are on the crate: no shot.
 func shoot() -> bool:
 	if pushing():
