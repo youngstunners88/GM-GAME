@@ -9,8 +9,8 @@ lease:  until 2026-12-28 14:45 UTC
 train:  claude/train-20261228-1320-e3b7e034
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
-aboard: claude/dazzling-euler-elf45h
-landed: 9e28e402 codex/transition-stalls (live)
+HELD:   claude/dazzling-euler-elf45h (checks failed at ep2_world_is_one_place_test, run 52303647687). Its builder fixes it, then runs ship-train.py ready
+landed: a9318601 claude/bold-mccarthy-89kfvr (deploy not proven yet)
 checks: last 15 checks: 0 failed, 3.7 min typical. Slowest: Checkout code (297s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working

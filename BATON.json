@@ -7,25 +7,19 @@
   "lease_until": 1798469142.4304543,
   "train": "claude/train-20261228-1320-e3b7e034",
   "auto": {
-    "held": {},
-    "suspects": [],
-    "train": {
-      "branch": "claude/train-20261228-1320-e3b7e034",
-      "sha": "e3b7e034a25b1a3a13d2cf62ec51becec6dd44ab",
-      "aboard": [
-        [
-          "claude/dazzling-euler-elf45h",
-          "a0fc96eb3dc3072f705d34f7e2291f1fd3885ec5"
-        ]
-      ],
-      "retried": true
+    "held": {
+      "claude/dazzling-euler-elf45h": {
+        "mark": "a0fc96eb3dc3072f705d34f7e2291f1fd3885ec5",
+        "why": "checks failed at ep2_world_is_one_place_test, run 52303647687"
+      }
     },
+    "suspects": [],
+    "train": null,
     "landed": {
-      "sha": "9e28e402da14b04e032b31292dce61b3aae6ae85",
+      "sha": "a93186012a8cc32008c0526b4555eb6bf190fe89",
       "branches": [
-        "codex/transition-stalls"
-      ],
-      "live": true
+        "claude/bold-mccarthy-89kfvr"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
