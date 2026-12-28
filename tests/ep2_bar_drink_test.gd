@@ -212,6 +212,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 	leave_grip = _seg(hero.rifle, tap.world(rh).origin) + _seg(hero.rifle, tap.world(lh).origin)
 	check("the scene cut short: his rifle is back in his hands", was_down and not hero.call("rifle_at_bar") and hero.rifle.visible and leave_grip < 0.60, "%.2f m" % leave_grip)
+	_nothing_behind_the_glass(c)
 	print("EP2_BAR_DRINK: %d checks, %d FAIL" % [_checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
 
@@ -381,3 +382,39 @@ func _rim_edge(g: Node3D, p: Vector3) -> Vector3:
 	var q: Vector3 = g.global_transform.orthonormalized().affine_inverse() * p
 	var side: Vector3 = Vector3(q.x, 0.0, q.z).normalized() * minf(box.size.x, box.size.z) * 0.5
 	return g.global_transform.orthonormalized() * (side + Vector3(0.0, box.size.y, 0.0))
+
+
+## With each weapon he can own: none of it is drawn from the first frame his glass is up until it is back on the bar, the key light on his glove is the one he
+## shoots by, and the same weapon is back where it was carried afterwards.
+func _nothing_behind_the_glass(c: GoldTownChamber) -> void:
+	var vm: Ep2Viewmodel = c.get_viewmodel()
+	c._player_pos = _saloon(GoldTownChamber.BAR_SPOT)
+	c._advance_to(GoldTownChamber.Beat.DRINKS)
+	c._bull_task = "elsewhere"                       # no talk of Inferno's starts, so the scene stays at the bar
+	c._drinks_said = false
+	for i in 1800:                                   # what the scenes above had left to say or drink
+		if not c._show_active and not c.is_drinking(): break
+		c.step(1.0 / 60.0)
+	for id in Ep2ArmoryState.IDS: c.armory.acquire(id)
+	for id in Ep2ArmoryState.IDS + [Ep2ArmoryState.PICK]:
+		c.select_weapon(id)
+		for i in 60: c.step(1.0 / 60.0)
+		var up: bool = c.armory.equipped == id and vm.rifle.is_visible_in_tree()
+		var carried: Vector3 = vm.rifle.position
+		var light: float = vm.key_energy()
+		var dimmed: float = 0.0
+		var drawn: int = 0
+		var frames: int = 0
+		c._drink_together()
+		for i in 240:
+			c.step(1.0 / 60.0)
+			if c._fp_drink_t < 0.0:
+				if frames > 0: break
+				continue
+			frames += 1
+			dimmed = maxf(dimmed, absf(vm.key_energy() - light))
+			if vm.rifle.is_visible_in_tree(): drawn += 1
+		check("%s: it is not drawn behind his glass" % id, up and frames > 100 and drawn == 0, "%d of %d frames" % [drawn, frames])
+		check("...and the light on his glove is unchanged", dimmed < 0.001, "%.3f off %.3f" % [dimmed, light])
+		for i in 60: c.step(1.0 / 60.0)
+		check("...and it is back in his hand after", vm.rifle.is_visible_in_tree() and vm.rifle.position.distance_to(carried) < 0.02, "%.3f m from its carry" % vm.rifle.position.distance_to(carried))

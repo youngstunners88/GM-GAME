@@ -56,7 +56,7 @@ func step_back(c: LogansLakeChamber) -> void:
 	advance(c, 0.8)
 
 
-## The push with each gun he can own in his hand: none of it is drawn while both hands are on the crate, and it comes back as they come off.
+## The push with each gun he can own, and the pickaxe, in his hand: none of it is drawn while both hands are on the crate, and it comes back as they come off.
 func _push_with_guns() -> void:
 	var st := Ep2ArmoryState.post_hideout()
 	st.purchase_river_gear("btc")
@@ -69,13 +69,14 @@ func _push_with_guns() -> void:
 	c._beat = LogansLakeChamber.Beat.STAGE
 	c._player_pos = c._collide(LogansLakeChamber.STAGING_MARK)
 	advance(c, 0.5)
-	for id in Ep2ArmoryState.IDS:
+	for id in Ep2ArmoryState.IDS + [Ep2ArmoryState.PICK]:
 		if c.armory.equipped != id: c.select_weapon(id)
 		advance(c, 0.8)
 		check("%s: it is in his hand at the crate" % id, c.armory.equipped == id and gun_drawn(c))
 		check("%s: both hands take hold" % id, take_hold(c))
 		var seen: Array = gun_seen_looking_round(c)
 		check("%s: none of it is drawn while both hands are on the crate, wherever he looks" % id, seen.is_empty(), "drawn in %d of 30 looks" % seen.size())
+		check("%s: its own light is off his bare hands on the crate" % id, key_on_hands(c) == 0.0, "energy %.2f" % key_on_hands(c))
 		step_back(c)
 		check("%s: the same gun is back up in his hand when he lets go" % id, not c.pushing() and c.armory.equipped == id and gun_drawn(c) and c._vm._vm_low <= 0.0)
 	var win: String = Ep2ArmoryState.WIN
