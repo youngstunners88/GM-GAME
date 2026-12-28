@@ -27,7 +27,8 @@
       "sha": "a93186012a8cc32008c0526b4555eb6bf190fe89",
       "branches": [
         "claude/bold-mccarthy-89kfvr"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
