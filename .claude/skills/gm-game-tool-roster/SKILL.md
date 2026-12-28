@@ -5,6 +5,9 @@ description: Always-on map of founder env keys, MCP, CLI. TRIGGER on any art, 3D
 
 # Awareness
 
+## Free research first
+Search and page reads go through `treg-free-research` before any paid scrape or browser agent. Its key is `TREG_API_KEY` (`TREQ_API_KEY` is read too).
+
 ## Living-town preparation (2026-10-15)
 `tools/ep2_town/town_tool.py` provides offline `audit`, `plan`, `validate`, `handoff` commands; stdlib Python only. Use `ep2-living-town` for connected avenues, facade visibility, people/horses/dogs/chickens and instruments. It exports schematic/markers and unresolved asset/capture jobs, never provider calls or finished gameplay. See `tools/ep2_town/README.md` for commands and validator limits.
 

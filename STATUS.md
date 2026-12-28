@@ -1,6 +1,7 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
-- 2026-12-28 (newest): **The Stockpile and the women: your seven pictures** (ready, ships on the next train). Pictures: `docs/founder-feedback/2026-12-28_stockpile_and_women/`.
+- 2026-12-28 (newest): **Free web research through Treg** (tooling only, nothing changes in the game). Skill `treg-free-research`. It waits for a new key: the one stored as `TREQ_API_KEY` expired on 2026-09-12.
+- 2026-12-28: **The Stockpile and the women: your seven pictures** (ready, ships on the next train). Pictures: `docs/founder-feedback/2026-12-28_stockpile_and_women/`.
   - **Shovel man and crew:** his hands had no fingers to close, so they lay flat on the shaft. He and the barrow man grip now. His leading hand slides on the shaft as he digs and lifts; the crew rest less and walk quicker.
   - **Barrels through the floor:** 12 barrels, crates, rails and posts were sunk in the boards. All stand on them now, and a check fails if one sinks again.
   - **The giant:** his mouth moves when he speaks, his gestures are calm and clear, and he has a belly laugh. A speaker without a moving mouth now fails the check.
