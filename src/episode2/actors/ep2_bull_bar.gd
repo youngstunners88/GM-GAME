@@ -12,6 +12,7 @@ enum Glass { NONE, REACHING, RAISING, TOAST, TO_MOUTH, SWALLOW, DOWN, LETTING_GO
 
 const LAY_S := 1.0
 const LIFT_S := 0.9
+const BACKLIT_S := 0.5                              # his left side turns to the lamps behind the bar, or away from them again
 const HANDS_OFF_S := 0.4                            # his hands leave the rifle, or close on it again
 const GLASS_S := {Glass.REACHING: 0.5, Glass.RAISING: 0.6, Glass.TO_MOUTH: 0.7, Glass.SWALLOW: 1.0, Glass.DOWN: 0.85, Glass.LETTING_GO: 0.35}
 const TILT_SIP := deg_to_rad(18.0)                  # as the rim reaches his mouth
@@ -54,6 +55,7 @@ var _spot := Transform3D()                          # the glass where it stood o
 var _sip := false
 var _yaw := 0.0
 var _dt := 0.0
+var _backlit := 0.0
 
 
 static func install(h: Ep2BullHero) -> Ep2BullBar:
@@ -140,6 +142,10 @@ func _to(state: int) -> void:
 
 func tick(dt: float) -> void:
 	_dt = dt
+	var turned: float = move_toward(_backlit, 0.0 if rifle_state == BarRifle.HELD else 1.0, dt / BACKLIT_S)
+	if turned != _backlit:
+		_backlit = turned
+		Ep2BullHero.backlit(hero.bull.model, _backlit)
 	var hip: Ep2BullHipFire = hero.hip
 	match rifle_state:
 		BarRifle.LAYING:
