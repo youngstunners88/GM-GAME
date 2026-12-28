@@ -47,5 +47,9 @@ func _look(ground: Vector3, focus: Vector3) -> void:
 	c._sync_visuals()
 
 func _shot(label: String) -> void:
-	for i in 4: await RenderingServer.frame_post_draw
+	# The picture settles over four frames, but only the one that is saved is drawn: drawing is nearly all of this script's time.
+	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	for i in 3: await RenderingServer.frame_post_draw
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	await RenderingServer.frame_post_draw
 	vp.get_texture().get_image().save_jpg(out.path_join(label + ".jpg"), 0.9)
