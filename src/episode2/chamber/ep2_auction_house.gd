@@ -94,10 +94,10 @@ const BIDDERS := [["townsman_clerk", -3.0, 16.0], ["townsman_oldtimer", 3.4, 16.
 	["townsman_bald_worker", 4.4, 19.5], ["townsman_rancher", -5.6, 15.9], ["townsman_youth", 5.6, 19.4]]
 const WATCHERS := [["townsman_oldtimer", -5.0, 11.2, 0.0], ["townsman_clerk", 4.6, 11.3, 0.0], ["auction_guest_lady", 9.4, 9.5, 0.9],
 	["townsman_grandfather", -10.2, 14.0, 1.35], ["townsman_bald_worker", 10.2, 15.5, 1.35]]
-const SERVERS := [
-	["townsgirl_bob", [Vector3(-2, 0, 4), Vector3(0, 0, 11), Vector3(-1.4, 0, 16.6), Vector3(-3.9, 0, 17.7), Vector3(-1.4, 0, 16.6), Vector3(0, 0, 11)], "Talk"],
+const SERVERS := [                                  # [model, route, what they do at a stop, m from the wrist up to the palm's skin (tray carriers)]
+	["townsgirl_bob", [Vector3(-2, 0, 4), Vector3(0, 0, 11), Vector3(-1.4, 0, 16.6), Vector3(-3.9, 0, 17.7), Vector3(-1.4, 0, 16.6), Vector3(0, 0, 11)], "Talk", 0.040],
 	["townsboy", [Vector3(5, 0, 8), Vector3(0.8, 0, 12.6), Vector3(1.9, 0, 18.0), Vector3(3.6, 0, 21.0), Vector3(7.4, 0, 22.6), Vector3(3.6, 0, 21.0),
-		Vector3(1.9, 0, 18.0), Vector3(0.8, 0, 12.6)], "Talk"],
+		Vector3(1.9, 0, 18.0), Vector3(0.8, 0, 12.6)], "Talk", 0.028],
 	["townswoman_lady", [Vector3(-7.4, 0, 23.0), Vector3(-9.3, 0, 23.7)], "Observe"],
 	["townswoman_dressmaker", [Vector3(-4.2, 0.12, 0.55), Vector3(4.2, 0.12, 0.55)], "Greet"],
 ]
@@ -756,7 +756,8 @@ func _people_job_list() -> Array:
 			var route: Array = row[1]
 			var f: Ep2TownFolk = _person(row[0], route[0] + Vector3(0, 0.12, 0), 1.68)
 			if row[2] == "Talk":
-				_attach(f, "Auc_Tray", Vector3(0.0, 0.08, 0.06), Vector3(0, 0, 90))
+				_attach(f, "Auc_Tray", Vector3.ZERO, Vector3.ZERO)
+				Ep2TrayHand.install(f, "Auc_Tray", row[3])
 			_servers.append([f, route, 0, randf() * 2.0, row[2]]))
 	jobs.append(func() -> void:
 		_doorman = _person(doorman_model(), Vector3(2.6, 0.12, 1.3), 1.84)
