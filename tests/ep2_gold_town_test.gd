@@ -158,6 +158,15 @@ func _ready() -> void:
 	var sheriff: Node3D = c.get_sheriff()
 	_check("The Sheriff is smoking his pipe (a curl of smoke) and stands at human height", sheriff.find_child("CigSmoke", true, false) != null and (sheriff.find_child("CigSmoke", true, false) as CPUParticles3D).emitting
 		and absf(sheriff.height_m - GoldTownChamber.SHERIFF_HEIGHT) < 0.01)
+	_check("the Sheriff starts his greeting", _until(c, 5.0, func(): return said.has("vo_sheriff_1")))
+	var listening_at := c.get_player_position()
+	var listening_yaw := c._look_yaw
+	c.look(Vector2(80, 0))
+	_check("can turn during the greeting", c._look_yaw != listening_yaw)
+	c.set_move_input(Vector2(1, 0), true)
+	_run(c, 0.25)
+	c.walk_stop()
+	_check("cannot run or jump during the greeting", c.get_player_position().is_equal_approx(listening_at) and not c.jump())
 	# the first visit now carries Mike Dean's five-line license soft gate (~47 s voiced): budget from the takes, not a guess
 	var office_budget: float = 30.0
 	for line in GoldTownChamber.MINISTER1_LINES:

@@ -139,6 +139,14 @@ func _ready() -> void:
 	advance(c, 0.1)                                # he sees Lil Blunt on the shore: the talk starts by itself (founder 2026-11-15, no [E])
 	check("meeting starts investigation", c.get_beat() == LogansLakeChamber.Beat.INVESTIGATE)
 	check("cannot skip dialogue by spamming interact", not c.start_rig())
+	var listening_at := c.get_player_position()
+	var listening_yaw := c._look_yaw
+	c.look(Vector2(80, 0))
+	check("can look around while Logan speaks", c._look_yaw != listening_yaw)
+	c.set_move_input(Vector2(0, 1))
+	advance(c, 0.25)
+	c.walk_stop()
+	check("cannot walk or jump while Logan speaks", c.get_player_position().is_equal_approx(listening_at) and not c.jump())
 	# Exercise the live scene clock, not deterministic manual stepping, while paused.
 	c.set_physics_process(true)
 	c.toggle_armory()

@@ -129,6 +129,8 @@ var _look_yaw: float = 0.0
 var _look_pitch: float = -0.22
 var _vel_y: float = 0.0
 var _air_jumps: int = 0
+# Chamber time pauses with gameplay. Keep look, mouse capture and scripted movement independent.
+var _listen_until: float = 0.0
 var _move_input: Vector2 = Vector2.ZERO
 var _run_input: bool = false
 var _moving: bool = false
@@ -423,6 +425,7 @@ func setup(_gold_principal: int = 0, _bears: Array = [], _diamonds_paid: int = 0
 	_running = true
 	_resolved = false
 	_elapsed = 0.0
+	_listen_until = 0.0
 	_hold = 0.0
 	_show_active = false
 	_show_blocks_control = false
@@ -470,7 +473,7 @@ func step(delta: float) -> void:
 		if _kit_poll <= 0.0:
 			_kit_poll = 0.2
 			Ep2KitProps.upgrade_pending()
-	if has_player_control():
+	if has_player_control() and _elapsed >= _listen_until:
 		_move_player(delta)
 	else:
 		_moving = false
@@ -844,7 +847,7 @@ func look(relative: Vector2) -> void:
 
 
 func jump() -> bool:
-	if not has_player_control() or not _can_jump():
+	if _elapsed < _listen_until or not has_player_control() or not _can_jump():
 		return false
 	if _player_pos.y <= _ground_y + 0.001:
 		_vel_y = JUMP_VELOCITY

@@ -484,6 +484,7 @@ func _town_speaker(who: String) -> String:
 
 func _town_line(who: String, text: String) -> void:
 	var id: String = Ep2TownVoiceBank.id_for(_town_speaker(who), text)
+	if id == "": _listen_to(_town_speaker(who), Ep2Speech.read_seconds(text))
 	if _hud != null:
 		_hud.speech("%s: %s" % [who, text], Ep2Speech.pace(id, text), Ep2Speech.hide_caption(id))
 	if id != "": _speak(id)
@@ -493,12 +494,19 @@ func _vo_len(id: String) -> float:
 		return maxf(0.5, Ep2TownVoiceBank.seconds(id) - 0.25)
 	return super._vo_len(id)
 
+func _listen_to(speaker: String, seconds: float) -> void:
+	if speaker in ["sheriff", "minister", "dude", "rich"] or (speaker == "inferno" and _bull_task == "at_bar"):
+		_listen_until = _elapsed + seconds
+
+
 func _speak(id: String) -> void:
 	_gesture_to(id)
 	if not Ep2TownVoiceBank.LINES.has(id):
 		super._speak(id)
 		return
 	_give_dialogue_the_floor()
+	var line: Dictionary = Ep2TownVoiceBank.LINES[id]
+	_listen_to(line["speaker"], Ep2Speech.pace(id, line["text"]))
 	line_spoken.emit(id)
 	if str(Ep2TownVoiceBank.LINES[id].get("speaker", "")) == "inferno": _bull_speaks(id)
 	if _minister_seat != null and str(Ep2TownVoiceBank.LINES[id].get("speaker", "")) == "minister":
@@ -1907,6 +1915,7 @@ func _caption_seconds(who: String, text: String) -> float:
 
 func _caption_line(who: String, text: String) -> void:
 	var id: String = Ep2TownVoiceBank.id_for(_town_speaker(who), text)
+	if id == "": _listen_to(_town_speaker(who), Ep2Speech.read_seconds(text))
 	if _hud != null:
 		_hud.speech("%s: %s" % [who, text], _caption_seconds(who, text), Ep2Speech.hide_caption(id))
 	if id != "":
@@ -3285,6 +3294,7 @@ func _stable_interaction_allowed() -> bool:
 
 func _on_stable_line(who: String, text: String, id: String, _voice: String) -> void:
 	var seconds: float = Ep2Speech.pace(id, text)
+	_listen_to(_town_speaker(who), seconds)
 	if _hud != null:
 		_hud.speech("%s: %s" % [who, text], seconds, Ep2Speech.hide_caption(id))
 	if id != "":
