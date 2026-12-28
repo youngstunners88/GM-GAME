@@ -1353,7 +1353,7 @@
       "since": 1798296450.5199106
     },
     "acct-dc90a8": {
-      "seen": 1798463556.86524,
+      "seen": 1798465082.041656,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -1371,11 +1371,11 @@
       "at": 1798403858.67323
     },
     "claude/fervent-brahmagupta-ruizdl": {
-      "brief": "Task: founder note 2026-12-28 (one world on the lake trail). W1 the forest (woods he came from + lake forest) must stand on the horizon all along the ride to Logan's Lake; W2 the auction grounds must be visible from the trail before the river battle; W3 a player who turns off to the auction before the river battle is stopped and turned back by the gentlemen there, who tell him he is way too early. Context: src/episode2/chamber/lake_trail.gd (fork, preview_road, adopt_departure), auction_road.gd, session/world_routes.gd; skills ep2-world-is-one-place, ep2-auction-road-f9. Constraints: story order unchanged, no fades/teleports, no freeze (ep2-freeze-prevention), front page locked. Done: before/after captures from the real session, a gate that fails on old master, skills + ROUTING row, STATUS.md, ship.py ready.",
+      "brief": "Task: founder notes 2026-12-28, one world on the lake trail. W1 forest, mesas and rocks on the horizon all along the ride to Logan's Lake, after Continue too. W2 auction grounds in sight before the river battle. W3 too early at the auction: the claim men stop him, say he is way too early, his horse is led back. W4 trees gone when riding back into the wood (not reproduced; rooms no longer share trees, all planted afresh on return). Context: docs/founder-feedback/2026-12-28_one_world_ride, skill ep2-world-always-complete. Constraints: no teleport or fade, one road drawn. State: all built and tested; left: three voice takes road_early_* (lines_pending_rerecord in assets/town-audio.json). Done: gates green, ship.py ready.",
       "holder": "acct-dc90a8",
       "session": "8287ce76-9950-5b36-bdb1-45393f7b137f",
       "state": "working",
-      "at": 1798461756.9513445
+      "at": 1798465082.0416615
     },
     "claude/jolly-thompson-bqlhc7": {
       "brief": "Task: make the slowest build checks faster, rows C1, C3-C5 of docs/performance/ranked-bottlenecks.md, first town_autonomy_play. Context: skill measured-speedup; profile first. Constraints: no check dropped or loosened, same frames, same check counts. Done: before/after numbers per gate, outputs compared, gates pass.",
