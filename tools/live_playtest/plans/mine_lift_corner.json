@@ -13,6 +13,14 @@
   },
   {
    "walk": [
+    0,
+    -1.0
+   ],
+   "max": 25,
+   "within": 0.4
+  },
+  {
+   "walk": [
     0.9,
     -0.9
    ],
@@ -24,6 +32,9 @@
    "max": 20
   },
   {
+   "face": "c._bull.global_position+Vector3(0,1.5,0)"
+  },
+  {
    "film": "lever",
    "frames": 5,
    "every": 25
@@ -33,9 +44,20 @@
    "max": 20
   },
   {
-   "film": "rise",
-   "frames": 5,
-   "every": 110
+   "face": "c._bull.global_position+Vector3(0,1.5,0)"
+  },
+  {
+   "film": "rise_a",
+   "frames": 3,
+   "every": 60
+  },
+  {
+   "face": "c._bull.global_position+Vector3(0,1.5,0)"
+  },
+  {
+   "film": "rise_b",
+   "frames": 3,
+   "every": 60
   },
   {
    "until": "c.get_beat_name()=='SURFACE'",
