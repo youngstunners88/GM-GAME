@@ -66,6 +66,8 @@ L
   done
   gate ep2_spatial_fit_test "checks, 0 failed" "$G" --headless --fixed-fps 60 res://tests/ep2_spatial_fit_test.tscn & p+=($!)
   for t in "${p[@]}"; do wait "$t" || FAIL=1; done
+  gate ep2_bar_arm_light_test "checks, 0 FAIL" xvfb-run -a -s "-screen 0 960x540x24" "$G" --rendering-driver opengl3 --rendering-method gl_compatibility \
+    --audio-driver Dummy --fixed-fps 60 --resolution 960x540 res://tests/ep2_bar_arm_light_test.tscn || FAIL=1
 }
 case "$MODE" in
   before) shots before; echo "kept in $OUT/before" ;;
