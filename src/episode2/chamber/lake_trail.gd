@@ -547,6 +547,7 @@ func _step_horse() -> void:
 	Ep2HorseCoat.apply(_horse, Ep2HorseCoat.ridden)
 	_horse_anim = _find_horse_anim(_horse)
 	_set_horse_clip("horse_stand", 1.0)
+	Ep2HorseWound.of(_horse)                    # built with the room, not at the first shot
 
 func _horse_instance(parent: Node3D) -> Node3D:
 	var root := Node3D.new()
@@ -1314,6 +1315,7 @@ func _on_setup() -> void:
 	_beat = Beat.RIDE
 	_health = HEALTH_MAX
 	_horse_hp = HORSE_HP_MAX - armory.horse_wounds   # a horse shot earlier is still shot (a saved run, a later ride)
+	_show_horse_blood()
 	_mounted = bool(handoff.get("horse", true)) and _horse_hp > 0   # Dude's horse (the town hands it over)
 	_ending = false
 	_trail_time = 0.0
@@ -2268,10 +2270,20 @@ func _wound_mount() -> void:
 		return
 	_horse_hp = maxi(0, _horse_hp - 1)
 	armory.wound_horse()                             # it stays shot beyond this ride: the lake, the road back, the save
+	_show_horse_blood()
+	if _horse != null and _horse.is_inside_tree():
+		var near_side: float = 1.0 if armory.horse_wounds == 1 else -1.0
+		Ep2BloodFx.spurt(_horse, _horse.to_global(Vector3(0.10 * near_side, 1.62, 0.52)), _horse.global_basis * Vector3(near_side, 0.7, 0.2), 1.6)
 	if _hud != null:
 		_hud.toast("HORSE WOUNDED - %d/3" % _horse_hp, 1.8)
 	if _horse_hp == 0:
 		_unhorse()
+
+## The horse under him wears its wounds: blood down the neck, which he sees from the saddle, and down both flanks.
+func _show_horse_blood() -> void:
+	if _horse == null or armory == null: return
+	var blood: Ep2HorseWound = Ep2HorseWound.of(_horse)
+	if blood != null: blood.show_wounds(armory.horse_wounds)
 
 func _unhorse() -> void:
 	if _unhorse_active or not _mounted:
@@ -2369,6 +2381,7 @@ func _retry_trail() -> void:
 	_spawn_bandits()
 	_health = HEALTH_MAX
 	_horse_hp = HORSE_HP_MAX
+	_show_horse_blood()
 	_mounted = true
 	_horse_left = false
 	_unhorse_active = false
@@ -2616,6 +2629,7 @@ func set_return_mounted(on: bool) -> void:
 	_horse_left = not on
 	if on:
 		_horse_hp = HORSE_HP_MAX - armory.horse_wounds
+		_show_horse_blood()
 		eye_height = MOUNTED_EYE
 	else:
 		eye_height = FPS_EYE_HEIGHT

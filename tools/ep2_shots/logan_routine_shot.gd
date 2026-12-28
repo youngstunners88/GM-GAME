@@ -192,6 +192,7 @@ func _horse(mode: String) -> void:
 			var h: Vector3 = c._horse.global_position
 			var side: Vector3 = c._horse.global_basis.x
 			_look(h + side * 2.7 + c._horse.global_basis.z * (2.2 if not arg.has("back") else -2.2) + Vector3(0, 1.75, 0), h + side * .4 + Vector3(0, 1.05, 0))
+			if arg.has("eye"): _look(c._player_pos + Vector3(0, c.eye_height, 0), p.wound_point())
 			if t > 0.0: print("PATCH t=%.2f gaps L %.3f R %.3f" % [t, p.palm_gap("Left"), p.palm_gap("Right")])
 			await _grab(); shot += 1
 

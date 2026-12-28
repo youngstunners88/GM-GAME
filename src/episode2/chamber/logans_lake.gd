@@ -1320,6 +1320,8 @@ func _build_horse() -> void:
 	var patch := Ep2HorsePatch.new()
 	if patch.bind(_horse):
 		_patch = patch
+		_patch._ground = _ground_at
+		_patch._place = _place_horse
 		add_child(_patch)
 		_patch.finished.connect(_on_horse_patched)
 	else:
@@ -1836,7 +1838,7 @@ func _buy_salve() -> bool:
 	_hud.objective = "Hold the horse steady. Logan is patching it up."
 	_gesture_t = 0.0
 	_logan.hold_clip("Idle")
-	_patch.start(_logan, LOGAN_MARK, _ground_at)
+	_patch.start(_logan, LOGAN_MARK, _ground_at, _player_pos)
 	return true
 
 
@@ -1846,9 +1848,13 @@ func _tick_patch(delta: float) -> void:
 		return
 	var was: int = _patch.phase
 	_patch.advance(delta)
+	if _horse_state == "patch":
+		var stepping: bool = _patch.phase == Ep2HorsePatch.Phase.TURN
+		_set_horse_clip("horse_walk" if stepping else "horse_stand", 0.7 if stepping else 0.6)
 	if was == Ep2HorsePatch.Phase.WALK and _patch.phase == Ep2HorsePatch.Phase.WORK:
 		_say(SALVE_LINE, 5.5)
-	_patch.show_wound(not armory.horse_is_sound())
+		look_toward(_patch.wound_point(), 1.8)         # a glance at the work; his own look takes the eye straight back
+	_patch.show_wounds(armory.horse_wounds)
 	if _horse_state == "led":
 		_say_horse_objective()
 		if not _horse_line_said and _beat != Beat.INVESTIGATE and _talk_t <= 0.0 and _flat_gap(_player_pos, _logan.position) < GREET_R:
@@ -1881,7 +1887,7 @@ func _horse_first() -> bool:
 
 
 func salve_running() -> bool:
-	return _patch != null and _patch.phase in [Ep2HorsePatch.Phase.WALK, Ep2HorsePatch.Phase.WORK]
+	return _patch != null and _patch.phase in [Ep2HorsePatch.Phase.TURN, Ep2HorsePatch.Phase.WALK, Ep2HorsePatch.Phase.WORK]
 
 
 func get_horse_patch() -> Ep2HorsePatch:

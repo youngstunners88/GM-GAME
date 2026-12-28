@@ -1,7 +1,7 @@
 extends Node
 ## The way to the auction after the river battle, blood that stays with its body when a room moves, the shot horse's wound and Logan's
 ## hands on it, the song under a line on the road, and vultures that circle and are heard.
-##   godot --headless --path . res://tests/ep2_lake_notes_1228_test.tscn [-- fork save blood music birds]
+##   godot --headless --path . res://tests/ep2_lake_notes_1228_test.tscn [-- fork save blood music birds wound]
 const DT := 1.0 / 30.0
 const FORK_WAYS := ["keys", "look", "late"]
 var _failures: int = 0
@@ -16,7 +16,7 @@ func _check(what: String, ok: bool, detail: String = "") -> void:
 func _ready() -> void:
 	var guard: RefCounted = preload("res://tests/ep2_save_guard.gd").new()
 	var only: PackedStringArray = OS.get_cmdline_user_args()
-	for part in ["fork", "save", "blood", "music", "birds"]:
+	for part in ["fork", "save", "blood", "music", "birds", "wound"]:
 		if only.is_empty() or part in only:
 			print("-- ", part.to_upper())
 			await call("_test_" + part)
@@ -318,3 +318,82 @@ func _birds_heard() -> void:
 	flock.queue_free()
 	cam.queue_free()
 	AudioManager.fade_out_music(0.01)
+
+
+## A shot horse bleeds where he sees it: down the neck from the saddle, on its flank at Logan's - and the work is done in his view.
+func _test_wound() -> void:
+	var trail: LakeTrailChamber = load("res://src/episode2/chamber/lake_trail.tscn").instantiate()
+	add_child(trail)
+	trail.set_physics_process(false)
+	trail.bind_armory(Ep2ArmoryState.post_hideout())
+	trail.setup(0, [], 0)
+	await get_tree().process_frame
+	trail._mounted = true
+	var blood: Ep2HorseWound = Ep2HorseWound.of(trail._horse)
+	_check("a sound horse shows no blood", blood.wounds == 0 and blood.blood_left("neck_l") == 0.0 and blood.blood_left("flank_l") == 0.0)
+	trail._wound_mount()
+	_check("shot under him it bleeds down the neck and both flanks", blood.wounds == 1 and blood.blood_left("neck_l") > 0.9 and blood.blood_left("flank_l") > 0.9 and blood.blood_left("flank_r") > 0.9)
+	_check("...with blood in the air as the round lands", trail._horse.get_node_or_null("BloodSpurt") != null)
+	trail.armory.treat_horse()
+	trail.set_return_mounted(true)
+	_check("Dude treats it and the blood is gone", blood.wounds == 0 and blood.blood_left("neck_l") == 0.0)
+	trail.queue_free()
+	for place in [["nose", 2.4, 0.0], ["tail", -2.6, 0.3], ["right flank", 0.4, -2.4]]:
+		await _patched_in_view(place[0], Vector3(place[2], 0, place[1]))
+
+
+func _patched_in_view(where: String, from: Vector3) -> void:
+	print("  he stands at its ", where)
+	GameManager.token_purse["btc"] = 2
+	var lake: LogansLakeChamber = load("res://src/episode2/chamber/logans_lake.tscn").instantiate()
+	lake.handoff = {"arrived_mounted": true}
+	add_child(lake)
+	lake.set_physics_process(false)
+	var st := Ep2ArmoryState.post_hideout()
+	st.wound_horse()
+	lake.bind_armory(st)
+	lake.setup(0, [], 0)
+	await get_tree().process_frame
+	lake.step(0.033)
+	lake._drop_reins()
+	lake._horse_state = "hurt"
+	lake._greeted = true
+	lake._horse_line_said = true
+	lake._place_horse(lake.LOGAN_MARK + Vector3(-2.6, 0, 1.4), 0.4)
+	lake._player_pos = lake._horse.transform * from
+	lake._player_pos.y = lake._ground_at(lake._player_pos)
+	var p: Ep2HorsePatch = lake.get_horse_patch()
+	lake._tick_patch(0.0)
+	_check("the wound is open", p.is_wound_open() and p.get_wound().blood_left("flank_l") > 0.9)
+	_check("Logan is paid", lake._can_offer_salve() and lake._buy_salve())
+	var worst_turn: float = 0.0
+	var nose_near: float = INF
+	var hidden: float = 0.0
+	var worked: float = 0.0
+	var washed: float = 1.0
+	var t: float = 0.0
+	while p.phase != p.Phase.BACK and t < 60.0:
+		var yaw: float = lake._horse.rotation.y
+		lake.step(0.033)
+		t += 0.033
+		worst_turn = maxf(worst_turn, absf(angle_difference(yaw, lake._horse.rotation.y)))
+		var me: Vector3 = lake._player_pos + Vector3(0, lake.eye_height, 0)
+		if p.phase == p.Phase.TURN:
+			nose_near = minf(nose_near, lake._flat_gap(me, lake._horse.position + lake._horse.basis.z * 1.25))
+		if p.hands_on():
+			worked += 0.033
+			var spot: Vector3 = p.wound_point()
+			var out: Vector3 = p._coat_out()
+			var hips: Vector3 = lake._skiff._pose_world("Hips").origin
+			var line: Vector2 = Vector2(spot.x - me.x, spot.z - me.z)
+			var to_hips := Vector2(hips.x - me.x, hips.z - me.z)
+			var off_line: float = absf(line.normalized().cross(to_hips))
+			if out.dot(me - spot) <= 0.25 or (off_line < 0.17 and to_hips.length() < line.length()): hidden += 0.033
+			if p._t > p.WASH_TO and p._t < p.DRESS_ON: washed = p.get_wound().blood_left("flank_l" if p._side < 0.0 else "flank_r")
+	_check("he sees the wound and the hands all the while", worked > 8.0 and hidden < 0.6, "hidden %.1f of %.1f s" % [hidden, worked])
+	_check("the horse steps round, it is not spun", worst_turn < 0.03, "%.3f rad/frame" % worst_turn)
+	_check("...and not into him", nose_near > 0.6, "%.2f m" % nose_near)
+	_check("the blood is washed off before the dressing", washed < 0.35, "%.2f left" % washed)
+	_check("the bandage goes all the way round", p.is_dressed() and p.get_wound().bandaged() > 0.99)
+	lake.queue_free()
+	await get_tree().process_frame

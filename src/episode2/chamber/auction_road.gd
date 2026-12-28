@@ -1461,6 +1461,8 @@ func _build_horse() -> void:
 
 func _on_setup() -> void:
 	print("[EP2] auction road started")
+	var blood: Ep2HorseWound = Ep2HorseWound.of(_horse) if _horse != null and armory != null and armory.horse_wounds > 0 else null
+	if blood != null: blood.show_wounds(armory.horse_wounds)
 	Ep2HeistFilm.start_fetch(self)                     # a no-op when Episode 2's entry already began it
 	_mounted = bool(handoff.get("road_mounted", true))
 	_player_pos = at(START_S)
