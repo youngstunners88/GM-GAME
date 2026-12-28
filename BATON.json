@@ -5,11 +5,20 @@
   "session": "github-robot",
   "seen": 1798461014.9947598,
   "lease_until": 1798465514.9947598,
-  "train": "codex/transition-stalls",
+  "train": "claude/train-20261228-1320-e3b7e034",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261228-1320-e3b7e034",
+      "sha": "e3b7e034a25b1a3a13d2cf62ec51becec6dd44ab",
+      "aboard": [
+        [
+          "claude/dazzling-euler-elf45h",
+          "a0fc96eb3dc3072f705d34f7e2291f1fd3885ec5"
+        ]
+      ]
+    },
     "landed": {
       "sha": "9e28e402da14b04e032b31292dce61b3aae6ae85",
       "branches": [
