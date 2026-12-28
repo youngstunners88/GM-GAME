@@ -1,5 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-28 (newest): **No weapon stands in his view while his hands hold the certificate, the whiskey or the Shipment** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/hands-busy-no-weapon/`.
+  - **Fault:** a lowered gun was still drawn on the auction road and at the bar, and the pickaxe never went down at all, so a third hand held it beside the Shipment.
+  - **Fix:** in every room a weapon that is all the way down is not drawn, and the pickaxe goes down like the guns. At the bar his weapon goes down first, then both of them drink: the drink starts 0.4 s later than before.
+  - **Same as before:** the light on the certificate hand and on the glass hand, and how each weapon is carried. With the pickaxe picked, his pushing hands now have the same colours as with a gun: its light stayed on them before.
+  - **Tested:** all eight guns and the pickaxe at each of the three places, in `ep2_road_prestige_test`, `ep2_bar_drink_test` and `ep2_logans_lake_test`; each fails on the previous code. Not checked: a browser, a phone.
 - 2026-12-28 (newest): **The auction waiters carry their trays level on the hand** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/auction-waiters/`.
   - **Fault:** both waiters held the tray on edge beside the leg, through skirt and trousers. The tray itself was also built wrong: the plate stood crosswise in its rim (the "loose ring"), and the drink lay sideways in the glasses.
   - **Fix:** the right forearm stays up with the palm under the tray, walking and standing. Plate and rim are one flat tray and the drink is in the glasses.

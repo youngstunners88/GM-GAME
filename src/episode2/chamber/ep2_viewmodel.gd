@@ -57,6 +57,8 @@ const PICK_HELD_UP := Vector3(-0.20, 0.74, -0.64)
 ## The head's plane is turned this way round the handle, so its two points show as a pick and not edge-on as a spike.
 const PICK_HELD_SIDE := Vector3(0.72, 0.0, 0.69)
 const PICK_HELD_SCALE := 1.0
+## How far the pick and its fist sink when it is lowered: the head's top is below the frame.
+const PICK_LOW_DROP := 0.75
 ## The swing turns about his elbow, this far from the fist (camera space, behind and below it), so the forearm always stays behind the hand.
 const PICK_ELBOW := Vector3(0.10, -0.26, 0.34)
 const PICK_CHOP := 0.6
@@ -366,13 +368,8 @@ func key_energy() -> float:
 	return _key_light.light_energy if _key_light != null and _key_light.visible else 0.0
 
 
-## Both his hands are on something else: once it is down, no part of the gun is drawn.
-var put_away: bool = false:
-	set(on):
-		if on == put_away:
-			return
-		put_away = on
-		set_shown(_shown)
+## Both his bare hands are on something near: the key light comes down with the gun to what they need (BARE_KEY).
+var put_away: bool = false
 
 
 ## The gun is all the way down, out of the frame.
@@ -433,6 +430,14 @@ func set_world_shadows(on: bool) -> void:
 					bm.disable_receive_shadows = not on
 
 
+## Lower or raise the weapon by one step. All the way down nobody holds it, so none of it is drawn until it starts back up.
+func _step_low(delta: float) -> void:
+	var was_down: bool = is_down()
+	_vm_low = move_toward(_vm_low, 1.0 if lowered else 0.0, delta * 2.6)
+	if is_down() != was_down:
+		set_shown(_shown)
+
+
 ## Show or hide the rifle (the host hides it while a director camera is on, when the body is seen instead).
 func set_shown(on: bool) -> void:
 	if not on and gun is Ep2Bow:
@@ -440,7 +445,7 @@ func set_shown(on: bool) -> void:
 	_shown = on
 	if rifle != null and is_instance_valid(rifle):
 		var available: bool = armory == null or armory.equipped == Ep2ArmoryState.PICK or armory.owns(armory.equipped)
-		rifle.visible = on and available and scope_k() < 1.0 and not (put_away and is_down())
+		rifle.visible = on and available and scope_k() < 1.0 and not is_down()
 
 
 ## The mouse delta in pixels: the rifle LAGS the mouse a little (sway).
@@ -526,9 +531,7 @@ func step(delta: float, moving: bool, sprinting: bool, walk_phase: float) -> voi
 		return
 	var ads: float = gun.ads
 	var ads_k: float = ads * ads * (3.0 - 2.0 * ads)
-	_vm_low = move_toward(_vm_low, 1.0 if lowered else 0.0, delta * 2.6)
-	if put_away and is_down() and rifle.visible:
-		set_shown(_shown)
+	_step_low(delta)
 	var sprint: float = 1.0 if (sprinting and moving and ads < 0.1) else 0.0
 	var pos: Vector3 = (hip_pos + Vector3(rifle.get_meta("hip_offset", Vector3.ZERO))).lerp(VM_LOW_POS, _vm_low).lerp(VM_SPRINT_POS, sprint * (1.0 - _vm_low))
 	var rot: Vector3 = Vector3(rifle.get_meta("hip_rotation", VM_HIP_ROT)).lerp(VM_LOW_ROT, _vm_low).lerp(VM_SPRINT_ROT, sprint * (1.0 - _vm_low))
@@ -1127,6 +1130,7 @@ func _step_pickaxe(delta: float, moving: bool, walk_phase: float) -> void:
 	cam_kick = lerpf(cam_kick, 0.0, 1.0 - exp(-delta / 0.14))
 	if rifle == null or not is_instance_valid(rifle):
 		return
+	_step_low(delta)
 	var swing: float = 0.0
 	var chop_angle: float = 0.0
 	if _pick_swing > 0.0:
@@ -1134,6 +1138,7 @@ func _step_pickaxe(delta: float, moving: bool, walk_phase: float) -> void:
 		chop_angle = pick_chop_angle(1.0 - _pick_swing / PICK_SWING_TIME)
 	var held: bool = rifle.has_meta("held")
 	var pos: Vector3 = (PICK_HELD_POS if held else PICK_HOME_POS) + Vector3(0.0, sin(_anim_t * 1.8) * 0.004, 0.0)
+	pos.y -= PICK_LOW_DROP * _vm_low
 	if moving:
 		pos += Vector3(sin(walk_phase) * 0.009, -absf(sin(walk_phase)) * 0.011, 0.0)
 	var rot: Vector3 = Vector3.ZERO if held else PICK_HOME_ROT
