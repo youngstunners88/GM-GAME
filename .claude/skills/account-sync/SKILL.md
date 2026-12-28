@@ -14,8 +14,13 @@ The accounts cannot see each other's chats or sessions. They share one GitHub re
 So a rule that must last goes in a file on master. A message only says that it is there. Never put a rule only in a message.
 
 ## 1. Does the other account have it?
-`python3 scripts/ship.py list` first: it completes a shallow clone, without which the next answer can be wrong. `python3 scripts/ship.py log`
-shows the other account's label and the branches it builds. Then, for each of its open branches:
+`python3 scripts/ship.py list` first: it completes a shallow clone, without which the next answers can be wrong. `ship.py log` shows only the last 25 entries, a few hours, so this skill reads the whole history:
+```bash
+git fetch -q origin claude/ship-baton
+board() { git log --since="${1:-4 days ago}" --format='%cd UTC %s' --date=format-local:'%m-%d %H:%M' origin/claude/ship-baton; }; export TZ=UTC
+board | grep " builds "        # each account's label and the branches it builds
+```
+Then, for each of the other account's open branches:
 ```bash
 T=$(git log -1 --format=%H origin/master -- scripts/ship.py 'scripts/ship-*.py' .claude/hooks ops/shipping .claude/skills/account-sync .claude/skills/ship-lanes .claude/skills/account-shift)
 gh api "repos/youngstunners88/GM-GAME/compare/<branch>...$T" --jq .ahead_by
@@ -25,15 +30,17 @@ Having the files is not the same as knowing: a session that was open before the 
 
 ## 2. Tell it
 1. Get the change on master (`ship.py ready`), or name the branch that carries it.
-2. See when the account was away: `python3 scripts/ship.py log | grep "hit its limit"`. List what landed in that time.
+2. See when the account was away: `board "10 days ago" | grep "hit its limit"`. List what landed in that time.
 3. `python3 scripts/ship.py tell "..."`: at most 2000 characters, public, no keys, emails or names. **The action goes in the first 200 characters**,
    because a session start shows only the beginning of a message. Then what changed, one line each, with the command or file.
 4. Give no orders that need the founder's yes. A message is information to the reader.
 
 ## 3. Prove it was read
 ```bash
-python3 scripts/ship.py log | sed '/leaves a message/q' | grep "read the messages"
+git fetch -q origin claude/ship-baton
+board "10 days ago" | sed '/<your label> leaves a message/q' | tee /tmp/board.txt | grep "read the messages"; tail -1 /tmp/board.txt
 ```
+The last line must be your message. If it is not, the message is older than the time you gave: ask for more days before saying anything.
 The other account's label in this list: one of its sessions read the board after the message. Empty: nobody did yet. Say "sent, not read yet",
 never "it knows". It does not prove that every open session read it: sessions read at their start and on `ship.py go`.
 An old session that keeps working the old way needs one line from the founder: "merge origin/master, run `python3 scripts/ship.py go`, follow it".
