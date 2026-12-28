@@ -5,21 +5,20 @@
   "session": "github-robot",
   "seen": 1798464642.4304543,
   "lease_until": 1798469142.4304543,
-  "train": "claude/train-20261228-1344-c1746864",
+  "train": "claude/train-20261228-1351-7b61d703",
   "auto": {
     "held": {},
-    "suspects": [],
+    "suspects": [
+      "claude/dazzling-euler-elf45h",
+      "codex/dialogue-sharps"
+    ],
     "train": {
-      "branch": "claude/train-20261228-1344-c1746864",
-      "sha": "c1746864b129b1b59b8107ad2d4f3be2ec40fcc8",
+      "branch": "claude/train-20261228-1351-7b61d703",
+      "sha": "7b61d7034219d028c4c695af0ff8cce0b11b6d24",
       "aboard": [
         [
           "claude/dazzling-euler-elf45h",
           "5adce380dafd19ab80e0b0560db5f878f7327b3d"
-        ],
-        [
-          "codex/dialogue-sharps",
-          "a79b880791446d8b8992fcf5d398162cbb02f06a"
         ]
       ]
     },
