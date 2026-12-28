@@ -25,7 +25,8 @@
       "sha": "7b61d7034219d028c4c695af0ff8cce0b11b6d24",
       "branches": [
         "claude/dazzling-euler-elf45h"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
