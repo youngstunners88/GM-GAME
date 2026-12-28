@@ -9,7 +9,7 @@ lease:  until 2026-12-28 12:34 UTC
 train:  codex/transition-stalls
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
-landed: 9e28e402 codex/transition-stalls (deploy not proven yet)
+landed: 9e28e402 codex/transition-stalls (live)
 checks: last 15 checks: 0 failed, 3.7 min typical. Slowest: Checkout code (297s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
