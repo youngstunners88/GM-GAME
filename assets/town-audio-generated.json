@@ -7212,5 +7212,41 @@
     "loop": false,
     "model_id": "eleven_text_to_sound_v2",
     "start_seconds": 0
+  },
+  "road_early_clerk_1": {
+    "source_hash": "b0758d285522ca0f724f17bd682c03943fb12633ae478e0a3e189ef9951addbc",
+    "processing_version": 2,
+    "sha256": "f11e4deb9fa3223a280c2443278548415ce7c9eebac697d75e1c273829348e10",
+    "bytes": 35358,
+    "text": "Whoa there, rider. You're way too early. There's no auction yet, and nobody goes through to the grounds.",
+    "speaker": "clerk",
+    "voice_id": "cjVigY5qzO86Huf0OWal",
+    "model_id": "eleven_v4",
+    "seconds": 6.505042,
+    "start_seconds": 0
+  },
+  "road_early_officer_1": {
+    "source_hash": "cfc98ba9c8c3c72eaf6bd79ff6eaced8da0ede0a892b29e64060816961b48120",
+    "processing_version": 2,
+    "sha256": "b453bf4dabe909ce28ac5f89d2adbcef2fd4580860a56a2ad08f6cc84e50e331",
+    "bytes": 36533,
+    "text": "Way too early, friend. Settle your business at Logan's Lake and down on the river first, then come back.",
+    "speaker": "bald_worker",
+    "voice_id": "nPczCjzI2devNBz1zQrb",
+    "model_id": "eleven_v4",
+    "seconds": 6.305,
+    "start_seconds": 0
+  },
+  "road_early_clerk_2": {
+    "source_hash": "8b6c9e04d8f48308bf2a3517f171b82fc8cffa2bcb6f6d87228d2144e0195716",
+    "processing_version": 2,
+    "sha256": "4affea11c37b2aff8990870d25110e66338f377c4c88dc806fd5a1ced75336c3",
+    "bytes": 20630,
+    "text": "Turn that horse around. The lake is back the way you came.",
+    "speaker": "clerk",
+    "voice_id": "cjVigY5qzO86Huf0OWal",
+    "model_id": "eleven_v4",
+    "seconds": 3.447125,
+    "start_seconds": 0.057875
   }
 }

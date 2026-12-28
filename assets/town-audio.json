@@ -1544,6 +1544,24 @@
    "out_dir": "src/episode2/audio/town_main"
   },
   {
+   "id": "road_early_clerk_1",
+   "speaker": "clerk",
+   "text": "Whoa there, rider. You're way too early. There's no auction yet, and nobody goes through to the grounds.",
+   "out_dir": "src/episode2/extras/audio/town"
+  },
+  {
+   "id": "road_early_officer_1",
+   "speaker": "bald_worker",
+   "text": "Way too early, friend. Settle your business at Logan's Lake and down on the river first, then come back.",
+   "out_dir": "src/episode2/extras/audio/town"
+  },
+  {
+   "id": "road_early_clerk_2",
+   "speaker": "clerk",
+   "text": "Turn that horse around. The lake is back the way you came.",
+   "out_dir": "src/episode2/extras/audio/town"
+  },
+  {
    "id": "road_lb_wait",
    "speaker": "lil_blunt",
    "text": "Easy now. Wait here with the others.",
@@ -4695,24 +4713,6 @@
   }
  ],
  "lines_pending_rerecord": [
-  {
-   "id": "road_early_clerk_1",
-   "speaker": "clerk",
-   "text": "Whoa there, rider. You're way too early. There's no auction yet, and nobody goes through to the grounds.",
-   "out_dir": "src/episode2/extras/audio/town"
-  },
-  {
-   "id": "road_early_officer_1",
-   "speaker": "bald_worker",
-   "text": "Way too early, friend. Settle your business at Logan's Lake and down on the river first, then come back.",
-   "out_dir": "src/episode2/extras/audio/town"
-  },
-  {
-   "id": "road_early_clerk_2",
-   "speaker": "clerk",
-   "text": "Turn that horse around. The lake is back the way you came.",
-   "out_dir": "src/episode2/extras/audio/town"
-  },
   {
    "id": "town_rich_hotel_favour",
    "speaker": "rich",
