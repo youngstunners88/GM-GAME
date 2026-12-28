@@ -118,6 +118,8 @@ def rig(path, out, check=False):
     at = prim["attributes"]
     P = g.read(at["POSITION"]).astype(np.float64)
     J, W = g.read(at["JOINTS_0"]).astype(int), g.read(at["WEIGHTS_0"]).astype(np.float64)
+    whole = {5121: 255.0, 5123: 65535.0, 5126: 1.0}                # weights may be stored as parts of a whole number
+    W /= whole[j["accessors"][at["WEIGHTS_0"]]["componentType"]]
     tris = g.read(prim["indices"]).reshape(-1, 3).astype(int)
     uniq, ids = np.unique(np.round(P, 5), axis=0, return_inverse=True)
     ids = ids.reshape(-1)
@@ -201,14 +203,18 @@ def rig(path, out, check=False):
     w4 = np.take_along_axis(full, order, 1)
     w4 /= w4.sum(1, keepdims=True)
     order[w4 <= 0.0] = 0
-    prev = at["JOINTS_0"], at["WEIGHTS_0"]
-    for acc, arr in zip(prev, (order.astype(np.uint8), w4.astype(np.float32))):        # same count and type: written over the old bytes
+    for acc, arr in ((at["JOINTS_0"], order), (at["WEIGHTS_0"], w4)):        # same count and type: written over the old bytes
         a = j["accessors"][acc]
         v = j["bufferViews"][a["bufferView"]]
-        off = v.get("byteOffset", 0) + a.get("byteOffset", 0)
-        raw = arr.tobytes()
-        assert v.get("byteStride", len(raw) // a["count"]) == len(raw) // a["count"] and a["componentType"] in (5121, 5126)
-        g.b[off:off + len(raw)] = raw
+        kind = TYPES[a["componentType"]]
+        if acc == at["WEIGHTS_0"] and kind != np.float32:
+            arr = np.floor(arr * whole[a["componentType"]] + 0.5)
+            arr[:, 0] += whole[a["componentType"]] - arr.sum(1)              # rounding goes to the strongest bone
+        size = np.dtype(kind).itemsize * 4
+        off, stride = v.get("byteOffset", 0) + a.get("byteOffset", 0), v.get("byteStride", size)
+        rows = arr.astype(kind)
+        for i in range(a["count"]):
+            g.b[off + i * stride:off + i * stride + size] = rows[i].tobytes()
     skin["inverseBindMatrices"] = g.add(np.array(new_ibm).transpose(0, 2, 1).reshape(-1, 16), 5126, "MAT4")
     g.save(Path(out) / Path(path).name if out else path)
 

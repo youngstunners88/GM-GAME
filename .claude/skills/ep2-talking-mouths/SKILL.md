@@ -4,6 +4,10 @@ description: How Episode 2 characters move their mouths while they speak (lip bo
 ---
 # Talking mouths
 
+**Standing convention: whoever speaks, moves his mouth. No exceptions and no reminder needed.** A speaking character is finished only when his lips move and
+his hands make sense (`ep2-npc-gestures`). The gate fails, not warns, when a room's speaker has no lips, is missing from `Ep2Mouth.CAST`, or has lips that carry no
+skin (the Assay giant had all four bones and a still face).
+
 Founder, 2026-12-23: "I want us to have the characters that speak actually move their mouths. Even if the lip syncing is not perfect, that's fine."
 
 The web build cannot analyse sound while it plays, so everything is worked out beforehand:

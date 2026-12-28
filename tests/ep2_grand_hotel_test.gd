@@ -88,7 +88,7 @@ func _people() -> void:
 	check("all three distinct Meshy models are loaded with their window animation rigs",
 		h.window_cast_ready and cast_paths == Ep2GrandHotel.WINDOW_CAST and ws.all(func(w):
 			var actor: Ep2TownFolk = w.folk
-			return actor.has_clips() and actor._anim.has_animation("window/SillIdle") and actor._anim.has_animation("window/SillWave")),
+			return actor.has_clips() and actor._anim.has_animation("Idle") and actor._anim.has_animation("Greet")),
 		str(cast_paths))
 	var at_windows := 0
 	var heads_up := 0
@@ -120,7 +120,7 @@ func _window_motion() -> void:
 		var f: Ep2TownFolk = w.folk
 		var sk: Skeleton3D = f.find_child("Skeleton3D", true, false) as Skeleton3D
 		var a: AnimationPlayer = f.anim_player()
-		var clip := "window/SillWave"
+		var clip := "Greet"
 		if sk == null or a == null or not a.has_animation(clip):
 			check("sill host %s has a live skeleton and wave" % w.asset, false)
 			continue
@@ -525,15 +525,56 @@ func _night_with_company() -> void:
 		if c._night.busy(): break
 		_walk(Vector3(1.45, 0.0, -6.45) if k < 45 else Ep2GrandHotel.BED_SPOT, DT * 1.5)
 	check("he comes to the bed: the night begins by itself", c._night.busy() and not c.has_player_control(), str(_loc()))
-	for k in int(2.0 / DT): c.step(DT)
-	check("the screen is black", c._night.shade() > 0.99, "%.2f" % c._night.shade())
-	check("...he yells and the bed springs squeak", c._night._yell.stream != null and c._night._springs.stream != null)
+	_night_in_order("Room 2", func() -> float: return 1.0 - h.door_b_open(), 2)
 	check("...the night is used, his health is full", h.invited.is_empty() and GameManager.player_health == GameManager.max_health and h.nights_slept == 1 and h.nights_paid == 0,
 		"health %d/%d" % [GameManager.player_health, GameManager.max_health])
-	for k in int(6.0 / DT): c.step(DT)
 	check("then the light and his legs come back by themselves", c._night.shade() == 0.0 and c.has_player_control())
 	check("...and he says what he thinks of the room", Ep2LbSays.said(c).has("hotel_lb_morning"))
 	check("their own clothes are back on their own materials", h.guests.all(func(g): return g._cloth.is_empty() or g.stage in [Ep2HotelGuest.Stage.RISE]))
+
+
+## One night stepped through to the light: the last word is over before the door moves, the door is shut before the lamps go, the lamps are
+## out before it is black, and no two sounds of it are heard together.
+func _night_in_order(where: String, shut: Callable, lamps: int) -> void:
+	var n: Ep2HotelNight = c._night
+	var spoke_over := false
+	var dark_early: Array = []
+	var black := 0.0
+	var early := false
+	for k in int(30.0 / DT):
+		if not n.busy(): break
+		c.step(DT)
+		var lit: int = h._lamp_nodes.filter(func(r): return (r[0] as OmniLight3D).light_energy > 0.01).size()
+		if n.part >= Ep2HotelNight.Part.YELL and n.part <= Ep2HotelNight.Part.HUSH:
+			spoke_over = spoke_over or h._voice_left > 0.0
+		if n.shade() > 0.01 and n.part < Ep2HotelNight.Part.DAWN and float(shut.call()) < 0.999: dark_early.append("door %.2f" % float(shut.call()))
+		if n.shade() > Ep2HotelNight.DIM_ROOM + 0.01 and n.part < Ep2HotelNight.Part.DAWN and lit > 0: dark_early.append("%d lamps lit" % lit)
+		if n.shade() > 0.99: black += DT
+		if n.part == Ep2HotelNight.Part.WAIT and n.shade() > 0.0: early = true
+	check("%s has its lamps, and they are lit again" % where, h._lamp_nodes.size() >= lamps and h._lamp_nodes.all(func(r): return (r[0] as OmniLight3D).light_energy > 0.5), "%d" % h._lamp_nodes.size())
+	check("%s: the door shuts, the lamps go out, and only then is it black" % where, not early and dark_early.is_empty() and black > 6.0, "%.1f s black %s" % [black, str(dark_early.slice(0, 3))])
+	var names: Array = n.heard.map(func(r): return r[0])
+	check("...door, lamp, his yell, the bed springs, in that order and each a real sound", names == ["Door", "Lamp", "Yell", "Springs"]
+		and names.all(func(w): return (n.get_node(w) as AudioStreamPlayer).stream != null), str(n.heard))
+	var apart := true
+	for i in range(1, n.heard.size()):
+		apart = apart and float(n.heard[i][1]) >= float(n.heard[i - 1][2]) - 0.001
+	check("...one at a time, never one over another", apart, str(n.heard))
+	check("...and nobody speaks over his yell or the springs", not spoke_over)
+
+
+## The morning: his word first, hers when he has finished.
+func _morning_in_turn() -> void:
+	var his: String = str(Ep2LbSays.said(c).back())
+	check("in the morning he speaks first", his.begins_with("hotel_lb_morning") and h.lines_said.back() != Ep2GrandHotel.DAISY_MORNING, his)
+	var his_end: float = c.MORNING_BREATH + Ep2TownVoiceBank.stream(his).get_length()
+	var hers := -1.0
+	var t := 0.0
+	while t < 12.0 and hers < 0.0:
+		c.step(DT)
+		t += DT
+		if h.lines_said.back() == Ep2GrandHotel.DAISY_MORNING: hers = t
+	check("...and Daisy waits until he is done", hers >= his_end, "his line ends at %.1f s, hers begins at %.1f s" % [his_end, hers])
 
 
 ## After the parlour night Daisy walks to the bathhouse, washes, and comes back.
@@ -602,6 +643,7 @@ func _fresh_lines() -> void:
 
 func _parlour() -> void:
 	var a: Ep2ArmoryState = c.armory
+	check("all five women speak with arms laid out by Ep2TalkArms", (h.girls + h.women).size() == 5 and (h.girls + h.women).all(func(w): return (w.folk as Node).has_meta("talk_arms")))
 	check("Scarlett and Daisy are in the parlour (Room 1), rigged and animated", h.girls.size() == 2 and h.girls.all(func(g): return (g.folk as Ep2TownFolk).has_clips()),
 		str(h.girls.map(func(g): return g.name)))
 	var inside_r1: bool = h.girls.all(func(g):
@@ -632,8 +674,9 @@ func _parlour() -> void:
 	GameManager.token_purse["btc"] = 1
 	var paid: bool = c._hotel_try()
 	check("with 1 BTC [E] pays half: the deal is made, half a BTC banked as change", paid and a.company_deal and not a.company_after_rich and a.btc_half_change and GameManager.purse_btc_balance() == 0.0)
-	check("...the night begins in the dark", c._night.busy())
-	for k in int(8.0 / DT): c.step(DT)
+	check("...the night begins", c._night.busy())
+	_night_in_order("the parlour", func() -> float: return h._parlour_shut, 2)
+	_morning_in_turn()
 	check("...and the morning gives him his legs back in the parlour", c.has_player_control() and h.in_parlour(c._player_pos), str(_loc()))
 	_daisy_washes()
 	_walk(Vector3(-1.9, 0.0, -6.5), 4.0)
@@ -690,7 +733,7 @@ func _parlour_motion() -> void:
 	var dt: float = 1.0 / 30.0
 	for g in h.girls:
 		var clips: PackedStringArray = (g.folk as Ep2TownFolk).anim_player().get_animation_list()
-		check("%s has her own idle, second idle, talk, greeting and walk" % g.name, ["Idle", "Idle2", "Talk", "Greet", "Walk"].all(func(n): return clips.has(n)), str(clips))
+		check("%s has her own idle, shift of stand, talk, greeting and walk" % g.name, ["Idle", "Shift", "Talk", "Greet", "Walk"].all(func(n): return clips.has(n)), str(clips))
 	var seen: Dictionary = {}
 	var was: Dictionary = {}
 	var worst_turn: float = 0.0
@@ -724,7 +767,7 @@ func _parlour_motion() -> void:
 		var b2: Vector3 = (h.girls[1].folk as Node3D).position
 		closest = minf(closest, Vector2(a2.x - b2.x, a2.z - b2.z).length())
 	c._player_pos = stood
-	check("...both stroll and vary their stand", seen.values().all(func(s): return s.has("walk") and s.has("idle2") and s.has("idle")), str(seen))
+	check("...both stroll and vary their stand", seen.values().all(func(s): return s.has("walk") and s.has("shift") and s.has("idle")), str(seen))
 	check("...they never glide: every move is a walk, at a walking pace", slides == 0 and worst_step < 0.05, "%d slides, %.3f m a frame" % [slides, worst_step])
 	check("...no snapping round (under 110 degrees a second standing)", worst_turn < 110.0, "%.0f" % worst_turn)
 	check("...they stay in the room and never walk through each other", out == 0 and closest > 0.55, "%d out, %.2f m" % [out, closest])

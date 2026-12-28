@@ -5,15 +5,17 @@ extends RefCounted
 const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
 const LONG := 1.57
 const FLAT := 0.0                        # turned about its shaft so that it lies flat on the ground
-const HANDS := [1.00, 1.38]              # m up the shaft: the leading hand, the trailing hand
+const TOP_HAND := 1.35                   # m up the shaft: the trailing hand, at the handle's end
 const TOSS_AT := 2.14                    # s into the stroke: the dirt leaves the blade
 const FULL_AT := 0.72                    # ...and is on it from here
 ## [s, share of the turn from pile to throw, tip's reach, tip's height (over the pile's face / the throw's), shaft's rise, roll, stoop, hips' drop,
-## his weight: ahead]. His hips and chest turn together with the load, so the shaft stays in front of him from the pile to the throw.
-const KEYS := [[0.0, 0.0, 1.27, 0.14, 0.60, 0.0, 0.34, 0.07, 0.00], [0.50, 0.0, 1.33, -0.02, 0.54, 0.0, 0.52, 0.15, 0.07],
-	[0.85, 0.0, 1.32, 0.05, 0.42, 0.0, 0.50, 0.18, 0.02], [1.25, 0.08, 1.36, 0.50, 0.26, 0.0, 0.34, 0.09, -0.03], [1.65, 0.62, 1.38, 0.86, 0.15, 0.0, 0.20, 0.03, -0.02],
-	[1.95, 1.0, 1.44, 0.99, 0.09, 0.0, 0.18, 0.02, 0.03], [2.2, 1.0, 1.50, 0.97, 0.04, 1.9, 0.24, 0.05, 0.09], [2.62, 0.62, 1.36, 0.72, 0.30, 0.5, 0.26, 0.02, 0.0], [2.92, 0.25, 1.30, 0.42, 0.48, 0.2, 0.32, 0.05, 0.0],
-	[3.2, 0.0, 1.27, 0.14, 0.60, 0.0, 0.34, 0.07, 0.00]]
+## his weight: ahead, m up the shaft: the leading hand]. His hips and chest turn together with the load, so the shaft stays in front of him from
+## the pile to the throw. The leading hand slides down to the blade to lift and back up the shaft as he throws.
+const KEYS := [[0.0, 0.0, 1.27, 0.14, 0.66, 0.0, 0.40, 0.07, 0.00, 0.92], [0.50, 0.0, 1.31, -0.05, 0.60, 0.0, 0.64, 0.16, 0.08, 0.82],
+	[0.85, 0.0, 1.28, 0.03, 0.46, 0.0, 0.66, 0.20, 0.02, 0.74], [1.25, 0.08, 1.30, 0.44, 0.30, 0.0, 0.42, 0.10, -0.03, 0.80],
+	[1.65, 0.62, 1.36, 0.80, 0.19, 0.0, 0.26, 0.04, -0.02, 0.92], [1.95, 1.0, 1.42, 0.96, 0.12, 0.0, 0.20, 0.02, 0.03, 0.94],
+	[2.2, 1.0, 1.49, 0.97, 0.05, 1.9, 0.25, 0.05, 0.09, 0.98], [2.62, 0.62, 1.41, 0.72, 0.31, 0.5, 0.27, 0.02, 0.0, 1.00],
+	[2.92, 0.25, 1.36, 0.42, 0.48, 0.2, 0.34, 0.05, 0.0, 0.97], [3.2, 0.0, 1.27, 0.14, 0.66, 0.0, 0.40, 0.07, 0.00, 0.92]]
 const HIPS_SHARE := 0.46                 # of the turn; the spine has the rest
 const LEADS := 0.42                       # rad his chest stays turned to his right, his leading shoulder over the shaft
 const TO_LEFT := 0.13                    # m the blade runs left of the line he faces, so the shaft crosses his front
@@ -28,6 +30,7 @@ var held: float = 0.0                    # 0 = leaning on it, 1 = working
 var from: float = 0.0                    # the pile's bearing from the way he faces, rad (+ to his left)
 var to: float = 0.0                      # ...and the throw's
 var face: float = 0.1                    # the pile's height where the blade goes in
+var lead: float = 0.88                   # m up the shaft his leading hand is now
 var over: float = 0.0                    # how much higher than usual he throws
 
 
@@ -113,9 +116,10 @@ func _pose(m: Node3D, hands_only: bool = false) -> void:
 		m.scrub("Stoop", lerpf(u[6], v[6], k) * h)
 	elif not hands_only:
 		m.play("Rest")
+	lead = lerpf(u[9], v[9], k)
 	var up: Vector3 = node.global_basis.y.normalized()
-	m.reach("Left", node.global_position + up * lerpf(0.98, float(HANDS[0]), h), 1.0, 0.86, up)
-	m.reach("Right", node.global_position + up * lerpf(1.13, float(HANDS[1]), h), 1.0, 0.86, up)
+	m.reach("Left", node.global_position + up * lerpf(0.98, lead, h), 1.0, 0.86, up)
+	m.reach("Right", node.global_position + up * lerpf(1.13, TOP_HAND, h), 1.0, 0.86, up)
 
 
 ## The shovel in his frame: the blade's tip `r` out along bearing `a` and `high` off the ground, the shaft rising `rise` back toward him.
