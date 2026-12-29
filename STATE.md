@@ -12,7 +12,7 @@ note:   The founder moved shipping to GitHub. The robot conducts from here; sess
 HELD:   codex/dialogue-sharps (checks failed at ep2_playtest_dude_test, run 52311626360). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/ep2-auction-tripo7 (checks failed at ep2_m5_solid_bodies_test, run 52464349536). Its builder fixes it, then runs ship-train.py ready
 landed: 1b29fa1a codex/film-draw-pacing (deploy not proven yet)
-checks: last 15 checks: 0 failed, 3.7 min typical. Slowest: Checkout code (297s)
+checks: last 15 checks: 0 failed, 3.3 min typical. Slowest: Checkout code (139s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
 account: acct-unknown working; cannot be woken yet (ship.py setup)
