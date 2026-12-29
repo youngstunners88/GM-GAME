@@ -22,7 +22,8 @@
           "claude/lucid-feynman-hxuhbl",
           "dc90339107ef40496150a7061bc794652247385f"
         ]
-      ]
+      ],
+      "retried": true
     },
     "landed": {
       "sha": "d160484511c93a168db8872fd39cfd960577fd0d",
