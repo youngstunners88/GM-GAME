@@ -1,6 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
-- 2026-12-28 (newest): **The ride to the auction no longer freezes while the auction house is built** (ready, ships on the next train). Same road, same hall, same people.
+- 2026-12-29 (newest): **Real vulture sounds, and both films cut in clean** (ready, ships on the next train).
+  - **Vultures:** the old calls and wings were computer-made noise. The calls are now a real condor, the American vulture, hissing and grunting at its nest. The wings are a real raven passing close overhead, slowed to a vulture's size. Both are free to use (`docs/audio_credits_doc.md`).
+  - **Mine cart to Inferno, cause:** while the film played, the game was preparing the hideout behind it, and the safety check meant to stop that never saw a slow frame. **Now:** it works only in the film's silent, still moments, and stops for good if one runs over.
+  - **In a real browser:** 17 freezes before, the longest 1.7 seconds. Now 1, of 0.19 seconds, in a silent moment.
+  - **Auction film, cause:** the whole shot-up hall was built in the instant the film began, and the carriage wheels in the instant it ended. **Now:** it is done in tiny pieces while the film plays, and the hall is drawn once behind the last picture before it lifts. Work in the first instant: about 260 ms before, about 12 ms now. No freeze in the 65 seconds between.
+  - **Tested:** 18 related tests pass, with 10 new checks in two of them. Measured on a cloud computer without a graphics card. Not checked: a phone, the sounds by a human ear.
+- 2026-12-28: **The ride to the auction no longer freezes while the auction house is built** (ready, ships on the next train). Same road, same hall, same people.
   - **Before:** eight freezes of 0.1 to 0.3 seconds on the lake trail. **Now:** none over 0.09 seconds. People, props and models are made one at a time.
   - **At the fork:** 0.12 seconds instead of 0.15. A small hitch can remain there.
   - **Bison:** the herd is made ready before it charges: 0.04 to 0.07 seconds instead of 0.07 to 0.08.

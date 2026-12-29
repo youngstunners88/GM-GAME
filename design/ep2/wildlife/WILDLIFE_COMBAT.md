@@ -2,7 +2,7 @@
 
 The spec named in the work order (`PROMPT_EPISODE2_WILDLIFE_VULTURE_BISON_CREATURE_COMBAT_2026-11-05.md`) was not on disk; this was built to the work order's Definition of Done.
 
-Gate: `tests/ep2_wildlife_combat_test.tscn` (count pinned, in CI). Shots: `tools/ep2_shots/wildlife_combat_shot.tscn`. Captures: `docs/captures/wildlife-combat/`. Audio: `python3 tools/ep2_audio/synth_wildlife.py` writes `src/episode2/extras/audio/trail/`.
+Gate: `tests/ep2_wildlife_combat_test.tscn` (count pinned, in CI). Shots: `tools/ep2_shots/wildlife_combat_shot.tscn`. Captures: `docs/captures/wildlife-combat/`. Audio: `python3 tools/ep2_audio/synth_wildlife.py` writes the herd in `src/episode2/extras/audio/trail/`; the vultures are real recordings cut by `tools/ep2_audio/build_vultures.py` (credits: `docs/audio_credits_doc.md`). Never synthesize an animal: find a recording with skill `treg-free-research`.
 
 ## Who owns hit points
 

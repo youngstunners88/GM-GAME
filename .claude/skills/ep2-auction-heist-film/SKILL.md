@@ -63,10 +63,17 @@ description: The Jack Hammer heist film in the auction hall - it plays the momen
 
 ## Gates and proof
 - `node scripts/ep2-heist-film-web-probe.mjs <url>` (CI, on the build that ships): real browser, first 4 requests refused, the picture must move.
-- `tests/ep2_heist_film_test.tscn` (CI): trigger, facts, wounds, cowering, the getaway (gone, slip, clearance), aftermath, reset.
+- `node scripts/ep2-film-cut-web-probe.mjs heist <url>`: freezes over 120 ms at the cut and while it plays.
+- `tests/ep2_heist_film_test.tscn` (CI): trigger, staging in slices, facts, wounds, cowering, the getaway (gone, slip, clearance), aftermath, reset.
 - Also run the auction gates: hall once, fork, lake road, road F9, new people.
 - Captures: `auction_house_shot.tscn -- out=<dir> aftermath` (the hall before, the film's first frame, Renegade's wounds,
   the crowd and band down, the stage, then the carriages leaving from the porch and the yard).
+
+## Nothing heavy at either end of the film
+- The hall is staged behind the picture, `FILM_STAGE_MS` a frame (`Ep2AuctionHouse.stage_more`; every loop in `Ep2HeistAftermath.stage`
+  and the wheel split pause on `Ep2Slice.due()`). Add new staging work the same way. `film_heist(men)` without `sliced` does it at once.
+- At the end the last picture holds while the hall's first view is drawn into a hidden view (`_draw_hall_behind_film`), then the song
+  carries on and the picture lifts.
 
 ## The hall's five standing extras
 - `crowd_extras.gd` loads `extras/people/auction_guest_{bidder,lady,youth,matron,elder}.glb` (Meshy, built by
