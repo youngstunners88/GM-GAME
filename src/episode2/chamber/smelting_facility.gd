@@ -594,7 +594,7 @@ func _draw_room_behind_film() -> void:
 		await RenderingServer.frame_post_draw
 
 
-## The preview is optional. Every draw also redraws previously revealed
+## The preview is optional. Each pass also draws all visible
 ## meshes. Bound the entire preview, including skips before the first sample.
 func _prepare_landing_view() -> void:
 	_open_film_looks_view()
