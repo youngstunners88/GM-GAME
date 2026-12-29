@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798549770.5399125,
   "lease_until": 1798554270.5399125,
-  "train": "claude/train-20261229-1321-f7b96372",
+  "train": "claude/train-20261229-1348-53c40a1d",
   "auto": {
     "held": {
       "codex/dialogue-sharps": {
@@ -14,7 +14,20 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261229-1348-53c40a1d",
+      "sha": "53c40a1dceb3364b422033df5bfefd8452787ca2",
+      "aboard": [
+        [
+          "claude/epic-tesla-pv42hh",
+          "ad2cd277ddb019fadef8da1a5ed0f1103e36bb73"
+        ],
+        [
+          "claude/lucid-feynman-hxuhbl",
+          "f12aea3a1f59f9f40c68dc8cd5504c9be0bb502b"
+        ]
+      ]
+    },
     "landed": {
       "sha": "f7b96372ad30e918721e462f28eea8e1685ee2f4",
       "branches": [
