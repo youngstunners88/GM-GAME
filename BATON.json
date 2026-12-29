@@ -1368,13 +1368,6 @@
       "session": "79ef007d-51f9-5c71-b616-15d9afbf16e7",
       "state": "working",
       "at": 1798403858.67323
-    },
-    "codex/film-lift-repair": {
-      "brief": "Repair cart to Inferno film and lift to woods interruptions",
-      "holder": "acct-unknown",
-      "session": "film-lift-0b8c59857",
-      "state": "working",
-      "at": 1798532938.5264692
     }
   },
   "playtest": {
