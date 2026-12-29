@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798553382.0521164,
   "lease_until": 1798557882.0521164,
-  "train": "claude/train-20261229-1409-fa704ead",
+  "train": "claude/train-20261229-1426-5ec1b160",
   "auto": {
     "held": {
       "codex/dialogue-sharps": {
@@ -18,12 +18,22 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261229-1426-5ec1b160",
+      "sha": "5ec1b1600dea4b5f8fe5ed4f65d0afd36ec54fa6",
+      "aboard": [
+        [
+          "claude/gifted-keller-35dhyj",
+          "4dd3a269dfa2312569e0141a4d0a01d8e25a4e23"
+        ]
+      ]
+    },
     "landed": {
       "sha": "fa704eadd23d010bb1f0eb27db34689a3c616295",
       "branches": [
         "claude/ep2-auction-tripo7"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
