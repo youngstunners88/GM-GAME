@@ -61,8 +61,7 @@ const BEAM_AT := Vector3(-0.24, 1.21, -0.66)
 const POISE_BARE := 0.02
 const POISE_BAR := 0.24
 const LIGHT_CHANCE := 0.16                    # a bar that weighs less than the book says
-const DANGER_HOLD := 7.0
-const SEEN := 95.0
+const SEEN := 260.0
 const SPARE_AT := Vector3(6.52, 0.02, 0.36)
 
 ## What the foreman may do next: name -> weight. Whatever he did lately counts for less.
@@ -1366,14 +1365,21 @@ func _solid_near(at: Vector3, h: Hand) -> Array:
 		town._town_col["props"].filter(func(c: Array) -> bool: return not c.is_empty() and c != h.m.circle and q.distance_to(c[0]) < 5.0)]
 
 
+## The straight line a -> b is free. A man who already stands inside something's ring may walk out of it, never deeper in.
 func _open_way(a: Vector3, b: Vector3, solid: Array) -> bool:
 	var n: int = maxi(1, ceili(a.distance_to(b) / 0.25))
+	var inside: float = _inside(a, solid)
 	for i in range(1, n + 1):
-		var p: Vector3 = a.lerp(b, float(i) / n)
-		var q := Vector2(p.x, p.z)
-		if Ep2GoldTown.collide(q, 0.28, solid[0], solid[1]).distance_to(q) > 0.02:
+		var now: float = _inside(a.lerp(b, float(i) / n), solid)
+		if now > maxf(0.02, inside):
 			return false
+		inside = now
 	return true
+
+
+func _inside(p: Vector3, solid: Array) -> float:
+	var q := Vector2(p.x, p.z)
+	return Ep2GoldTown.collide(q, 0.28, solid[0], solid[1]).distance_to(q)
 
 
 ## Everyone a man of the yard must not walk into.
@@ -1492,8 +1498,9 @@ func _route(from: String, to: String, shut: Array = []) -> Array:
 # ---------------------------------------------------------------- a shot
 func notify_danger(where: Vector3, radius: float = 40.0) -> void:
 	for h: Hand in hands:
-		if h.m.down == "" and h.m.global_position.distance_to(where) < radius:
-			h.alert_t = DANGER_HOLD
+		if h.m.down == "" and h.alert_t <= 0.0 and h.m.global_position.distance_to(where) < radius and crew.shots.stops(h.m, where):
+			h.alert_t = crew.SHOTS.ALARM
+			h.m.start(crew.SHOTS.ALARM)
 			h.danger = where
 			if h.talk != null:
 				h.talk.close()

@@ -4,25 +4,34 @@ extends RefCounted
 const PITCH := Vector3(0.0, 0.0, 1.0)
 const YAW := Vector3(0.0, 1.0, 0.0)
 const SIDE := Vector3(1.0, 0.0, 0.0)
-const BONES := ["Hips", "Spine", "Neck", "Head", "Ear_L", "Ear_R", "Tail1", "Tail2", "Tail3",
+const BONES := ["Hips", "Spine", "Neck", "Neck2", "Head", "Ear_L", "Ear_R", "Tail1", "Tail2", "Tail3",
 	"Leg_FL_Upper", "Leg_FL_Lower", "Leg_FL_Hoof", "Leg_FR_Upper", "Leg_FR_Lower", "Leg_FR_Hoof",
 	"Leg_BL_Upper", "Leg_BL_Lower", "Leg_BL_Hoof", "Leg_BR_Upper", "Leg_BR_Lower", "Leg_BR_Hoof"]
 const GRAZE_CYCLE := 14.0                   # s: crop ~10 s, lift the head and look round, crop again
 const EASE := 6.0                           # 1/s: how fast the bones follow a new target
 const EASE_FAST := 16.0                     # struggling
 const LEGS := ["FL", "FR", "BL", "BR"]
+## Her neck's two halves share a bend. Down at the grass it also reaches: each half is this much longer, as a cow's neck stretches.
+const GRAZE_NECK := -1.65
+const GRAZE_HEAD := 0.30
+const GRAZE_DIP := -0.10
+const NECK_SHARE := 0.6
+const REACH := 0.65
+const MUZZLE := Vector3(1.09, 1.18, 0.0)    # her lips at rest, in the skeleton's frame
 const STEP_AT := 0.12                       # m a hoof may be left behind before she picks it up
 const STEP_S := 0.32
 const STEP_LIFT := 0.13
 
 var skeleton: Skeleton3D = null
-## The neck + head pitch as it is now (rad; < 0 head down to the grass, > 0 nose raised). The gate reads it.
+## The neck's and head's pitch together as it is now (rad; < 0 head down to the grass, > 0 nose raised). The gate reads it.
 var head_pitch: float = 0.0
 var _idx: Dictionary = {}                   # bone -> index
 var _rest: Dictionary = {}                  # bone -> rest rotation (Quaternion)
 var _axes: Dictionary = {}                  # bone -> [pitch, yaw, side] axes in the bone's own frame
 var _target: Dictionary = {}                # bone -> Vector3(pitch, yaw, side) wanted (rad)
 var _now: Dictionary = {}                   # bone -> Vector3 as it is
+var _reach_want: float = 0.0
+var _reach_now: float = 0.0
 var _seed: float = 0.0
 var _fast: bool = false
 var _cow: Node3D = null
@@ -63,7 +72,14 @@ func _want(bone: String, pitch: float, yaw: float = 0.0, side: float = 0.0) -> v
 		_target[bone] = Vector3(pitch, yaw, side)
 
 
+## The whole neck bent by this much, shared by its two halves.
+func _neck(pitch: float, yaw: float = 0.0) -> void:
+	_want("Neck", pitch * NECK_SHARE, yaw * NECK_SHARE)
+	_want("Neck2", pitch * (1.0 - NECK_SHARE), yaw * (1.0 - NECK_SHARE))
+
+
 func _clear() -> void:
+	_reach_want = 0.0
 	for b in _target:
 		_target[b] = Vector3.ZERO
 
@@ -92,14 +108,18 @@ func graze(t: float) -> void:
 	var sweep: float = 0.16 * sin(tt * 0.55 + _seed)                  # the muzzle works across the patch
 	var look: float = 0.45 * sin((c - 9.3) * 0.9) * up                # looking round while she chews
 	var chew: float = 0.03 * sin(tt * 9.0) * up
-	_want("Neck", lerpf(-0.95, -0.25, up) + 0.05 * bite, lerpf(sweep, look * 0.6, up))
-	_want("Head", lerpf(-0.55 + 0.14 * bite, -0.12 + chew, up), lerpf(0.08 * bite * signf(sweep + 0.01), look * 0.4, up))
-	_want("Spine", lerpf(-0.04, 0.0, up))                              # the withers dip a little with the head down
+	_neck(lerpf(GRAZE_NECK, -0.25, up) + 0.05 * bite, lerpf(sweep, look * 0.6, up))
+	_want("Head", lerpf(GRAZE_HEAD + 0.10 * bite, -0.12 + chew, up), lerpf(0.08 * bite * signf(sweep + 0.01), look * 0.4, up))
+	_want("Spine", lerpf(GRAZE_DIP, 0.0, up))                          # the withers dip with the head down
+	_reach_want = 1.0 - up
 	# a hoof shifted forward now and then (front while cropping, a hind one after looking round)
 	var fl: float = _pulse(c, 4.2, 0.9)
 	var br: float = _pulse(c, 12.6, 1.0)
-	_want("Leg_FL_Upper", 0.18 * fl)
-	_want("Leg_FL_Lower", -0.85 * fl)
+	var give: float = 1.0 - up                                         # her front knees give forward as the withers dip
+	_want("Leg_FL_Upper", 0.18 * fl + 0.2 * give)
+	_want("Leg_FL_Lower", -0.85 * fl - 0.4 * give)
+	_want("Leg_FR_Upper", 0.2 * give)
+	_want("Leg_FR_Lower", -0.4 * give)
 	_want("Leg_FL_Hoof", 0.35 * fl)
 	_want("Leg_BR_Upper", 0.22 * br)
 	_want("Leg_BR_Lower", -0.45 * br)
@@ -112,8 +132,9 @@ func graze(t: float) -> void:
 func alert(t: float, k: float) -> void:
 	_fast = true
 	_clear()
-	_want("Neck", lerpf(-0.9, 0.15, k), 0.1 * sin(t * 2.0) * k)
-	_want("Head", lerpf(-0.5, 0.2, k))
+	_neck(lerpf(GRAZE_NECK, 0.15, k), 0.1 * sin(t * 2.0) * k)
+	_want("Head", lerpf(GRAZE_HEAD, 0.2, k))
+	_reach_want = 1.0 - k
 	_want("Ear_L", 0.0, 0.0, -0.35 * k)
 	_want("Ear_R", 0.0, 0.0, 0.35 * k)
 	_tail(t, 0.9)
@@ -124,7 +145,7 @@ func sky(t: float, calling: float = 0.0) -> void:
 	_fast = false
 	_clear()
 	var scan: float = 0.35 * sin(t * 0.3 + _seed) + 0.1 * sin(t * 0.83)
-	_want("Neck", 0.42 + 0.05 * sin(t * 0.45) + 0.12 * calling, scan)
+	_neck(0.42 + 0.05 * sin(t * 0.45) + 0.12 * calling, scan)
 	_want("Head", 0.5 + 0.08 * sin(t * 0.37) + 0.18 * calling, scan * 0.4)
 	_want("Ear_L", 0.0, 0.0, -0.2 + 0.1 * sin(t * 0.7))
 	_want("Ear_R", 0.0, 0.0, 0.2 - 0.1 * sin(t * 0.7 + 1.0))
@@ -143,7 +164,7 @@ func struggle(t: float, amount: float) -> void:
 		_want("Leg_%s_Upper" % legs[i], amount * 0.32 * sin(ph))
 		_want("Leg_%s_Lower" % legs[i], amount * (0.35 + 0.35 * sin(ph + 1.2)) * (-1.0 if front else 1.0))
 		_want("Leg_%s_Hoof" % legs[i], amount * 0.3 * sin(ph + 2.0))
-	_want("Neck", amount * (0.3 + 0.25 * sin(t * 5.0)), amount * 0.3 * sin(t * 3.1))
+	_neck(amount * (0.3 + 0.25 * sin(t * 5.0)), amount * 0.3 * sin(t * 3.1))
 	_want("Head", amount * (0.2 + 0.3 * sin(t * 5.0 + 0.8)))
 	_want("Spine", amount * 0.06 * sin(t * 4.0))
 	_want("Ear_L", 0.0, 0.0, amount * 0.5)
@@ -181,7 +202,13 @@ func commit(delta: float, hooves_down: bool = false) -> void:
 		var ax: Array = _axes[b]
 		var q := Quaternion(ax[0] as Vector3, now.x) * Quaternion(ax[1] as Vector3, now.y) * Quaternion(ax[2] as Vector3, now.z)
 		skeleton.set_bone_pose_rotation(_idx[b], (_rest[b] as Quaternion) * q)
-	head_pitch = (_now["Neck"] as Vector3).x + (_now["Head"] as Vector3).x
+	_reach_now = lerpf(_reach_now, _reach_want, k)
+	for b in ["Neck2", "Head"]:
+		if _idx.has("Neck2"):
+			skeleton.set_bone_pose_position(_idx[b], skeleton.get_bone_rest(_idx[b]).origin * (1.0 + REACH * _reach_now))
+	head_pitch = 0.0
+	for b in ["Neck", "Neck2", "Head"]:
+		head_pitch += (_now[b] as Vector3).x if _now.has(b) else 0.0
 	if hooves_down:
 		_keep_hooves(delta)
 	else:
@@ -228,6 +255,12 @@ func _keep_hooves(delta: float) -> void:
 				_swing.erase(leg)
 		_reach(upper, lower, hoof, back * at)
 		_set_global_basis(hoof, skeleton.get_bone_global_rest(hoof).basis)
+
+
+## How high her lips are over the ground she stands on (m).
+func muzzle_height() -> float:
+	var head: int = _idx["Head"]
+	return (_to_ground() * (skeleton.get_bone_global_pose(head) * skeleton.get_bone_global_rest(head).affine_inverse() * MUZZLE)).y
 
 
 ## The hoof position in the cow's parent frame as posed now (the gate reads it).
