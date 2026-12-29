@@ -286,7 +286,7 @@ func _gun_in_the_sun() -> bool:
 
 ## Each step stays short (ep2-no-blackouts: a step over ~100 ms is a visible hitch in the room he is walking through), so the ridge's
 ## overlooks and dressing are steps of their own.
-func _build_steps() -> Array: return [_light, _build_land, _build_river, _build_ridge, _build_overlooks, _dress_ridge, _build_far_wood, _build_near_wood, _build_marker, _build_dock,
+func _build_steps() -> Array: return [_light, _build_land, _build_river, _build_ridge, _build_overlooks, _dress_ridge, _build_far_wood, _build_near_wood, _build_marker, _build_dock, _build_dock_ride,
 	_step_utah, _step_rich, Ep2HammerLoadout.warm_sharps, Ep2HammerLoadout.warm_winchester, Ep2HammerLoadout.warm_rifleman_cut, Ep2LilBluntArms.warm_bare_fist.bind(true), Ep2LilBluntArms.warm_bare_fist.bind(false), _prepare_archer, _prepare_bow, _prepare_raft_crew,
 	Ep2HammerLoadout.warm_bend.bind(10), Ep2HammerLoadout.warm_bend.bind(20), Ep2HammerLoadout.warm_bend.bind(30), Ep2HammerLoadout.warm_bend.bind(40),
 	_man_the_ridge, _man_the_wood]     # G10: the ridge Sharps paid off-frame
@@ -1055,6 +1055,37 @@ func _build_marker() -> void:
 	Ep2Signpost.board(plank, Vector3(1.9, 0.8, 0.2), Vector3(0.0, 2.2, 0.0), wood, "DAY 88\nRIVER RUN", Color(0.97, 0.86, 0.60))
 
 const WAREHOUSE_AT := Vector3(-10.8, -0.05, 2.3)     # from DOCK_DECK: its ramp meets the deck, its doorway frames Utah's start
+var _ride: Ep2DockRide = null
+
+func _build_dock_ride() -> void:
+	_ride = Ep2DockRide.new()
+	_visuals.add_child(_ride)
+	_ride.build(self)
+
+## The boards or the earth he walks on at `p`: the ridge, and once the Shipment is in the ramp and the dock too.
+func floor_at(p: Vector3) -> float:
+	var ridge: Array = ridge_nearest(p)
+	if _ride != null and _ride.is_open():
+		var on: Vector3 = _ride.stand(p)
+		if _flat(on).distance_to(_flat(p)) < _off_ridge(p, ridge) - 0.0005:
+			return on.y
+	return (ridge[0] as Vector3).y
+
+## How far `p` lies outside the ridge's walk (0 on it).
+func _off_ridge(p: Vector3, near: Array) -> float:
+	var c: Vector3 = near[0]
+	var right: Vector3 = near[2]
+	return _flat(p).distance_to(_flat(c + right * clampf((p - c).dot(right), -RIDGE_HALF, RIDGE_HALF)))
+
+func _current_speed() -> float:
+	return maxf(_ride.v, 0.6) * hit_reaction.speed_scale() if _ride != null and _ride.mounted else super._current_speed()
+
+func _on_foot() -> bool:
+	return not (_ride != null and _ride.mounted)
+
+func _foot_surface() -> String:
+	return "wood" if _ride != null and _ride.is_open() and _off_ridge(_player_pos, ridge_nearest(_player_pos)) > 0.01 else "dirt"
+
 func _build_dock() -> void:
 	if not Ep2Pbr.available():
 		_build_dock_plain()
@@ -1328,6 +1359,10 @@ func _tick_rich(delta: float) -> void:
 				return
 		"talk":
 			_tick_lines(delta)
+		"sell":
+			if (_way["rich"] as Array).is_empty() or _folk_route(_rich, "rich"):
+				_way["rich"] = []
+				_rich.face_point(_player_pos)
 	Ep2DockGait.step_round(_rich)
 	_rich.step(delta)
 
@@ -1347,7 +1382,7 @@ func _shipment_at() -> Vector3:
 
 func is_rich_collecting() -> bool: return _rich_state in ["to_crate", "lift", "carry", "set"]
 func rich_state() -> String: return _rich_state
-func crate_collected() -> bool: return _rich_state == "gone"
+func crate_collected() -> bool: return _rich_state in ["gone", "sell"]
 func get_rich() -> Ep2TownFolk: return _rich
 
 func lend_lake(lake: Node3D) -> void:
@@ -1607,6 +1642,10 @@ func _on_ridge(p: Vector3) -> Vector3:
 	var off: float = clampf((p - c).dot(right), -RIDGE_HALF, RIDGE_HALF)
 	var out: Vector3 = c + right * off
 	out.y = p.y
+	if _ride != null and _ride.is_open():
+		var on: Vector3 = _ride.stand(p)
+		if _flat(on).distance_to(_flat(p)) < _flat(out).distance_to(_flat(p)) - 0.0005:
+			return Vector3(on.x, p.y, on.z)
 	return _barrack_push(out) if not _barracks.is_empty() else out
 
 # --- setup ---------------------------------------------------------------------------------------------------------------------
@@ -1624,6 +1663,8 @@ func _on_setup() -> void:
 	_player_pos.y = _ground_y
 	_apply_handoff_gaze(0.0, -0.02, PI)                   # yaw 0 = +z = up the ridge; both rooms share the convention, so the view is unbroken
 	_health = 3
+	if _ride != null:
+		_ride.reset()
 	_gun_light()
 	if _hud != null:
 		_hud.show_health = true
@@ -1689,8 +1730,10 @@ func _tick(delta: float) -> void:
 	_invuln = maxf(0.0, _invuln - delta)
 	_shot_mercy = maxf(0.0, _shot_mercy - delta)
 	eye_height = move_toward(eye_height, FPS_EYE_HEIGHT, delta * 0.8)
-	var near: Array = ridge_nearest(_player_pos)
-	_ground_y = (near[0] as Vector3).y
+	if _ride != null and (_ride.mounted or (_ride.is_open() and _off_ridge(_player_pos, ridge_nearest(_player_pos)) > 0.01)):
+		_set_ground(floor_at(_player_pos))              # his boots and her wheels keep to the slope of the ramp
+	else:
+		_ground_y = floor_at(_player_pos)
 	match _beat:
 		Beat.APPROACH:
 			if ridge_s(_player_pos) >= ridge_s(MARKER):
@@ -1711,6 +1754,8 @@ func _tick(delta: float) -> void:
 	if _beat != Beat.DOCK:
 		_tick_utah(delta)                             # out with Rich since the last gate began (_tick_dock ticks him on the dock beat)
 	_tick_rich(delta)
+	if _ride != null:
+		_ride.tick(delta)
 	if _dock_view:
 		_tick_dock_view()
 	if _crate != null:
@@ -4720,7 +4765,7 @@ func _tick_dock(delta: float) -> void:
 		_advance_to(Beat.DONE)
 		prebuild_requested.emit("logans_lake")          # built off screen during the walk: the lake's first frame never waits on a build
 		if _hud != null:
-			_hud.objective = "Utah has the Shipment. Walk back up the ridge to Logan's Lake: your horse is at the water."
+			_hud.objective = "Rich has a ride for you down on the dock. Or walk back up the ridge to Logan's Lake: your horse is at the water."
 
 ## The Shipment's ironwork: the lifting eye the hook takes, and two carrying bars out of each end. Rich's end is +z, Utah's -z.
 func _fit_crate() -> void:
@@ -5230,6 +5275,8 @@ func start_rig(_payment: String = "") -> bool:
 	if _beat == Beat.BLOCKED and _blocked_reason != "staging" and _flat(_player_pos).distance_to(_flat(MARKER)) < 8.0:
 		_resolve({"end_session": true, "river_blocked": _blocked_reason, "companion": ""})
 		return true
+	if _ride != null and _ride.interact():
+		return true
 	return use_rope()
 
 # --- read-outs (tests, the HUD, capture tools) --------------------------------------------------------------------------------
@@ -5382,6 +5429,8 @@ func _sync_cover_prompt() -> void:
 			text = "THROW [E]"
 		elif can_throw_rope():
 			text = "TAKE THE ROPE [E]"
+	if _ride != null and _ride.prompt() != "":
+		text = _ride.prompt()
 	if text != "" or _cover_prompt_on:
 		_hud.set_search_prompt(text)
 	_cover_prompt_on = text != ""
@@ -5394,4 +5443,7 @@ func get_handoff() -> Dictionary:
 		result["lake_player"] = Vector3(_player_pos.x - LAKE_OFFSET.x, _player_pos.y - LAKE_OFFSET.y, _player_pos.z - LAKE_OFFSET.z)
 		result["lake_yaw"] = _look_yaw
 		result["lake_pitch"] = _look_pitch
+		if _ride != null and armory.trail_board_owned and _flat(_ride.board.position).distance_to(_flat(_player_pos)) < 6.0:
+			result["trail_board"] = _ride.board.position - LAKE_OFFSET          # where she rolled to a stop, in the lake's ground
+			result["trail_board_yaw"] = _ride.board.rotation.y
 	return result
