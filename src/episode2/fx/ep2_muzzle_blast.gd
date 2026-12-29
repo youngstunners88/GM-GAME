@@ -1,10 +1,12 @@
 class_name Ep2MuzzleBlast
 extends Node3D
 ## A rifle going off as seen from across a wood: a burst of fire at the muzzle that lights what is round it, and powder smoke that
-## rolls out along the barrel and hangs. It keeps its own time and never ages before it was drawn once, so no slow frame can swallow it.
+## rolls out along the barrel, rises and hangs. Both grow with the distance to the viewer, so the blast stands out round the shooter's own
+## body and across a clearing, and does not blind a passenger beside the muzzle. It keeps its own time and never ages before it was drawn once, so no slow frame can swallow it.
 
 const FLASH_S := 0.16
-const SMOKE_S := 1.5
+const SMOKE_S := 1.8
+const FULL_SIZE_AT := 6.0          # m from the viewer at which it is drawn at its own size
 const LIGHT := 9.0
 
 static var _soft: ImageTexture = null
@@ -12,6 +14,7 @@ static var _soft: ImageTexture = null
 var _age: float = -1.0
 var _fire: Node3D = null
 var _light: OmniLight3D = null
+var _size: float = 1.0
 
 
 ## Fire a blast at `muzzle` (world) along `axis`.
@@ -21,6 +24,9 @@ static func fire(parent: Node3D, muzzle: Vector3, axis: Vector3) -> Ep2MuzzleBla
 	parent.add_child(b, true)
 	var side: Vector3 = axis.cross(Vector3.UP if absf(axis.y) < 0.95 else Vector3.RIGHT).normalized()
 	b.global_transform = Transform3D(Basis(side, side.cross(axis).normalized(), -axis), muzzle)
+	var eye: Camera3D = b.get_viewport().get_camera_3d() if b.is_inside_tree() else null
+	if eye != null:
+		b._size = clampf(eye.global_position.distance_to(muzzle) / FULL_SIZE_AT, 0.4, 2.2)
 	b._build()
 	return b
 
@@ -28,11 +34,13 @@ static func fire(parent: Node3D, muzzle: Vector3, axis: Vector3) -> Ep2MuzzleBla
 func _build() -> void:
 	_fire = Node3D.new()
 	_fire.name = "MuzzleFlash"
+	_fire.scale = Vector3.ONE * _size
 	add_child(_fire)
-	_quad(_fire, Vector2(0.85, 0.85), Vector3.ZERO, Color(1.0, 0.72, 0.30), true)
-	_quad(_fire, Vector2(0.38, 0.38), Vector3.ZERO, Color(1.0, 0.97, 0.85), true)
+	_quad(_fire, Vector2(3.4, 3.4), Vector3.ZERO, Color(1.0, 0.62, 0.22, 0.75), true)
+	_quad(_fire, Vector2(1.5, 1.5), Vector3.ZERO, Color(1.0, 0.84, 0.45), true)
+	_quad(_fire, Vector2(0.8, 0.8), Vector3.ZERO, Color(1.0, 0.98, 0.88), true)
 	for turn in [0.0, PI * 0.5]:
-		var tongue: MeshInstance3D = _quad(_fire, Vector2(1.5, 0.34), Vector3(0.0, 0.0, -0.55), Color(1.0, 0.80, 0.42), false)
+		var tongue: MeshInstance3D = _quad(_fire, Vector2(2.4, 0.7), Vector3(0.0, 0.0, -0.8), Color(1.0, 0.80, 0.42), false)
 		tongue.basis = Basis(Vector3.BACK, turn) * Basis(Vector3.UP, PI * 0.5)
 	_light = OmniLight3D.new()
 	_light.light_color = Color(1.0, 0.8, 0.45)
@@ -43,24 +51,24 @@ func _build() -> void:
 	smoke.name = "MuzzleSmoke"
 	smoke.one_shot = true
 	smoke.explosiveness = 0.9
-	smoke.amount = 20
+	smoke.amount = 26
 	smoke.lifetime = SMOKE_S
 	smoke.local_coords = false
 	smoke.direction = Vector3.FORWARD
-	smoke.spread = 16.0
+	smoke.spread = 24.0
 	smoke.initial_velocity_min = 0.6
 	smoke.initial_velocity_max = 4.2
 	smoke.damping_min = 3.0
 	smoke.damping_max = 4.0
-	smoke.gravity = Vector3(0.15, 0.35, 0.0)
-	smoke.scale_amount_min = 0.45
-	smoke.scale_amount_max = 0.85
+	smoke.gravity = Vector3(0.2, 1.1, 0.0)
+	smoke.scale_amount_min = 0.8 * _size
+	smoke.scale_amount_max = 1.6 * _size
 	var grow := Curve.new()
 	grow.add_point(Vector2(0.0, 0.35))
 	grow.add_point(Vector2(1.0, 1.0))
 	smoke.scale_amount_curve = grow
 	var fade := Gradient.new()
-	fade.set_color(0, Color(0.93, 0.92, 0.88, 0.55))
+	fade.set_color(0, Color(0.95, 0.94, 0.90, 0.8))
 	fade.set_color(1, Color(0.85, 0.85, 0.83, 0.0))
 	smoke.color_ramp = fade
 	var puff := QuadMesh.new()
@@ -75,7 +83,7 @@ func _process(delta: float) -> void:
 	_age = 0.0 if _age < 0.0 else _age + delta
 	var k: float = clampf(1.0 - _age / FLASH_S, 0.0, 1.0)
 	_fire.visible = k > 0.0
-	_fire.scale = Vector3.ONE * lerpf(0.55, 1.0, k)
+	_fire.scale = Vector3.ONE * _size * lerpf(0.6, 1.0, k)
 	_light.light_energy = LIGHT * k
 	if _age > SMOKE_S + 0.2:
 		queue_free()

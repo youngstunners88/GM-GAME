@@ -139,6 +139,7 @@ func _setup(with_rifle: bool) -> void:
 	motion = Ep2MotionLayer.new()
 	motion.actor = bull
 	motion.bull_carry = true
+	motion.kick_back = 0.12
 	sk.add_child(motion)
 	hip = add_hip_fire(bull)
 	hip.hold = 1.0 if with_rifle and not RIFLE_IN_MESH else 0.0    # dressed with the rifle: in his hand from the first frame
