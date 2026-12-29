@@ -2,25 +2,25 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dxv7ji8scqcrl"
-path="res://.godot/imported/auction_baron_short04_diffuse.png-dd5cceddcb5b96b0d558f4a543d54893.ctex"
+uid="uid://1k2ckhtae5du"
+path="res://.godot/imported/auction_baron_auction_baron_tripo4k_basecolor.jpg-eeb9004667d9a29453a037d4273094ba.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "dc4ef1529bc2b463ceadac21a756c775"
+"md5": "b580d60377d8ac4395d932d705f711c6"
 }
 
 [deps]
 
-source_file="res://src/episode2/extras/people/auction_baron_short04_diffuse.png"
-dest_files=["res://.godot/imported/auction_baron_short04_diffuse.png-dd5cceddcb5b96b0d558f4a543d54893.ctex"]
+source_file="res://src/episode2/extras/people/auction_baron_auction_baron_tripo4k_basecolor.jpg"
+dest_files=["res://.godot/imported/auction_baron_auction_baron_tripo4k_basecolor.jpg-eeb9004667d9a29453a037d4273094ba.ctex"]
 
 [params]
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.72
+compress/lossy_quality=0.85
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
