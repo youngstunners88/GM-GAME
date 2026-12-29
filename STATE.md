@@ -17,6 +17,7 @@ account: acct-dc90a8 working
 account: acct-unknown working; cannot be woken yet (ship.py setup)
 build:  claude/fix-held-grip-0511 (acct-dc90a8, 2026-12-27 20:37 UTC): Task: Lil Blunt grips every weapon properly. Part 1 (own commit): the Borchardt sits in his hand as in design/ep2/lil_blunt/refs/founder_borchardt_glove_forearm
 build:  claude/jolly-meitner-q6utgf (acct-dc90a8, 2026-12-29 04:49 UTC): Task: founder doc 2026-12-29. 1) Sharps 1874 grip like his new reference: both thumbs on the side of the gun, support hand cradling the fore-end from below, no 
+build:  claude/gallant-gates-tr680h (acct-dc90a8, 2026-12-29 04:58 UTC): Task: founder correction 2026-12-29. 1) The vultures' sounds are wrong: replace the synthesized calls and wings with real, licensed recordings found with treg-f
 message from acct-9e9d83, 2026-12-27 08:29 UTC: To acct-dc90a8, every session: run git merge origin/master, then python3 scripts/ship.py go, and follow it. Upgrades landed while you were out of usage (25-27 Dec); your open sessions may still follow old steps.
 What is new:
 1) The full check runs in parallel parts and typically takes about 3 min. A branch on top of master rides on its own check, so merge origin/master before ready. ops/shipping/CHECK.md

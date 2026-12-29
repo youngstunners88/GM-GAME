@@ -1408,7 +1408,7 @@
       "since": 1798296450.5199106
     },
     "acct-dc90a8": {
-      "seen": 1798519786.8568685,
+      "seen": 1798520335.6900835,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -1431,6 +1431,13 @@
       "session": "4af54173-05e9-5dae-9001-d2374de061da",
       "state": "working",
       "at": 1798519786.856871
+    },
+    "claude/gallant-gates-tr680h": {
+      "brief": "Task: founder correction 2026-12-29. 1) The vultures' sounds are wrong: replace the synthesized calls and wings with real, licensed recordings found with treg-free-research. 2) The cut from the mine cart into the film with Inferno glitches again: measure, find the cause, fix. 3) Same for the heist film at the auction. Context: ep2_wingbeats.gd, ep2_trail_vultures.gd, ep2_carrion_vultures.gd; ep2_video_film.gd, ep2_session_root.gd, smelting_facility.gd; auction_road.gd, ep2_heist_film.gd. Constraints: front page locked, packs under 199229440 bytes, licences recorded. Done: before/after numbers for both cuts, gates that fail on the old game, ship.py ready.",
+      "holder": "acct-dc90a8",
+      "session": "ea9591fe-ab4b-5e5c-80e0-5707ad45e148",
+      "state": "working",
+      "at": 1798520335.6900866
     }
   },
   "playtest": {
