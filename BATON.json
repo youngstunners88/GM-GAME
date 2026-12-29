@@ -1451,13 +1451,6 @@
       "session": "4af54173-05e9-5dae-9001-d2374de061da",
       "state": "working",
       "at": 1798519786.856871
-    },
-    "claude/ep2-auction-tripo7": {
-      "brief": "Replace the 7 MPFB2 auction characters with founder's 4K Tripo models, re-rigged so they move well; skill ep2-tripo-crowd-rig",
-      "holder": "acct-dc90a8",
-      "session": "5bf1645d-d08d-46b9-8e8c-e22c7c2efd05",
-      "state": "working",
-      "at": 1798525026.2712958
     }
   },
   "playtest": {
