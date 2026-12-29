@@ -8,10 +8,6 @@
   "train": "claude/train-20261229-1542-e604ade0",
   "auto": {
     "held": {
-      "codex/dialogue-sharps": {
-        "mark": "a79b880791446d8b8992fcf5d398162cbb02f06a",
-        "why": "checks failed at ep2_playtest_dude_test, run 52311626360"
-      },
       "claude/gifted-keller-35dhyj": {
         "mark": "4dd3a269dfa2312569e0141a4d0a01d8e25a4e23",
         "why": "checks failed at ep2_road_prestige_test, run 52541034059"
