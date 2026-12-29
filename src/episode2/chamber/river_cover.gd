@@ -60,7 +60,7 @@ const SNIPER_RELOAD := 4.6
 const SNIPER_HIT_CHANCE := 0.38
 const SNIPER_RANGE := 130.0
 ## The ridge posts whose man lies on his belly with a Sharps instead of standing.
-const PRONE_POSTS := [0, 4, 8, 12]
+const PRONE_POSTS := [2, 4, 9, 11]
 const RAFT_RANK := 7.5                        # m the second rank keeps behind the first
 const RAFT_MEN := 2                          # the most men one raft carries
 const RIFLEMAN_MODEL := "res://src/episode2/extras/river_assets/hammer_rifleman.glb"
@@ -2103,7 +2103,7 @@ func _spawn_raft(g: int, i: int, start: float) -> void:
 				STANCE.hold(folk, rig, gun)
 			else:
 				gun = _borchardt()
-				GUNMAN.hold_gun(folk, rig, gun)
+				STANCE.hold(folk, rig, gun, STANCE.PISTOL_PALM)
 			folk.hold_clip(STANCE.clip_for(role.capitalize(), 0.0) if sniper else STANCE.PISTOL_DUCK)
 		elif not rifle:
 			var band := _box(Vector3(0.38, 0.05, 0.36), Vector3(0.0, 1.71, 0.0), _mat(Color(0.24, 0.035, 0.025)), folk)   # Hammer's red hatband, as on the trail
@@ -2284,7 +2284,7 @@ func _wood_ground(p: Vector3) -> float:
 
 ## A Sharps man on his belly at his post: the rigged outlaw with the rifle in his own hands.
 func _prone_gunman(root: Node3D, i: int, id: String, at: Vector3, river: Vector3) -> Dictionary:
-	var look: Dictionary = HAMMER_LOOKS[[1, 3, 5, 10][(i / 4) % 4]]
+	var look: Dictionary = HAMMER_LOOKS[[1, 3, 5, 10][PRONE_POSTS.find(i) % 4]]
 	var folk := Ep2TownFolk.new()
 	folk.name = "Watcher%d" % i
 	root.add_child(folk)
@@ -3920,7 +3920,7 @@ func _raider_aim(m: Dictionary, up: bool) -> void:
 		elif not up:
 			folk.hold_clip(STANCE.PISTOL_DUCK)
 		else:
-			folk.hold_clip(STANCE.pistol_kneel(float(m["pitch"])) if str(m["stance"]) == "Kneel" else GUNMAN.aim_clip(float(m["pitch"])))
+			folk.hold_clip(STANCE.pistol_aim(str(m["stance"]), float(m["pitch"])))
 		return
 	folk.set_pose("draw" if up else "idle")
 	if up:

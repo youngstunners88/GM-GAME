@@ -180,7 +180,7 @@ func _threat(c: RiverCoverChamber, p: Vector3) -> Array:
 	for w in c._watchers:
 		if str(w["state"]) == "dead" or not is_instance_valid(w["folk"]):
 			continue
-		var at3: Vector3 = (w["folk"] as Node3D).global_position + Vector3(0, float(w.get("height", 1.8)) * 0.55, 0)
+		var at3: Vector3 = (w["folk"] as Node3D).global_position + Vector3(0, 0.25 if w.has("held") else float(w.get("height", 1.8)) * 0.55, 0)
 		var d3: float = at3.distance_to(p)
 		if d3 > RiverCoverChamber.watcher_spot(str(w.get("gun", Ep2ArmoryState.BUFF))) + 10.0 or atan(0.42 / maxf(at3.distance_to(eye), 0.1)) < sigma * 1.2:
 			continue

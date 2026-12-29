@@ -8,6 +8,7 @@ const STANCES: Array = ["Stand", "Kneel", "Prone"]
 const DUCK := "RifleDuck"
 const SLUMP := "RifleSlump"
 const PISTOL_KNEEL := "PistolKneel%d"
+const PISTOL_STAND := "PistolStand%d"
 const PISTOL_DUCK := "PistolDuck"
 const PITCH_STEP := 10
 const PITCH_MAX := 40
@@ -44,19 +45,21 @@ static func clip_for(stance: String, pitch: float) -> String:
 	return "Rifle%s%d" % [stance, _step(pitch)]
 
 
-static func pistol_kneel(pitch: float) -> String:
-	return PISTOL_KNEEL % _step(pitch)
+static func pistol_aim(stance: String, pitch: float) -> String:
+	return (PISTOL_KNEEL if stance == "Kneel" else PISTOL_STAND) % _step(pitch)
 
 
 static func _step(pitch: float) -> int:
 	return clampi(roundi(rad_to_deg(pitch) / float(PITCH_STEP)) * PITCH_STEP, 0, PITCH_MAX)
 
 
-## `gun` has its own +z along the barrel and its origin at the wrist of the hand on the grip. It follows that hand through every clip here.
-static func hold(folk: Ep2TownFolk, rig: Dictionary, gun: Node3D) -> void:
+## `gun` has its own +z along the barrel. Its origin goes `palm` metres past the right wrist (0 for a long gun from
+## Ep2HammerLoadout.long_gun_in_hand, PISTOL_PALM for a pistol whose origin is its grip). It follows that hand through every clip here.
+const PISTOL_PALM := 0.075
+static func hold(folk: Ep2TownFolk, rig: Dictionary, gun: Node3D, palm: float = 0.0) -> void:
 	var skel: Skeleton3D = rig["skel"]
 	var player: AnimationPlayer = folk.anim_player()
-	player.play(clip_for("Stand", 0.0))
+	player.play(clip_for("Stand", 0.0) if palm == 0.0 else pistol_aim("Stand", 0.0))
 	player.seek(0.0, true)
 	player.advance(0.0)
 	var to_folk: Transform3D = folk.model.transform * (rig["relative"] as Transform3D)
@@ -65,7 +68,7 @@ static func hold(folk: Ep2TownFolk, rig: Dictionary, gun: Node3D) -> void:
 	grip.name = "GunHand"
 	skel.add_child(grip)
 	grip.bone_name = skel.get_bone_name(int(rig["hand"]))
-	gun.transform = hand.affine_inverse() * Transform3D(Basis.IDENTITY, hand.origin)
+	gun.transform = hand.affine_inverse() * Transform3D(Basis.IDENTITY, hand.origin + Vector3(0.0, 0.0, palm))
 	grip.add_child(gun)
 
 
@@ -88,6 +91,7 @@ static func _solve_all(folk: Ep2TownFolk, rig: Dictionary, player: AnimationPlay
 	_clip(player, lib, skel, idx, ax, SLUMP, "Slump", 0.0, wrist, out)
 	for deg in range(0, PITCH_MAX + 1, PITCH_STEP):
 		_clip(player, lib, skel, idx, ax, PISTOL_KNEEL % deg, "Pistol", deg_to_rad(float(deg)), wrist, out)
+		_clip(player, lib, skel, idx, ax, PISTOL_STAND % deg, "PistolStand", deg_to_rad(float(deg)), wrist, out)
 	_clip(player, lib, skel, idx, ax, PISTOL_DUCK, "PistolDuck", 0.0, wrist, out)
 	return out
 
@@ -140,7 +144,7 @@ static func _pose(skel: Skeleton3D, idx: Dictionary, ax: Array, stance: String, 
 	var kneeling: bool = stance in ["Kneel", "Duck", "Pistol", "PistolDuck"]
 	var flat: bool = stance in ["Prone", "Slump"]
 	var ducked: bool = stance in ["Duck", "PistolDuck"]
-	var pistol: bool = stance in ["Pistol", "PistolDuck"]
+	var pistol: bool = stance in ["Pistol", "PistolStand", "PistolDuck"]
 	var high: float = rest.dot(up) - 0.045 * (rest.dot(up) - ankle)
 	if kneeling:
 		high = (0.44 if ducked else 0.52) / unit
@@ -167,7 +171,7 @@ static func _pose(skel: Skeleton3D, idx: Dictionary, ax: Array, stance: String, 
 	_set_global(skel, idx["Head"], rot, G, Basis(right, -bow) * Basis(up, 0.0 if pistol else 0.12) * head_rest)
 	var shoulder: Vector3 = (G.call(idx["RightArm"]) as Transform3D).origin
 	if pistol:
-		_pistol_arms(skel, idx, rot, G, ax, dir, ducked, pitch)
+		_pistol_arms(skel, idx, rot, G, ax, dir, ducked, pitch, wrist, kneeling)
 		return POSE._result_chain(skel, idx, rot, at)
 	var butt: Vector3 = shoulder + (dir * 0.05 + over * 0.03 - right * 0.05) / unit
 	if ducked:
@@ -186,7 +190,8 @@ static func _pose(skel: Skeleton3D, idx: Dictionary, ax: Array, stance: String, 
 	return POSE._result_chain(skel, idx, rot, at)
 
 
-static func _pistol_arms(skel: Skeleton3D, idx: Dictionary, rot: Dictionary, G: Callable, ax: Array, dir: Vector3, ducked: bool, pitch: float) -> void:
+static func _pistol_arms(skel: Skeleton3D, idx: Dictionary, rot: Dictionary, G: Callable, ax: Array, dir: Vector3, ducked: bool, pitch: float,
+		wrist: Basis, kneeling: bool) -> void:
 	var unit: float = ax[3]
 	var shoulder: Vector3 = (G.call(idx["RightArm"]) as Transform3D).origin
 	if ducked:
@@ -194,8 +199,12 @@ static func _pistol_arms(skel: Skeleton3D, idx: Dictionary, rot: Dictionary, G: 
 			shoulder - ax[1] * (0.5 / unit) + ax[2] * (0.2 / unit), dir)
 	else:
 		GUNMAN._point(skel, idx, rot, G, shoulder, dir, ax[1] * cos(pitch) - ax[0] * sin(pitch), ax[2], unit)
+	_set_global(skel, idx["RightHand"], rot, G, _frame(dir, ax) * wrist)
 	var left: Vector3 = (G.call(idx["LeftArm"]) as Transform3D).origin
 	var knee: Vector3 = (G.call(idx["LeftLeg"]) as Transform3D).origin
+	if not kneeling:
+		POSE._reach_arm(skel, idx, rot, G, "Left", left - ax[1] * (0.44 / unit) + (ax[0] * 0.10 - ax[2] * 0.14) / unit, left - (ax[0] * 0.5 + ax[2] * 0.2) / unit, (ax[0] * 0.5 - ax[1]).normalized())
+		return
 	POSE._reach_arm(skel, idx, rot, G, "Left", knee + (ax[1] * 0.10 - ax[0] * 0.06) / unit, left - ax[1] * (0.4 / unit) - ax[2] * (0.3 / unit), ax[0])
 
 
@@ -218,7 +227,7 @@ static func _legs(skel: Skeleton3D, idx: Dictionary, rot: Dictionary, G: Callabl
 		var pole: Vector3 = hip + fwd * (1.0 / unit) + right * (sgn * 0.10 / unit)
 		var toe: Vector3 = sole
 		var lift: float = 0.0
-		if stance == "Stand":
+		if stance in ["Stand", "PistolStand"]:
 			target += fwd * ((0.20 if side == "Left" else -0.20) / unit)
 			pole -= up * (0.3 / unit)
 		elif side == "Left":

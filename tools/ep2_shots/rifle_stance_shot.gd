@@ -4,7 +4,7 @@ extends Node3D
 const GUNMAN := preload("res://src/episode2/actors/ep2_gunman_pose.gd")
 const STANCE := preload("res://src/episode2/actors/ep2_rifle_stance.gd")
 const CLIPS := ["RifleStand0", "RifleStand30", "RifleKneel0", "RifleKneel30", "RifleDuck", "RifleProne0", "RifleProne20", "RifleProne40", "RifleSlump",
-	"PistolKneel0", "PistolKneel30", "PistolDuck"]
+	"PistolStand20", "PistolKneel30", "PistolDuck"]
 
 
 func _ready() -> void:
@@ -43,6 +43,10 @@ func _ready() -> void:
 		folk.facing = folk.rotation.y
 		if not CLIPS[i].begins_with("Pistol"):
 			STANCE.hold(folk, rig, Ep2HammerLoadout.long_gun_in_hand(Ep2ArmoryState.BUFF))
+		else:
+			var river := RiverCoverChamber.new()
+			STANCE.hold(folk, rig, river._borchardt(), STANCE.PISTOL_PALM)
+			river.free()
 		folk.play_clip(CLIPS[i])
 	var cam := Camera3D.new()
 	cam.fov = 56
