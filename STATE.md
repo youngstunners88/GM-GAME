@@ -14,7 +14,7 @@ HELD:   codex/dialogue-sharps (checks failed at ep2_playtest_dude_test, run 5231
 landed: f27b1dcb claude/lucid-feynman-hxuhbl (live)
 checks: last 15 checks: 0 failed, 3.1 min typical. Slowest: Checkout code (139s)
 account: acct-9e9d83 working
-account: acct-dc90a8 working
+account: acct-dc90a8 LIMITED until 2026-12-29 15:00 UTC
 account: acct-unknown working; cannot be woken yet (ship.py setup)
 build:  claude/fix-held-grip-0511 (acct-dc90a8, 2026-12-27 20:37 UTC): Task: Lil Blunt grips every weapon properly. Part 1 (own commit): the Borchardt sits in his hand as in design/ep2/lil_blunt/refs/founder_borchardt_glove_forearm
 build:  claude/inferno-gun-goes-off (acct-dc90a8, 2026-12-29 12:45 UTC): Task: when Inferno Bull kills a bear in the woods his rifle must visibly and audibly go off first, on foot and on the ride. Context: PR 308 added tracer, toast 
