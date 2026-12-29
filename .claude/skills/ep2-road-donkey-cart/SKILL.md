@@ -22,3 +22,13 @@ description: The farmer on his donkey cart on the desert road (founder's own Dri
   `Ep2RoadCart` node out of town (`leave_for_auction()`, phase `AWAY`) and `AuctionRoadChamber.receive_farmer()` stands it there. Riding back
   to Rich finds no man, donkey, cart or invisible footprint; the woods road is released too. Only a save loaded straight at the road builds
   him afresh. Never add an `Ep2RoadCart.new()` without asking who owns him. Gate: `_one_farmer` in `tests/ep2_farmer_trip_test.gd`.
+
+## Reins, and the farmer on foot (2026-12-29)
+- **Reins** (`Ep2RoadCart`): one in each hand, from the fist over her rump through a ring on the saddle and along her neck to the bit. While he
+  waves the right one passes to the left hand. Off the seat they are hitched to the seat board. They never pass through her (`ep2_road_cart_motion_test`).
+- **On foot** (`Ep2FarmerGroom`): only while `parked and drink_at_trough`. He climbs down, walks round the shaft in planted footsteps, and brushes her
+  shoulder. Every pose comes from `clock`, so a save needs only that number.
+- **He knows Lil Blunt** (`Ep2FarmerTrip._neighbourly`): within 3.4 m he turns, lifts his hand and has a word, once per visit; past 4.8 m he brushes on.
+  He waits while anyone else is speaking. The line written for it, `town_farmer_remembers`, waits in `lines_pending_rerecord` for a recording;
+  until then the end of his road line plays (`vo_cart_man_room.ogg`). When the take is in the voice bank it is used by itself.
+- `leave_for_auction()` puts him back on the seat. Pictures: `tools/ep2_shots/farmer_groom_shot.tscn`, `farmer_trip_review.tscn -- out=<dir>`.

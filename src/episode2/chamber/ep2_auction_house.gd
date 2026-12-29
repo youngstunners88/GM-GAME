@@ -671,7 +671,7 @@ func _oaks() -> void:
 		add_child(oak)
 		oak.position = row[0]
 		oak.rotation.y = float(row[1] % 628) / 100.0
-		oak.call("build", int(row[1]), float(row[2]))
+		await oak.call("build", int(row[1]), float(row[2]))
 		var r: float = float(oak.get("trunk_diameter")) * 0.5
 		_solid((row[0] as Vector3).x, (row[0] as Vector3).z, r, r)
 		oaks.append(oak)

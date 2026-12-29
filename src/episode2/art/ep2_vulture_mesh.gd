@@ -126,6 +126,23 @@ static func is_founder(node: Node3D) -> bool:
 	return node.get_node_or_null("FounderBody") != null
 
 
+## The model and its two cut wings, one a slice, ahead of the first bird.
+static func ready_ahead() -> void:
+	await Ep2Slice.warm(FOUNDER_GLB)
+	if not _founder.is_empty() or not ResourceLoader.exists(FOUNDER_GLB):
+		return
+	var scene := (load(FOUNDER_GLB) as PackedScene).instantiate() as Node3D
+	var wings: Dictionary = {}
+	for key in ["WingL", "WingR"]:
+		var mi := scene.find_child(key, true, false) as MeshInstance3D
+		if mi != null: wings[key] = mi.mesh
+	scene.free()
+	for key in wings:
+		if Ep2Slice.due(): await Ep2Slice.next()
+		if not _founder_split.has(key):
+			_founder_split[key] = _split_wing(wings[key], -1.0 if key == "WingL" else 1.0)
+
+
 static func _load_founder() -> bool:
 	if not _founder.is_empty():
 		return true
@@ -143,7 +160,7 @@ static func _load_founder() -> bool:
 					m.roughness = 1.0
 					m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 			_founder[key] = [mesh, (mi as Node3D).position]
-			if key != "Body":
+			if key != "Body" and not _founder_split.has(key):
 				_founder_split[key] = _split_wing(mesh, -1.0 if key == "WingL" else 1.0)
 	scene.free()
 	if _founder.size() != 3:

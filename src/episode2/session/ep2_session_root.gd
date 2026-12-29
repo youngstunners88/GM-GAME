@@ -422,6 +422,7 @@ func _enter_chamber_chained(segment: int) -> void:
 ## Millisecond budget per frame for the background build; raised while the player is already waiting at the hand-over door.
 const PREBUILD_MS := 7.0
 const PREBUILD_MS_WAITING := 40.0
+const PREBUILD_MS_TOWN := 2.5              # in town the trail builds in thin slices, from the walk back to Mike Dean on
 const PREBUILD_SETTLE := 1.0
 var _pb_settle: float = 0.0
 var world_routes := Ep2WorldRoutes.new()
@@ -1099,7 +1100,7 @@ func _process(_delta: float) -> void:
 		# No gameplay competes with shader preparation before the cart starts.
 		var opening := _mode == Mode.IDLE and _pb_id == "mine_lift"
 		var riding := _active is MineLiftChamber or _active is SmeltingFacilityChamber
-		var budget := 3.0 if riding else PREBUILD_MS
+		var budget := 3.0 if riding else (PREBUILD_MS_TOWN if _active is GoldTownChamber else PREBUILD_MS)
 		_drive_prebuild(PREBUILD_MS_WAITING if waiting or opening else budget)
 	# H2: the wood the world is missing, a few ms a frame - only while the story's own build is not using the frame
 	var town_scene: bool = _active is GoldTownChamber and (_active.armory_approach_in_progress() or _active.is_mounting_departure())
@@ -1117,6 +1118,8 @@ func _process(_delta: float) -> void:
 		_ride_rest += float(Time.get_ticks_usec() - work_from) / 1.0e6 * RIDE_REST
 		if _ride_rest < RIDE_REST_MIN:
 			_ride_rest = 0.0
+	elif _active is GoldTownChamber and not resting and not waiting and is_instance_valid(_pb_node) and not is_prebuilt(_pb_id):
+		_ride_rest += float(Time.get_ticks_usec() - work_from) / 1.0e6 * TOWN_REST
 
 
 ## K8 (FIX THE SHIT 5): the ridge's models and textures are read on the ride down the lake trail, once the lake itself is built, a
@@ -1126,6 +1129,8 @@ const RIDGE_WARM_MS := 2.0
 ## never gets several heavy frames in a row. A room he is already waiting for is not held back.
 const RIDE_REST := 2.0
 const RIDE_REST_MIN := 0.016
+## In town every slice of the next room's build is followed by this many times as long without any: one slice at a time, a moment apart.
+const TOWN_REST := 12.0
 var _ride_rest: float = 0.0
 var _ridge_warm: Ep2RidgeWarm
 func _drive_ridge_warm() -> void:

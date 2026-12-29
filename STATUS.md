@@ -4,12 +4,22 @@
   - **You were right:** a timer fired the shot, not his gun. A bear that came while he was still on guard could be shot with the rifle pointing at the sky. The flash was a tiny dot behind his own body, and in a browser the crack of the shot could be lost when the game ran slowly.
   - **Now:** no bear is hurt unless his rifle is up and pointing at it, on foot and on the quad. Then a big flash, smoke, a kick you can see, a bang as loud as Lil Blunt's own gun from Inferno's side, and only then the bear is hit.
   - **Tested:** the woods running by themselves with six bears one after another, and four on the ride; a new check fails on the old game. Pictures and sound measured in a real browser on a slow cloud computer. Not checked: a phone, the sound by a human ear.
-- 2026-12-29: **Continuity: Hammer's horse, and the Sharps from the lake** (ready, ships on the next train). Before / after: `docs/founder-feedback/2026-12-29_continuity/`.
+- 2026-12-29 (newest): **Continuity: Hammer's horse, and the Sharps from the lake** (ready, ships on the next train). Before / after: `docs/founder-feedback/2026-12-29_continuity/`.
   - **The horse:** the one he takes from Hammer's man is the same horse at Logan's Lake and on the auction road: same coat, same bullet wound, also after saving. Before, the lake was built early with Dude's horse in it, and the wound vanished when he mounted.
   - **Cheeky line:** two lines, recorded in his own voice: one for a sound horse, one for a horse that was shot. Not checked by ear.
   - **The Sharps:** from the DAY-88 RIVER sign he now hits the men he sees on the ridge. They were only a picture there. A man shot from the lake falls, pays 0.25 BTC, and is lying there when Lil Blunt climbs up. The others near him turn towards the shot; they do not fire back until he is on the ridge.
   - **New skill `ep2-continuity`**, built from the article you linked: seven questions every new event must answer first.
   - **Tested:** a new test of 28 checks, which fails when the old behaviour is put back; 17 related tests pass. Not checked: a browser, a phone.
+- 2026-12-29 (newest): **More Fixes: the women, the farmer, Mike Dean, nobody walks off, the pickaxe, the auction house** (ready, ships on the next train). Pictures: `docs/founder-feedback/2026-12-29_more_fixes/`.
+  - **The five hotel women:** each stands, gestures and walks in her own way. The three at the windows had legs that did not bend; they do now.
+  - **The farmer:** a rein in each hand, running over the donkey's back and no longer through her. At the trough he climbs down, walks round and brushes her while she drinks. When Lil Blunt comes near he turns, waves and speaks, then brushes on.
+  - **After Mike Dean:** the whole lake trail was being built the moment he stopped talking. It is now built in small pieces while he talks. No slow frame after his last word.
+  - **Nobody walks off:** Lil Blunt stays while Dude, Mike Dean, the Sheriff, Rich or the giant speaks.
+  - **Pickaxe:** it no longer shows the rounds of the gun he put down.
+  - **Auction house:** seen on the horizon from the town, where the road really leads. A mesa that stood in front moved south.
+  - **Lips:** every recorded speaker's mouth moves, checked again.
+  - **Not done:** the farmer's own "I know you" line is written but needs a recording. Until then he uses the end of his line from the road.
+  - **Not checked:** a browser, a phone, the sounds by ear.
 - 2026-12-29: **Video research** (tooling only, nothing changes in the game). `treg-free-research` finds videos free on TikTok, Instagram and X and trims the replies. Spoken words need the TranscriptX connector (`https://transcriptx.ai/mcp`), not yet connected; transcription is untested.
 - 2026-12-29 (newest): **Your four notes: the Sharps, Hattie, the Stockpile, the cows** (ready, ships on the next train). Before / after: `docs/founder-feedback/2026-12-29_sharps_hattie_stockpile_cow/`.
   - **Sharps:** both thumbs lie along the side of the gun, the left hand carries it from below, nothing of the glove is over the barrel.
