@@ -2,25 +2,25 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b7kqqec76kvm"
-path="res://.godot/imported/auction_heiress_short02_diffuse.png-2d946fee9c88b01f27a2ad67f5ebbcbf.ctex"
+uid="uid://bqbupiw3cmvs1"
+path="res://.godot/imported/auction_widow_auction_widow_tripo4k_basecolor.jpg-338ba7ef2ba85511d35352363a9b5a68.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "6a3218e09786cbbffe126807d7e6d057"
+"md5": "aaac7b80e3f65f2af56513b3690e636b"
 }
 
 [deps]
 
-source_file="res://src/episode2/extras/people/auction_heiress_short02_diffuse.png"
-dest_files=["res://.godot/imported/auction_heiress_short02_diffuse.png-2d946fee9c88b01f27a2ad67f5ebbcbf.ctex"]
+source_file="res://src/episode2/extras/people/auction_widow_auction_widow_tripo4k_basecolor.jpg"
+dest_files=["res://.godot/imported/auction_widow_auction_widow_tripo4k_basecolor.jpg-338ba7ef2ba85511d35352363a9b5a68.ctex"]
 
 [params]
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.72
+compress/lossy_quality=0.85
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
