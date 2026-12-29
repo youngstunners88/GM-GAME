@@ -4,6 +4,7 @@ extends Node
 ## Run: godot --headless --path . res://tests/ep2_talk_arms_test.tscn
 
 const CLIPS := ["Idle", "Talk", "Greet", "Shift", "Laugh"]
+const LADY_CLIPS := ["Idle", "Talk", "Greet", "Shift", "Beckon", "Kiss"]
 const STEP := 0.05
 const INTO_BODY := 0.0                     # m a wrist may be inside the torso's skin
 const HAND_SPEED := 2.6                    # m/s
@@ -25,8 +26,8 @@ func _ready() -> void:
 	var h := Ep2GrandHotel.new()
 	var speakers: Array = []
 	var own: bool = OS.get_cmdline_user_args().has("own")      # measures the models' own clips instead: how the check is shown to bite
-	for row in Ep2GrandHotel.PARLOUR_GIRLS: speakers.append([row[0], row[2], str(row[5]), ["Idle", "Talk", "Greet", "Shift"], "Idle"])
-	for i in Ep2GrandHotel.WINDOW_CAST.size(): speakers.append([Ep2GrandHotel.WINDOW_CAST[i], 1.7, str(Ep2GrandHotel.WINDOW_HANDS[i]), ["Idle", "Talk", "Greet"], "Idle"])
+	for row in Ep2GrandHotel.PARLOUR_GIRLS: speakers.append([row[0], row[2], "", LADY_CLIPS, "Idle"])
+	for i in Ep2GrandHotel.WINDOW_CAST.size(): speakers.append([Ep2GrandHotel.WINDOW_CAST[i], 1.7, "", LADY_CLIPS, "Idle"])
 	speakers.append(["assayer_giant", Ep2AssayOffice.TALL, "side", ["Talk", "Greet", "Laugh"], "Observe"])
 	h.free()
 	check("all five women and the giant are measured", speakers.size() == 6)
@@ -34,7 +35,7 @@ func _ready() -> void:
 		var f := Ep2TownFolk.new()
 		root.add_child(f)
 		f.setup(Ep2GrandHotel.PEOPLE + str(s[0]) + ".glb", float(s[1]))
-		var made: bool = own or Ep2TalkArms.install(f, s[2], 1.0, s[3], s[4])
+		var made: bool = own or (Ep2GrandHotel.teach(f, s[0]) if s[2] == "" else Ep2TalkArms.install(f, s[2], 1.0, s[3], s[4]))
 		check("%s has arms laid out for talking" % s[0], made)
 		if made: _measure(str(s[0]), f, s[3])
 		f.queue_free()

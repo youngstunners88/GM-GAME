@@ -4724,6 +4724,13 @@
  ],
  "lines_pending_rerecord": [
   {
+   "id": "town_farmer_remembers",
+   "speaker": "farmer",
+   "voice_id": "2EiwWnXFnvU5JabPnv8n",
+   "text": "Well now, I know you! Inferno's little friend, from the road. Pull up a minute. The old girl's just having herself a drink.",
+   "note": "The farmer brushing his donkey at the trough, when Lil Blunt walks up (Ep2FarmerTrip.REMEMBERS). Same voice as vo_cart_man."
+  },
+  {
    "id": "town_rich_hotel_favour",
    "speaker": "rich",
    "text": "Well, I'll be. The Grand Hotel girls sent word ahead: whoever keeps them company gets an extra box with every gun, on the house. Must've been some night, partner. Don't tell Utah, he's still waiting on his invitation.",

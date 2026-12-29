@@ -75,3 +75,15 @@ numeric parts so CI holds it; mutation-check it against today's J13 bug before f
 The same place in a different light on the way back is not a hand-over fault: see `ep2-one-light-path`.
 
 Something that should be on the horizon and is not (forest, mesas, auction), above all after Continue: see `ep2-world-always-complete`.
+
+## Landmarks: the permanent rules (GM-002, 2026-12-29)
+Table of places, owners and sightlines: `docs/repository-intelligence/WORLD-LANDMARKS.md`.
+1. The world is one coherent place; every room is a window on it.
+2. A landmark has one authoritative position, a constant in the file that owns it. Other rooms compute from it, never copy numbers.
+3. Its orientation is the same from every room.
+4. A landmark that stands in open sight is drawn in the distance too. A room that lacks it gets a far shell at the true place (`Ep2AuctionFar`).
+5. A transition never contradicts the geography he has just seen, and never draws the same landmark twice: a lent copy hides itself.
+6. Distant geometry is cheap: outside only, no shadows, built inside an `Ep2Slice`.
+7. Judge from several viewpoints with pictures (`tools/ep2_shots/auction_sightlines_shot.tscn`), not from the code. If land or a building truly
+   hides it, leave it hidden and write that down; do not lift it into view.
+8. Every world audit includes this continuity. Moving a mesa, wood or building: check the sightlines as well as the roads (`ep2_mountain_off_road_test`).

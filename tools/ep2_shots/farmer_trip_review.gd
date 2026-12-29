@@ -1,5 +1,5 @@
 extends Node
-var out := "/workspace/work/town-continuity-1029/candidate"
+var out := "user://farmer_trip"
 var vp: SubViewport
 var town: GoldTownChamber
 func shot(label: String,eye: Vector3,target: Vector3) -> void:
@@ -11,6 +11,8 @@ func shot(label: String,eye: Vector3,target: Vector3) -> void:
 	for i in 3:await RenderingServer.frame_post_draw
 	vp.get_texture().get_image().save_png(out.path_join(label+".png"))
 func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("out="):out=a.substr(4)
 	DirAccess.make_dir_recursive_absolute(out)
 	vp=SubViewport.new()
 	vp.size=Vector2i(1280,720)
@@ -49,6 +51,12 @@ func _ready() -> void:
 		if trip.phase=="deliver" and trip.worker.folk.position.x>-10:label="worker-entering-shop"
 		if trip.phase=="inspect":label="delivery-on-counter"
 		if trip.phase=="complete":label="farmer-business-complete"
+		if trip.cart.on_foot() and trip.cart.groom.is_brushing() and not seen.has("farmer-brushing"):
+			seen["farmer-brushing"]=true
+			await shot("farmer-brushing",trip.cart.to_global(Vector3(3.6,0,3.4)),trip.cart.to_global(Vector3(.4,1.0,1.5)))
+			for k in 22:trip.tick(session,.1)
+			await shot("farmer-knows-him",trip.cart.to_global(Vector3(2.6,0,2.9)),trip.cart.to_global(Vector3(.5,1.25,1.7)))
+			town._player_pos=Vector3.ZERO
 		if label!="" and not seen.has(label):
 			seen[label]=true
 			if label=="delivery-on-counter":

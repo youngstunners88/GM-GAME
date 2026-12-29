@@ -799,13 +799,15 @@ func _build_shade_trees() -> void:
 	for row in SHADE_TREES:
 		if Ep2Slice.due(): await Ep2Slice.next()
 		var spot: Vector3 = at(float(row[0]), float(row[1]))
-		var tree: Node3D = load(Ep2AuctionHouse.OAK).new()
+		var kind: GDScript = load(Ep2AuctionHouse.OAK)
+		if Ep2Slice.due(): await Ep2Slice.next()
+		var tree: Node3D = kind.new()
 		tree.name = "ShadeTree%d" % shade_trees.size()
 		tree.set("with_apples", false)
 		_visuals.add_child(tree)
 		tree.position = spot
 		tree.rotation.y = float(int(row[2]) % 628) / 100.0
-		tree.call("build", int(row[2]), SHADE_TREE_SIZE)
+		await tree.call("build", int(row[2]), SHADE_TREE_SIZE)
 		var bed := MeshInstance3D.new()
 		bed.name = "Bed"
 		var tm := TorusMesh.new()
