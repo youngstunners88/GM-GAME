@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798502729.044099,
   "lease_until": 1798507229.044099,
-  "train": "claude/train-20261228-1619-df737eac",
+  "train": "claude/train-20261229-0005-372172b6",
   "auto": {
     "held": {
       "codex/dialogue-sharps": {
@@ -14,7 +14,16 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261229-0005-372172b6",
+      "sha": "372172b6909cd2e4891ab9efdfd72915f08437c3",
+      "aboard": [
+        [
+          "claude/trusting-sagan-q35d9z",
+          "0edae53857d561b60e762abb5aa92a999a72eac6"
+        ]
+      ]
+    },
     "landed": {
       "sha": "df737eac33450d8ebbeefd65cc735c3a415323fe",
       "branches": [
