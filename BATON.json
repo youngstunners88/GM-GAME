@@ -16,7 +16,7 @@
     "suspects": [],
     "train": null,
     "landed": {
-      "sha": "372172b6909cd2e4891ab9efdfd72915f08437c3",
+      "sha": "a14c2774f1b93370b284fed47ad13e2de21eeadf",
       "branches": [
         "claude/trusting-sagan-q35d9z"
       ]
