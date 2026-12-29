@@ -110,11 +110,12 @@ func setup(owner_house: Node3D, rigs: Array) -> void:
 				c.players.append_array(h.find_children("*", "AnimationPlayer", true, false))
 		carriages.append(c)
 	carriages.sort_custom(func(a: Carriage, b: Carriage) -> bool: return a.kind == "visitor_royal_palace" and b.kind != a.kind)
-	_build_station()
 
 
 ## The rail line, the platform and the train standing at it with steam up: visible from the porch so he knows where they run.
-func _build_station() -> void:
+func build_station() -> void:
+	if train != null:
+		return
 	train = Node3D.new()
 	train.name = "HeistTrain"
 	add_child(train)
@@ -135,6 +136,8 @@ func _build_station() -> void:
 	_box(train, Vector3(26.0, 0.55, 4.2), STATION + Vector3(0, 0.275, 0), wood)
 	_box(train, Vector3(6.0, 3.0, 3.0), STATION + Vector3(-8.0, 1.5, -3.6), wood)
 	_box(train, Vector3(6.6, 0.25, 3.6), STATION + Vector3(-8.0, 3.1, -3.6), dark)
+	await Ep2Slice.warm(Ep2GoldTrain.MODEL)
+	await Ep2GoldTrain.warm_paint()
 	var engine := Ep2GoldTrain.make()
 	engine.name = "Train"
 	engine.position = TRAIN_AT
@@ -349,13 +352,13 @@ func release() -> void:
 	events.append([0.0, "released"])
 
 
-## The rigs' wheels as their own meshes (they are one fused mesh as built). Once.
+## The rigs' wheels as their own meshes (they are one fused mesh as built). Once: staging does it, a release without one does it itself.
 func split_wheels() -> void:
 	if _split_done:
 		return
 	_split_done = true
 	for c in carriages:
-		(c as Carriage).wheels = _split((c as Carriage).rig, (c as Carriage).spec)
+		(c as Carriage).wheels = await _split((c as Carriage).rig, (c as Carriage).spec)
 		_dress_drive(c)
 
 
@@ -694,6 +697,7 @@ static func _split(rig: Node3D, spec: Dictionary) -> Array:
 		var where := PackedInt32Array()
 		where.resize(verts.size())
 		for v in verts.size():
+			if v % 256 == 0 and Ep2Slice.due(): await Ep2Slice.next()
 			var p: Vector3 = to_rig * verts[v]
 			where[v] = 0
 			for wi in wheels_spec.size():
@@ -705,6 +709,7 @@ static func _split(rig: Node3D, spec: Dictionary) -> Array:
 		for i in wheels_spec.size() + 1:
 			buckets.append(PackedInt32Array())
 		for t in range(0, idx.size(), 3):
+			if t % 768 == 0 and Ep2Slice.due(): await Ep2Slice.next()
 			if cut_steps:
 				var cen: Vector3 = (to_rig * verts[idx[t]] + to_rig * verts[idx[t + 1]] + to_rig * verts[idx[t + 2]]) / 3.0
 				if cen.x < -1.2 and absf(cen.z) < 0.5 and cen.y < 1.2:
@@ -720,6 +725,7 @@ static func _split(rig: Node3D, spec: Dictionary) -> Array:
 		for bi in buckets.size():
 			if (buckets[bi] as PackedInt32Array).is_empty():
 				continue
+			if Ep2Slice.due(): await Ep2Slice.next()
 			var out: Array = arrays.duplicate()
 			out[Mesh.ARRAY_INDEX] = buckets[bi]
 			if bi > 0:

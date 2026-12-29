@@ -65,6 +65,8 @@ func _always_plays(road: Node, house: Node) -> void:
 			z += 3.4 * DT
 			road._player_pos = road.from_house(Vector3(1.5, 0, z))
 			road.step(DT)
+		if case.begins_with("a plain"):
+			_staged_in_slices(road, house)
 		check("the film takes the screen after %s" % case, road._film != null and road._film.is_inside_tree() and house.phase == "robbed",
 			"z %.2f, phase '%s'" % [z, house.phase])
 	Ep2HeistFilm.force_path = ""
@@ -76,6 +78,27 @@ func _always_plays(road: Node, house: Node) -> void:
 	road._player_pos = road.from_house(Vector3(1.5, 0, -2.0))
 	for i in 30:                                       # the doorman's greeting turns his view: let it finish
 		road.step(DT)
+
+
+## The hall behind the film is staged a little a frame: the cut frame does next to nothing, no slice holds the picture up, and the
+## wheels are cut before the film ends.
+func _staged_in_slices(road: Node, house: Node) -> void:
+	check("the cut into the film stages nothing yet: the picture comes first", not house.aftermath.staged and house._staging != null)
+	var slices: int = 0
+	var costs: Array = []
+	while slices < 4000:
+		slices += 1
+		var t: int = Time.get_ticks_usec()
+		var done: bool = house.stage_more(AuctionRoadChamber.FILM_STAGE_MS)
+		costs.append(float(Time.get_ticks_usec() - t) / 1000.0)
+		if done:
+			break
+	costs.sort()
+	check("the hall is staged over many frames, long before the film is over", house._staging == null and slices > 15
+		and float(slices) / 20.0 < Ep2HeistFilm.SECONDS * 0.5, "%d slices" % slices)
+	check("...no slice long enough to hold a picture up", costs[-1] < 90.0, "worst %.0f ms, then %.0f, %.0f" % [costs[-1], costs[-2], costs[-3]])
+	var getaway: Ep2HeistGetaway = house.aftermath.getaway
+	check("...with the carriages' wheels ready for the drive", getaway._split_done and getaway.carriages.all(func(c): return not c.wheels.is_empty()))
 
 
 func _flow() -> void:

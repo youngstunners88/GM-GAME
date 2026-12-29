@@ -155,6 +155,8 @@ var _murmur: AudioStreamPlayer3D
 var grand: Node3D
 var heist: Node3D
 var aftermath: Ep2HeistAftermath                    # the hall as the heist film leaves it (film_heist)
+var _staging: Ep2Slice = null                        # the staging in progress behind the film (stage_more)
+var _staging_step: Callable
 var dress: Node3D                                   # grand_dress.gd once the pack is in
 var oaks: Array = []                                # the gate's landmark oaks (auction_oak.gd)
 var _swell: float = 0.0                             # 1 just after a call or on arrival, decays to 0
@@ -274,6 +276,7 @@ func _warm_cast() -> void:
 
 ## Back to the start of the visit (a retry / a resumed road): Jack at the claim board, Renegade at the block, the floor at work.
 func reset() -> void:
+	finish_staging()
 	phase = ""
 	_t = 0.0
 	_line = -1
@@ -1552,8 +1555,9 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 
 
 ## The heist film takes the screen the moment he steps in: behind its first frame the room becomes its last (Ep2HeistAftermath).
-## `outside_men`: Hammer's men who stood outside as guards (the road's). False if the visit has already begun.
-func film_heist(outside_men: Array = []) -> bool:
+## `outside_men`: Hammer's men who stood outside as guards (the road's). `sliced`: stage_more() does the work a little a frame while
+## the film plays, else it is done at once. False if the visit has already begun.
+func film_heist(outside_men: Array = [], sliced: bool = false) -> bool:
 	if not built or phase != "":
 		return false
 	if aftermath == null:
@@ -1562,12 +1566,30 @@ func film_heist(outside_men: Array = []) -> bool:
 		aftermath.setup(self)
 	jack_entry = "in"
 	_set_phase("robbed")
-	aftermath.stage(outside_men)
+	if sliced:
+		_staging = Ep2Slice.new()
+		_staging_step = aftermath.stage.bind(outside_men)
+	else:
+		aftermath.stage(outside_men)
 	return true
+
+
+## Carry on staging the hall behind the film for up to `budget_ms`. True once it is as the film leaves it.
+func stage_more(budget_ms: float) -> bool:
+	if _staging != null and _staging.advance(_staging_step, budget_ms):
+		_staging = null
+	return _staging == null
+
+
+## Whatever staging is left, now (the film was skipped, or the road starts over).
+func finish_staging() -> void:
+	while not stage_more(1.0e6):
+		pass
 
 
 ## The film is over: the gang's carriages leave (they were boarding as it ended).
 func film_done() -> void:
+	finish_staging()
 	if aftermath != null:
 		aftermath.release()
 
