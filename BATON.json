@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798526533.2052739,
   "lease_until": 1798531033.2052739,
-  "train": "claude/train-20261229-0659-3597f2c4",
+  "train": "claude/train-20261229-0715-97482410",
   "auto": {
     "held": {
       "codex/dialogue-sharps": {
@@ -19,15 +19,14 @@
     },
     "suspects": [],
     "train": {
-      "branch": "claude/train-20261229-0659-3597f2c4",
-      "sha": "3597f2c4a7a6a465788925e2a23b8e12ab517050",
+      "branch": "claude/train-20261229-0715-97482410",
+      "sha": "9748241090a75514d052fdb58cfa6f697f253522",
       "aboard": [
         [
           "claude/jolly-meitner-q6utgf",
-          "48b6313e189124ed1cc170557832a80115e3f122"
+          "dc4d5f52507711c2ec95dba488c3647baf188f08"
         ]
-      ],
-      "retried": true
+      ]
     },
     "landed": {
       "sha": "45d9215566677a43cf1af379856ce20b2edb5ca5",
