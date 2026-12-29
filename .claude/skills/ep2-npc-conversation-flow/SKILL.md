@@ -39,4 +39,5 @@ A slowdown that starts at the conversation is a code smell, not a feel. Measure 
 ## He stays while a man speaks (founder, 2026-12-29, said many times before)
 Lil Blunt cannot leave Dude, Mike Dean, the Sheriff, Rich or the giant while they speak to him. A room answers `_kept_by()` with the place of the man who is
 speaking; `Ep2Interlude._kept_near()` lets him turn and shift but not walk off, and lets go on the last word. A new speaking part goes into its room's
-`_kept_by()` and into `tests/ep2_kept_in_talk_test`.
+`_kept_by()` and into `tests/ep2_kept_in_talk_test`. Logan does not keep him: the walk from his cargo over the hill to the ridge
+may never stop (`ep2_cargo_hill_test`).
