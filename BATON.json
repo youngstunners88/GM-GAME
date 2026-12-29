@@ -15,19 +15,14 @@
       "claude/epic-tesla-pv42hh": {
         "mark": "ad2cd277ddb019fadef8da1a5ed0f1103e36bb73",
         "why": "checks failed at ep2_cargo_hill_test, run 52536160714"
+      },
+      "claude/gifted-keller-35dhyj": {
+        "mark": "4dd3a269dfa2312569e0141a4d0a01d8e25a4e23",
+        "why": "checks failed at ep2_road_prestige_test, run 52541034059"
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261229-1426-5ec1b160",
-      "sha": "5ec1b1600dea4b5f8fe5ed4f65d0afd36ec54fa6",
-      "aboard": [
-        [
-          "claude/gifted-keller-35dhyj",
-          "4dd3a269dfa2312569e0141a4d0a01d8e25a4e23"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
       "sha": "fa704eadd23d010bb1f0eb27db34689a3c616295",
       "branches": [
