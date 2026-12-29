@@ -12,10 +12,6 @@
         "mark": "a79b880791446d8b8992fcf5d398162cbb02f06a",
         "why": "checks failed at ep2_playtest_dude_test, run 52311626360"
       },
-      "claude/epic-tesla-pv42hh": {
-        "mark": "ad2cd277ddb019fadef8da1a5ed0f1103e36bb73",
-        "why": "checks failed at ep2_cargo_hill_test, run 52536160714"
-      },
       "claude/gifted-keller-35dhyj": {
         "mark": "4dd3a269dfa2312569e0141a4d0a01d8e25a4e23",
         "why": "checks failed at ep2_road_prestige_test, run 52541034059"
