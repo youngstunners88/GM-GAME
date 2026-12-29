@@ -14,22 +14,12 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261229-0005-372172b6",
-      "sha": "372172b6909cd2e4891ab9efdfd72915f08437c3",
-      "aboard": [
-        [
-          "claude/trusting-sagan-q35d9z",
-          "0edae53857d561b60e762abb5aa92a999a72eac6"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "df737eac33450d8ebbeefd65cc735c3a415323fe",
+      "sha": "372172b6909cd2e4891ab9efdfd72915f08437c3",
       "branches": [
-        "claude/jolly-thompson-bqlhc7"
-      ],
-      "live": true
+        "claude/trusting-sagan-q35d9z"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
