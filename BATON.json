@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798557298.8687184,
   "lease_until": 1798561798.8687184,
-  "train": "claude/train-20261229-1446-26b7c118",
+  "train": "claude/train-20261229-1542-e604ade0",
   "auto": {
     "held": {
       "codex/dialogue-sharps": {
@@ -18,12 +18,22 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261229-1542-e604ade0",
+      "sha": "e604ade0d10ca7b3cfb4611aefc8310e73ff15c1",
+      "aboard": [
+        [
+          "claude/epic-tesla-pv42hh",
+          "9321a05a788704c73152ce9b324a0ccfa00782a1"
+        ]
+      ]
+    },
     "landed": {
       "sha": "26b7c118121b8779e00f55c8e1c343eeea1fe742",
       "branches": [
         "claude/inferno-gun-goes-off"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
