@@ -1368,7 +1368,7 @@
       "since": 1798296450.5199106
     },
     "acct-dc90a8": {
-      "seen": 1798525026.2712824,
+      "seen": 1798547464.9111197,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -1384,6 +1384,13 @@
       "session": "79ef007d-51f9-5c71-b616-15d9afbf16e7",
       "state": "working",
       "at": 1798403858.67323
+    },
+    "claude/epic-tesla-pv42hh": {
+      "brief": "Task: founder notes 2026-12-29 (More_Fixes_1): (1) hotel window women, Daisy and her friend get better gestures and walks; (2) farmer holds the donkey's reins properly, gets off and brushes the donkey while it drinks, and recognises Lil Blunt with a small-talk line; (3) glitch/delay after speaking with Mike Dean; (4) player cannot leave Dude, Mike Dean, Sheriff, Rich or the Assay giant while they speak (look stays free). Also verify GM-001 axe HUD, GM-002 auction house on the skyline, GM-003 lip-sync from the pasted brief, and add the repository index it asks for. Context: dialogue-movement part of held branch codex/dialogue-sharps is merged here (its gun files stay as on master). Constraints: no paid generation, hotel tone, front page lock. Done: gates pass, pictures looked at, ship.py ready.",
+      "holder": "acct-dc90a8",
+      "session": "06c0f5ae-b07b-5409-9238-b9c1fb9deaf0",
+      "state": "working",
+      "at": 1798547464.911124
     }
   },
   "playtest": {
