@@ -733,6 +733,10 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_stockpile_test.tscn > stockpile-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stockpile-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' stockpile-tests.log | head -40; tail -12 stockpile-tests.log; exit 1; }
           grep -q 'STOCKPILE: ALL PASS' stockpile-tests.log || { echo "GATE_MISSING stockpile-tests.log: STOCKPILE: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' stockpile-tests.log | head -30; tail -8 stockpile-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stockpile-tests.log; then exit 1; fi
+          # the yard is never frozen: far off, after a shot, under steady fire
+          timeout 240 "$GODOT_BIN" --headless res://tests/ep2_stockpile_alive_test.tscn > stockpile-alive-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stockpile-alive-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS' stockpile-alive-tests.log | head -40; tail -12 stockpile-alive-tests.log; exit 1; }
+          grep -q 'STOCKPILE ALIVE: ALL PASS' stockpile-alive-tests.log || { echo "GATE_MISSING stockpile-alive-tests.log: STOCKPILE ALIVE: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' stockpile-alive-tests.log | head -30; tail -8 stockpile-alive-tests.log; exit 1; }
+          if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' stockpile-alive-tests.log; then exit 1; fi
           # The Stockpile's second team: shovels, dirt barrow, bar count, rows, and errands to Mike Dean, Rich and Dude that give way to Lil Blunt.
           timeout 420 "$GODOT_BIN" --headless res://tests/ep2_stockpile_life_test.tscn > stockpile-life-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stockpile-life-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS' stockpile-life-tests.log | head -40; tail -12 stockpile-life-tests.log; exit 1; }
           grep -q 'STOCKPILE LIFE: ALL PASS' stockpile-life-tests.log || { echo "GATE_MISSING stockpile-life-tests.log: STOCKPILE LIFE: ALL PASS"; tail -8 stockpile-life-tests.log; exit 1; }
@@ -815,6 +819,10 @@ jobs:
           timeout 240 "$GODOT_BIN" --headless res://tests/ep2_ufo_cow_test.tscn > ufo-cow-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ufo-cow-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ufo-cow-tests.log | head -40; tail -12 ufo-cow-tests.log; exit 1; }
           grep -q 'EP2_UFO_COW: 54 checks, 0 failed' ufo-cow-tests.log || { echo "GATE_MISSING ufo-cow-tests.log: EP2_UFO_COW: 54 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ufo-cow-tests.log | head -30; tail -8 ufo-cow-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ufo-cow-tests.log; then exit 1; fi
+          # the cow crops the grass with her lips, her chest skin in one piece
+          timeout 240 "$GODOT_BIN" --headless res://tests/ep2_cow_graze_test.tscn > cow-graze-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc cow-graze-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS' cow-graze-tests.log | head -40; tail -12 cow-graze-tests.log; exit 1; }
+          grep -q 'COW GRAZE: ALL PASS' cow-graze-tests.log || { echo "GATE_MISSING cow-graze-tests.log: COW GRAZE: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' cow-graze-tests.log | head -30; tail -8 cow-graze-tests.log; exit 1; }
+          if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' cow-graze-tests.log; then exit 1; fi
           # H8 FIX THE SHIT 3 (founder 2026-12-12 "Now I cant leave logan's lake after mounting"): every lake entry x every exit, ridden
           # and walked through the real session (the trail, the ridge in the saddle, the auction fork), handed on within 60 s, no teleport
           timeout 600 "$GODOT_BIN" --headless res://tests/ep2_lake_exits_test.tscn > lake-exits-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc lake-exits-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' lake-exits-tests.log | head -40; tail -12 lake-exits-tests.log; exit 1; }
@@ -1189,6 +1197,10 @@ jobs:
           timeout 180 "$GODOT_BIN" --headless res://tests/ep2_vicious_bears_test.tscn > vicious-bears-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc vicious-bears-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' vicious-bears-tests.log | head -40; tail -12 vicious-bears-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' vicious-bears-tests.log; then exit 1; fi
           grep -qF 'EP2_VICIOUS_BEARS: 12 checks, 0 FAIL' vicious-bears-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_VICIOUS_BEARS' vicious-bears-tests.log | head -30; exit 1; }
+          # Inferno kills only what Lil Blunt can see, and it is shown as his
+          timeout 240 "$GODOT_BIN" --headless res://tests/ep2_inferno_kill_seen_test.tscn > inferno-kill-seen-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc inferno-kill-seen-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS' inferno-kill-seen-tests.log | head -40; tail -12 inferno-kill-seen-tests.log; exit 1; }
+          grep -q 'INFERNO KILL SEEN: ALL PASS' inferno-kill-seen-tests.log || { echo "GATE_MISSING inferno-kill-seen-tests.log: INFERNO KILL SEEN: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' inferno-kill-seen-tests.log | head -30; tail -8 inferno-kill-seen-tests.log; exit 1; }
+          if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' inferno-kill-seen-tests.log; then exit 1; fi
           # FIX THE SHIT 2 G10 (founder 2026-12-09): Sharps + Winchester men on the ridge, guns-at-once rising gate by gate, riders in every trail ambush, no ridge fire before the overlook.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_hammer_pursuit_test.tscn > hammer-pursuit-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc hammer-pursuit-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' hammer-pursuit-tests.log | head -40; tail -12 hammer-pursuit-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' hammer-pursuit-tests.log; then exit 1; fi

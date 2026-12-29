@@ -12,6 +12,7 @@ const TRIGGER := Vector3(0.0, -0.12, -0.13)
 ## The leaf medallion's centre and face on the glove, and the first finger's last joint (tip end), in the glove's own frame (right hand).
 const MEDALLION := Vector3(0.195, 0.255, 0.12)
 const MEDALLION_FACE := Vector3(0.0, 0.0, 1.0)
+const THUMB_PAD := Vector3(-0.12, 0.34, 0.049)
 const FINGER := [Vector3(-0.12, 0.37, -0.03), Vector3(-0.23, 0.377, -0.03)]
 var failures: int = 0
 var checks: int = 0
@@ -60,7 +61,7 @@ func _bracer_whole(side: String, hand: Node3D, left: bool) -> void:
 	var source := (load(Ep2Extras.GUN_HAND) as PackedScene).instantiate()
 	var before: int = (source.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.get_faces().size() / 3
 	source.free()
-	var after: int = 0
+	var after: int = int(hand.get_meta("thumb_faces_cut", 0))
 	var past: float = -INF
 	var out: Vector3 = Ep2ArmoryGunView._side(Ep2LilBluntArms.MOUTH_OUT, left).normalized()
 	for n in hand.find_children("*", "MeshInstance3D", true, false):
@@ -72,6 +73,22 @@ func _bracer_whole(side: String, hand: Node3D, left: bool) -> void:
 			past = maxf(past, (v - Ep2LilBluntArms.mouth(left)).dot(out))
 	check("the %s bracer keeps its rim and loses the old arm stub" % side, before - after >= 1400 and before - after <= 1750 and past < 0.08,
 		"%d of %d triangles cut, the farthest left is %.3f past the mouth" % [before - after, before, past])
+
+
+## The share of a glove's faces that lie across the top of the barrel (left) or of the stock's wrist (right).
+func _over_the_top(hand: Node3D, gun: Node3D, left: bool) -> float:
+	var n := 0
+	var over := 0
+	for mi: MeshInstance3D in hand.find_children("*", "MeshInstance3D", true, false):
+		if mi.name == &"ForearmSkin":
+			continue
+		var to_gun: Transform3D = gun.global_transform.affine_inverse() * mi.global_transform
+		var f: PackedVector3Array = mi.mesh.get_faces()
+		for i in range(0, f.size(), 3):
+			var p: Vector3 = to_gun * ((f[i] + f[i + 1] + f[i + 2]) / 3.0)
+			n += 1
+			over += int(absf(p.x) < 0.02 and p.y > (0.0 if left else lerpf(WRIST[0].y, WRIST[1].y, inverse_lerp(WRIST[0].z, WRIST[1].z, p.z)) + 0.03))
+	return float(over) / n
 
 
 func _screen(p: Vector3) -> Vector2:
@@ -99,6 +116,13 @@ func _ready() -> void:
 		# in centimetres of his own hand: a smaller glove does not make a gap smaller
 		var gap: float = _to_segment(fist, gun.global_transform * line[0], gun.global_transform * line[1]) / hand.global_basis.get_scale().x * 100.0
 		check("the %s fist is closed round the %s" % [side, "fore-end" if left else "wrist of the stock"], gap <= 5.5, "palm centre %.1f cm from the wood's centre" % gap)
+		# Check each pad in rifle space so camera angle cannot disguise a thumb over the barrel.
+		var pad := gun.to_local(hand.to_global(Ep2LilBluntArms.sharps_thumb(Ep2ArmoryGunView._side(THUMB_PAD, left), left)))
+		var wood := Geometry3D.get_closest_point_to_segment(pad, line[0], line[1])
+		var lateral := pad.x if left else -pad.x
+		check("the %s thumb rests alongside the wood" % side, lateral > 0.025 and lateral < 0.065 and absf(pad.y - wood.y) < 0.024, str(pad))
+		var over := _over_the_top(hand, gun, left)
+		check("nothing of the %s glove lies over the top of the rifle" % side, over < 0.02, "%.3f of its faces" % over)
 		var face: Vector3 = (hand.global_basis * Ep2ArmoryGunView._side(MEDALLION_FACE, left)).normalized()
 		var leaf: Vector3 = hand.global_transform * Ep2ArmoryGunView._side(MEDALLION, left)
 		var turned: float = rad_to_deg(face.angle_to(-leaf))

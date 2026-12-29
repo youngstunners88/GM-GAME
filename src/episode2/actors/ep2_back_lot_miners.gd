@@ -3,6 +3,7 @@ extends Node3D
 
 const BODY_R := 0.42                       # a working man's room: Lil Blunt walks round him, not through him
 const DANGER_HOLD := 7.0                   # seconds a miner stays alert after a shot before going back to work
+const WARY := 24.0                         # seconds from one stop before another shot stops him again
 const DIRT := Color(0.80, 0.72, 0.62)      # work dirt over the body's own albedo (multiplied, never a colour swap)
 const CLIPS_DIR := "res://src/episode2/extras/people/clips/"
 const TALK_REACH := 16.0                   # Lil Blunt this close to a lot: its miners talk (nobody chatters to an empty yard)
@@ -63,6 +64,7 @@ class Miner:
 	var palm_l := Vector3.ZERO
 	var skel: Skeleton3D = null
 	var alert_t: float = 0.0
+	var wary_t: float = 0.0
 	var danger: Vector3 = Vector3.ZERO
 	var voice: AudioStreamPlayer3D = null
 	var talking: bool = false            # saying a line right now (Talk clip, tool planted)
@@ -205,8 +207,9 @@ var last_shout: String = ""
 ## A shot or a fight in town: everyone within reach stops work (and talk) and looks toward it, then goes back to it.
 func notify_danger(where: Vector3, radius: float = 40.0) -> void:
 	for m in miners:
-		if Vector2(m.folk.position.x - where.x, m.folk.position.z - where.z).length() > radius: continue
+		if Vector2(m.folk.position.x - where.x, m.folk.position.z - where.z).length() > radius or m.wary_t > 0.0: continue
 		m.alert_t = DANGER_HOLD
+		m.wary_t = WARY
 		m.danger = where
 		if m.voice != null: m.voice.stop()
 		m.talking = false
@@ -235,6 +238,7 @@ func _process(delta: float) -> void:
 		_step_talk(str(lot), delta)
 	for m in miners:
 		if not is_instance_valid(m.folk): continue
+		m.wary_t = maxf(0.0, m.wary_t - delta)
 		if m.alert_t > 0.0:
 			m.alert_t -= delta
 			m.folk.face_point(m.danger)

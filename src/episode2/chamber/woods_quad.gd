@@ -277,6 +277,7 @@ var _bull_alarm: bool = false
 var _bull_calm_t: float = 0.0
 var _bull_fire_cd: float = 0.0
 var _bull_shots: int = 0
+var _bull_kills: int = 0                      # bears that Inferno dropped
 var _flashes: Array = []                            # [Node3D, seconds left]
 var _glide: Dictionary = {}                          # the player's eye moving onto / off the quad
 var _bull_swing: Dictionary = {}                     # Inferno swinging onto / off the saddle
@@ -1433,7 +1434,7 @@ func _spawn_bear(spec: Dictionary, idx: int) -> Ep2BearBrain:
 		a.position.y = 0.0
 		brain.arrows = int(armory.corpses["woods:%d" % idx]["arrows"])
 		a.stop()
-		Ep2BearKit.pose(a, "dead")
+		Ep2BearKit.lie_dead(a)
 	brain.roared.connect(_on_bear_roared)
 	brain.arrow_loosed.connect(_on_arrow_loosed)
 	brain.swiped.connect(_on_bear_swiped)
@@ -2291,7 +2292,7 @@ func _noise(at: Vector3, radius: float, kind: String) -> int:
 			n += 1
 			_sfx3d("ep2_bear_growl_%d" % (1 + (br.actor.get_instance_id() % 3)), br.actor.global_position + Vector3(0.0, 1.6, 0.0),
 				-2.0, float(br.p.get("pitch", 1.0)), 45.0)
-	if n > 0 and kind != "engine" and kind != "leaves" and (_beat == Beat.SNEAK or _beat == Beat.REVEAL):
+	if n > 0 and kind not in ["engine", "leaves", "bull_shot"] and (_beat == Beat.SNEAK or _beat == Beat.REVEAL):
 		_noise_hits += 1
 		if _warn_cd <= 0.0:
 			_warn_cd = 14.0
@@ -2328,7 +2329,7 @@ func _tick_bull_defence(delta: float) -> void:
 			continue
 		var d: float = br.actor.position.distance_to(_bull.position)
 		var dp: float = br.actor.position.distance_to(_player_pos)
-		var pressing: bool = dp < 13.0
+		var pressing: bool = dp < BEAR_PRESSING_R
 		near_player = near_player or pressing
 		var score: float = d - (14.0 if pressing else 0.0)
 		if score < best and d < 40.0 and not _los_blocked(Vector2(_bull.position.x, _bull.position.z), Vector2(br.actor.position.x, br.actor.position.z)):
@@ -2432,23 +2433,93 @@ func _tick_bull_ride_cover(delta: float) -> void:
 		_begin_carry_line(str(BULL_COVER[ci % BULL_COVER.size()]))
 
 
+const BULL_KILL_SEEN_R := 45.0              # m: Lil Blunt can make out a bear that Inferno drops
+const BULL_KILL_SEEN_ARC := 0.62            # rad either side of where he looks
+const BEAR_PRESSING_R := 13.0
+const FIR_SKIRT := 0.30                     # a young fir's boughs at eye level reach this share of its height
+const BULL_TRACER_S := 0.16
+
+
+## Lil Blunt can see for himself what happens to this bear: he is looking at it with no trunk between, or it is almost on him.
+func _bear_in_his_sight(br: Ep2BearBrain) -> bool:
+	var to: Vector3 = br.actor.position - _player_pos
+	to.y = 0.0
+	var d: float = to.length()
+	if d < BEAR_PRESSING_R:
+		return true
+	var from := Vector2(_player_pos.x, _player_pos.z)
+	var at := Vector2(br.actor.position.x, br.actor.position.z)
+	return d < BULL_KILL_SEEN_R and absf(angle_difference(_look_yaw, atan2(to.x, to.z))) < BULL_KILL_SEEN_ARC \
+		and not _los_blocked(from, at) and not _boughs_between(from, at)
+
+
+## A young fir's boughs hang across the line at eye level.
+func _boughs_between(a: Vector2, b: Vector2) -> bool:
+	for tree in _trees:
+		if float(tree[1]) < 0.5 and Geometry2D.get_closest_point_to_segment(tree[0], a, b).distance_to(tree[0]) < float(tree[2]) * FIR_SKIRT:
+			return true
+	return false
+
+
+## Inferno's round. It is seen to leave his barrel and seen to land, and it only ever kills a bear in Lil Blunt's sight.
 func _bull_fire_at(br: Ep2BearBrain, hit_chance: float = 0.55) -> void:
 	_bull_shots += 1
 	var target: Vector3 = br.actor.position + Vector3(0.0, br.actor.height_m * 0.6, 0.0)
 	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero")
 	var muzzle: Vector3 = hero.fire_at(target) if hero else _bull.position + Vector3.UP * 1.5
 	_flash(muzzle)
-	_sfx3d("ep2_winchester_shot_%d" % (1 + _bull_shots % 3), muzzle, -1.0, 0.92, 90.0)
-	if _rng.randf() < hit_chance:
+	_sfx3d("ep2_winchester_shot_%d" % (1 + _bull_shots % 3), muzzle, 3.0, 0.92, 140.0)
+	var hits: bool = _rng.randf() < hit_chance and (br.hp > 1 or _bear_in_his_sight(br))
+	if hits:
 		var outward: Vector3 = _bull.position - target
 		outward.y = 0.0
 		if outward.length_squared() < 0.0001:
 			outward = Vector3.FORWARD
 		outward = outward.normalized()
 		var wound: Vector3 = target + outward * (0.52 * br.actor.height_m / 2.2)
+		_tracer(muzzle, wound)
 		_bear_blood(br, wound, (wound - muzzle).normalized(), outward)
-		br.take_hit(_bull.position, "bull")
+		_sfx3d("ep2_bear_hit", target, 0.0, float(br.p.get("pitch", 1.0)), BEAR_CRY_R)
+		if br.take_hit(_bull.position, "bull"):
+			_claim_kill(br)
+	else:
+		var line: Vector3 = (target - muzzle).normalized()
+		var wide: Vector3 = line.cross(Vector3.UP).normalized() * (1.0 if _bull_shots % 2 == 0 else -1.0)
+		var past: Vector3 = target + wide * 0.9 + line * 9.0
+		past.y = 0.02
+		_tracer(muzzle, past)
+		_mark_floor(muzzle, (past - muzzle).normalized(), SHOT_REACH)
 	_noise(_bull.position, SHOT_HEARING, "bull_shot")
+
+
+## Inferno's kill is named as his.
+func _claim_kill(br: Ep2BearBrain) -> void:
+	_bull_kills += 1
+	if _hud != null:
+		_hud.toast("INFERNO SHOT %s" % str(br.p.get("name", "THE BEAR")).to_upper(), 2.6)
+
+
+## The bright line of a round through the air, for a blink.
+func _tracer(from: Vector3, to: Vector3) -> void:
+	var long: float = from.distance_to(to)
+	if long < 0.5:
+		return
+	var rod := CylinderMesh.new()
+	rod.top_radius = 0.018
+	rod.bottom_radius = 0.018
+	rod.height = long
+	rod.radial_segments = 5
+	rod.rings = 1
+	var n := MeshInstance3D.new()
+	n.name = "Tracer"
+	n.mesh = rod
+	n.material_override = _glow(Color(1.0, 0.86, 0.55), 5.0)
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_visuals.add_child(n, true)
+	var up: Vector3 = (to - from) / long
+	var side: Vector3 = up.cross(Vector3.UP if absf(up.y) < 0.95 else Vector3.RIGHT).normalized()
+	n.global_transform = Transform3D(Basis(side, up, side.cross(up)), (from + to) * 0.5)
+	_flashes.append([n, BULL_TRACER_S])
 
 
 func _bear_blood(br: Ep2BearBrain, at: Vector3, shot_dir: Vector3, normal: Vector3 = Vector3.ZERO) -> void:

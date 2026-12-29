@@ -3606,7 +3606,7 @@ func shoot() -> bool:
 			_mount_bursts += 1
 			if _people != null: _people.notify_danger(_player_pos, 32.0)
 			if _miners != null: _miners.notify_danger(_player_pos)
-			if _stockpile != null: _stockpile.notify_danger(_player_pos)
+			if _stockpile != null: _stockpile.hear_shot(_camera.global_position, -_camera.global_transform.basis.z)
 			return true
 		if _hud != null:
 			_hud.toast("THE DRUM IS EMPTY", 1.4)
@@ -3627,9 +3627,9 @@ func shoot() -> bool:
 func _on_player_shot() -> void:
 	if _people != null: _people.notify_danger(_player_pos)
 	if _miners != null: _miners.notify_danger(_player_pos)
-	if _stockpile != null: _stockpile.notify_danger(_player_pos)
 	var eye: Vector3 = _camera.global_position if _camera != null else _player_pos + Vector3(0.0, eye_height, 0.0)
 	var dir: Vector3 = -_camera.global_transform.basis.z if _camera != null else Vector3(sin(_look_yaw), 0.0, cos(_look_yaw))
+	if _stockpile != null: _stockpile.hear_shot(eye, dir)
 	var in_draw: bool = _beat == Beat.DRAW and _draw_state == "go"
 	if in_draw and aim_hits_opponent(eye, dir):
 		_draw_state = "won"
