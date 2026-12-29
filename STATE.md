@@ -17,7 +17,6 @@ account: acct-9e9d83 working
 account: acct-dc90a8 working
 account: acct-unknown working; cannot be woken yet (ship.py setup)
 build:  claude/fix-held-grip-0511 (acct-dc90a8, 2026-12-27 20:37 UTC): Task: Lil Blunt grips every weapon properly. Part 1 (own commit): the Borchardt sits in his hand as in design/ep2/lil_blunt/refs/founder_borchardt_glove_forearm
-build:  claude/epic-tesla-pv42hh (acct-dc90a8, 2026-12-29 12:31 UTC): Task: founder notes 2026-12-29 (More_Fixes_1): (1) hotel window women, Daisy and her friend get better gestures and walks; (2) farmer holds the donkey's reins p
 build:  claude/inferno-gun-goes-off (acct-dc90a8, 2026-12-29 12:45 UTC): Task: when Inferno Bull kills a bear in the woods his rifle must visibly and audibly go off first, on foot and on the ride. Context: PR 308 added tracer, toast 
 build:  claude/gifted-edison-evc8t3 (acct-dc90a8, 2026-12-29 13:19 UTC): Task: founder 2026-12-29 auction notes: (1) remove the thing circled in WHORE.md (yellow streaks on the road to the auction grounds) and any yellow ! in the auc
 build:  claude/gifted-keller-35dhyj (acct-dc90a8, 2026-12-29 13:19 UTC): Task: founder file 2026-12-29 day-88, four items: (1) Shipment lost -> back to the PREVIOUS barrack, crate not ahead of him; (2) raft and ridge men fight: stand
