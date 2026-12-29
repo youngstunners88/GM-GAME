@@ -1,9 +1,18 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+<<<<<<< HEAD
 - 2026-12-29 (newest): **When Inferno makes the kill, his gun goes off** (ready, ships on the next train). Before / after: `docs/founder-feedback/2026-12-29_inferno_gun_goes_off/`.
   - **You were right:** a timer fired the shot, not his gun. A bear that came while he was still on guard could be shot with the rifle pointing at the sky. The flash was a tiny dot behind his own body, and in a browser the crack of the shot could be lost when the game ran slowly.
   - **Now:** no bear is hurt unless his rifle is up and pointing at it, on foot and on the quad. Then a big flash, smoke, a kick you can see, a bang as loud as Lil Blunt's own gun from Inferno's side, and only then the bear is hit.
   - **Tested:** the woods running by themselves with six bears one after another, and four on the ride; a new check fails on the old game. Pictures and sound measured in a real browser on a slow cloud computer. Not checked: a phone, the sound by a human ear.
+=======
+- 2026-12-29 (newest): **Continuity: Hammer's horse, and the Sharps from the lake** (ready, ships on the next train). Before / after: `docs/founder-feedback/2026-12-29_continuity/`.
+  - **The horse:** the one he takes from Hammer's man is the same horse at Logan's Lake and on the auction road: same coat, same bullet wound, also after saving. Before, the lake was built early with Dude's horse in it, and the wound vanished when he mounted.
+  - **Cheeky line:** two lines are written and wired (sound horse, shot horse). They are silent until recorded in his voice; this session has no ElevenLabs key. The screen says "Hammer's horse. Yours now."
+  - **The Sharps:** from the DAY-88 RIVER sign he now hits the men he sees on the ridge. They were only a picture there. A man shot from the lake falls, pays 0.25 BTC, and is lying there when Lil Blunt climbs up. The others near him turn towards the shot; they do not fire back until he is on the ridge.
+  - **New skill `ep2-continuity`**, built from the article you linked: seven questions every new event must answer first.
+  - **Tested:** a new test of 27 checks, which fails when the old behaviour is put back; 17 related tests pass. Not checked: a browser, a phone.
+>>>>>>> origin/master
 - 2026-12-29: **Video research** (tooling only, nothing changes in the game). `treg-free-research` finds videos free on TikTok, Instagram and X and trims the replies. Spoken words need the TranscriptX connector (`https://transcriptx.ai/mcp`), not yet connected; transcription is untested.
 - 2026-12-29 (newest): **Your four notes: the Sharps, Hattie, the Stockpile, the cows** (ready, ships on the next train). Before / after: `docs/founder-feedback/2026-12-29_sharps_hattie_stockpile_cow/`.
   - **Sharps:** both thumbs lie along the side of the gun, the left hand carries it from below, nothing of the glove is over the barrel.

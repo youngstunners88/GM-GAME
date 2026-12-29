@@ -1,6 +1,6 @@
 ---
 name: route-episode2-tech
-description: "Router for 26 project skills. Use for frame rate, memory, streamed pack, mobile touch in Episode 2, browser playtests, proofs, pod gates."
+description: "Router for 27 project skills. Use for frame rate, memory, streamed pack, mobile touch in Episode 2, browser playtests, proofs, pod gates."
 ---
 
 # Episode 2 performance, phone, tests and tools
