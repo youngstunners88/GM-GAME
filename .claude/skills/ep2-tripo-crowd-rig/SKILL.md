@@ -48,5 +48,8 @@ Numbers alone do not pass this gate. A clean log has shipped broken movement bef
 ## 6. Pack and prove
 - `GLTFPACK_ANIM_HZ=10 tools/ep2_forge/gltfpack_safe.sh rt.glb game.glb <ratio>`, then `tools/ep2_forge/glb_compact_attrs.py`.
 - Keep the same file name, so ids, voices and marks do not change. Delete the old model's loose textures and their `.import`.
+- LAST step on the packed file: `python3 tools/ep2_forge/glb_double_sided.py <game.glb>`. Tripo shells are open, and a
+  single-sided body fails `tests/ep2_m5_solid_bodies_test` and gets the branch HELD (it did on 2026-12-29).
+- Run `scripts/ci-gates-local.sh` before `ship.py ready`: the people tests alone did not cover that gate.
 - Godot 4.3 `--import`, then `tests/ep2_auction_new_people_test`, road and hall-people tests, extras pack size,
   `scripts/pack-gate-fresh.sh`, and in-hall captures. Then `python3 scripts/ship.py ready` and prove the itch time.
