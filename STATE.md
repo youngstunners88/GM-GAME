@@ -9,10 +9,9 @@ lease:  until 2026-12-29 11:53 UTC
 train:  claude/train-20261229-1049-d1604845
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
-aboard: claude/trusting-sagan-q35d9z
 HELD:   codex/dialogue-sharps (checks failed at ep2_playtest_dude_test, run 52311626360). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/ep2-auction-tripo7 (checks failed at ep2_mouths_test, run 52502815201). Its builder fixes it, then runs ship-train.py ready
-landed: 096c1e79 codex/bound-film-redraw (live)
+landed: d1604845 claude/trusting-sagan-q35d9z (deploy not proven yet)
 checks: last 15 checks: 0 failed, 3.3 min typical. Slowest: Checkout code (139s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
