@@ -9,10 +9,9 @@ lease:  until 2026-12-29 10:02 UTC
 train:  codex/film-lift-repair
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
-aboard: codex/film-lift-repair
 HELD:   codex/dialogue-sharps (checks failed at ep2_playtest_dude_test, run 52311626360). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/ep2-auction-tripo7 (checks failed at ep2_m5_solid_bodies_test, run 52464349536). Its builder fixes it, then runs ship-train.py ready
-landed: 97482410 claude/jolly-meitner-q6utgf (live)
+landed: ad391c77 codex/film-lift-repair (deploy not proven yet)
 checks: last 15 checks: 0 failed, 3.7 min typical. Slowest: Checkout code (297s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working

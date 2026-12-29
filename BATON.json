@@ -18,23 +18,12 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "codex/film-lift-repair",
-      "sha": "ad391c774d5fcbaa90a8adeee7c5c2bbda1db0d1",
-      "aboard": [
-        [
-          "codex/film-lift-repair",
-          "ad391c774d5fcbaa90a8adeee7c5c2bbda1db0d1"
-        ]
-      ],
-      "own": true
-    },
+    "train": null,
     "landed": {
-      "sha": "9748241090a75514d052fdb58cfa6f697f253522",
+      "sha": "ad391c774d5fcbaa90a8adeee7c5c2bbda1db0d1",
       "branches": [
-        "claude/jolly-meitner-q6utgf"
-      ],
-      "live": true
+        "codex/film-lift-repair"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
