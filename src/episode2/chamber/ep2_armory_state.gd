@@ -125,6 +125,11 @@ var trail_board_owned: bool = false          # Rich's trail board, bought on the
 var day88_outflow_started: bool = false
 const HORSE_WOUNDS_MAX := 3
 var horse_wounds: int = 0
+## The one horse that is his: its coat (Ep2HorseCoat.COATS) and whose it was. Every room paints the horse under him from here.
+var horse_coat: String = "brown"
+var horse_from: String = FROM_DUDE
+const FROM_DUDE := "dude"
+const FROM_HAMMER := "hammer"
 var btc_half_change: bool = false
 const COMPANY_BTC := 0.5
 var company_deal: bool = false
@@ -571,6 +576,15 @@ func wound_horse() -> void:
 	changed.emit()
 
 
+## Another horse is his from now on, with the wounds it already has.
+func take_horse(coat: String, from: String, wounds: int = 0) -> void:
+	horse_coat = coat if Ep2HorseCoat.COATS.has(coat) else "brown"
+	horse_from = from
+	horse_wounds = clampi(wounds, 0, HORSE_WOUNDS_MAX)
+	Ep2HorseCoat.ridden = horse_coat
+	changed.emit()
+
+
 func treat_horse() -> void:
 	horse_wounds = 0
 	changed.emit()
@@ -615,7 +629,7 @@ func snapshot() -> Dictionary:
 			"locked": gun.locked, "reload_locked": gun.reload_locked, "training_complete": gun.training_complete}
 	return {"version": VERSION, "weapons": weapons, "equipped": equipped, "previous": previous,
 		"arrows": arrows, "corpses": corpses.duplicate(true), "switch_t": _switch_t,
-		"sniper": sniper_owned, "sniper_rounds": sniper_rounds, "river_gear": river_gear, "horse_wounds": horse_wounds, "btc_half_change": btc_half_change,
+		"sniper": sniper_owned, "sniper_rounds": sniper_rounds, "river_gear": river_gear, "horse_wounds": horse_wounds, "horse_coat": horse_coat, "horse_from": horse_from, "btc_half_change": btc_half_change,
 		"company": {"deal": company_deal, "after_rich": company_after_rich, "revealed": company_revealed, "given": company_given.keys(), "heard": hotel_heard.duplicate()},
 		"trail_board": trail_board_owned,
 		"day88_outflow_started": river_gear and day88_outflow_started,
@@ -690,6 +704,9 @@ func restore(data: Dictionary, earned_remington: bool = false) -> void:
 	river_gear = valid and bool(data.get("river_gear", false))
 	day88_outflow_started = river_gear and bool(data.get("day88_outflow_started", false))
 	horse_wounds = clampi(SaveSafe.to_int(data.get("horse_wounds", 0)), 0, HORSE_WOUNDS_MAX) if valid else 0
+	var coat: String = str(data.get("horse_coat", "brown"))
+	horse_coat = coat if valid and Ep2HorseCoat.COATS.has(coat) else "brown"
+	horse_from = FROM_HAMMER if valid and str(data.get("horse_from", FROM_DUDE)) == FROM_HAMMER else FROM_DUDE
 	btc_half_change = bool(data.get("btc_half_change", false)) if valid else false
 	var co: Variant = data.get("company", {}) if valid else {}
 	company_given.clear()

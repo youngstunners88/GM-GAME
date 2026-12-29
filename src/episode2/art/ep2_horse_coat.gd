@@ -26,7 +26,7 @@ void fragment() {
 }
 """
 static var _shader: Shader = null
-## The coat of Dude's horse Lil Blunt rides (set where the trail builds it): the lake and the auction road wear the same one.
+## The coat of the horse Lil Blunt rides, for a room built before he enters it. Ep2ArmoryState.horse_coat is the fact; `wear_his` applies it.
 static var ridden: String = "brown"
 ## The horse's own material a coat was made from (kept on the coat material: re-coating and "brown" always start from it).
 const SRC_META := "coat_source_material"
@@ -83,6 +83,19 @@ static func apply(horse: Node, coat: String) -> int:
 			n += 1
 	horse.set_meta("coat", coat)
 	return n
+
+
+## Paint a room's horse as the one he has now, wounds included. Every room calls it on entry: it may have been built before he changed horses.
+static func wear_his(horse: Node3D, armory: Ep2ArmoryState) -> void:
+	if horse == null or armory == null:
+		return
+	ridden = armory.horse_coat
+	apply(horse, ridden)
+	var blood: Ep2HorseWound = horse.get_node_or_null("HorseWound") as Ep2HorseWound
+	if blood == null and armory.horse_wounds > 0:
+		blood = Ep2HorseWound.of(horse)
+	if blood != null:
+		blood.show_wounds(armory.horse_wounds)
 
 
 static func coat_of(horse: Node) -> String:

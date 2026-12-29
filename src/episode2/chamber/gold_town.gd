@@ -2989,7 +2989,7 @@ func _dude_treats_horse() -> void:
 	var paid: bool = GameManager.purse_spend("btc", DUDE_SWAP_BTC)
 	if not paid:
 		GameManager.record_dude_credit(DUDE_SWAP_BTC)
-	armory.treat_horse()
+	armory.take_horse(armory.horse_coat, Ep2ArmoryState.FROM_DUDE)
 	if _hud != null:
 		_hud.toast(("DUDE SWAPS THE WRECKED HORSE FOR A FRESH ONE · -1 BTC" if paid
 			else "DUDE SWAPS THE WRECKED HORSE FOR A FRESH ONE · 1 BTC ON CREDIT TILL THE AUCTION"), 3.0)

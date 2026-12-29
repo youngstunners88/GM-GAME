@@ -7,6 +7,10 @@ game's picture side by side (`founder-eye`), and one gate with a number that fai
 **Freezes and crashes:** before a room, an extras file, a repeating sound or a loading path changes, and before `ship.py ready`, follow
 `.claude/skills/ep2-freeze-prevention/SKILL.md`. A report of a freeze starts with `python3 scripts/crash-report.py`.
 
+**Continuity:** before building or changing any event, line, or hand-over between rooms, answer the seven questions in
+`.claude/skills/ep2-continuity/SKILL.md` (what just happened, whose is it, who knows, what would he say, what can he see from here, where does the
+fact go next, what now contradicts it) and put the answers in the brief.
+
 One gate alone: `python3 scripts/ci/gates.py run --only <test name>`.
 
 ## Founder locks and the route into each part
