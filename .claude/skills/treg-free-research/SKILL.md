@@ -32,6 +32,9 @@ python3 scripts/treg_free.py search "godot 4.3 web export audio crackle"
 python3 scripts/treg_free.py read https://docs.godotengine.org/en/4.3/tutorials/export/exporting_for_web.html
 ```
 
+`read` prints the page text only, 8000 characters at most. Its first line says where to continue (`--from N`, one more
+free call); `--max 0` prints it all.
+
 ```bash
 python3 scripts/treg_free.py call treg.reddit.search.posts '{"q": "Lil Blunt game"}'
 ```
