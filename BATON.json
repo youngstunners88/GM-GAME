@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798534041.4858139,
   "lease_until": 1798538541.4858139,
-  "train": "codex/film-draw-pacing",
+  "train": "codex/bound-film-redraw",
   "auto": {
     "held": {
       "codex/dialogue-sharps": {
@@ -18,7 +18,17 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "codex/bound-film-redraw",
+      "sha": "ef8c5a1b2385a58c35e36368bc00196e20a03703",
+      "aboard": [
+        [
+          "codex/bound-film-redraw",
+          "ef8c5a1b2385a58c35e36368bc00196e20a03703"
+        ]
+      ],
+      "own": true
+    },
     "landed": {
       "sha": "1b29fa1aef049435c55d6e556cf1f771015a6787",
       "branches": [
