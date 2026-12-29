@@ -11,20 +11,14 @@
       "codex/dialogue-sharps": {
         "mark": "a79b880791446d8b8992fcf5d398162cbb02f06a",
         "why": "checks failed at ep2_playtest_dude_test, run 52311626360"
+      },
+      "claude/ep2-auction-tripo7": {
+        "mark": "1ea449d5ddc8be619d5cff05d3dee153598db4d0",
+        "why": "checks failed at ep2_m5_solid_bodies_test, run 52464349536"
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261229-0626-e079d278",
-      "sha": "e079d278e69bdca1f74768899e489ab431c90c7e",
-      "aboard": [
-        [
-          "claude/ep2-auction-tripo7",
-          "1ea449d5ddc8be619d5cff05d3dee153598db4d0"
-        ]
-      ],
-      "retried": true
-    },
+    "train": null,
     "landed": {
       "sha": "45d9215566677a43cf1af379856ce20b2edb5ca5",
       "branches": [
