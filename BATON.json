@@ -1412,7 +1412,11 @@
       "state": "paused",
       "at": 1798554753.5658,
       "resets": 1798556400.0,
-      "saved": "claude/relay-save-claude-inferno-gun-goes-off-12291432"
+      "saved": "claude/relay-save-claude-inferno-gun-goes-off-12291432",
+      "offered": {
+        "to": "acct-9e9d83",
+        "at": 1798554772.7925043
+      }
     },
     "claude/gifted-edison-evc8t3": {
       "brief": "Task: founder 2026-12-29 auction notes: (1) remove the thing circled in WHORE.md (yellow streaks on the road to the auction grounds) and any yellow ! in the auction hall (brief says one; the attached picture has none). (2) Auction film (film/ep2_heist_film.ogv) delayed, glitching, pixelated. Context: brief PROMPT_EPISODE2_AUCTION_REMOVE_WARNING_VIDEO_QUALITY_2026-12-29; smoke_lounge*.ogv untouched. Constraints: ep2-auction-heist-film skill, blotch rule, film/ is outside the packs. Done: before/after captures, heist film gates and web probe, ready.",
