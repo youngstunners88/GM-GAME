@@ -26,7 +26,8 @@
           "claude/jolly-meitner-q6utgf",
           "dc4d5f52507711c2ec95dba488c3647baf188f08"
         ]
-      ]
+      ],
+      "retried": true
     },
     "landed": {
       "sha": "45d9215566677a43cf1af379856ce20b2edb5ca5",
