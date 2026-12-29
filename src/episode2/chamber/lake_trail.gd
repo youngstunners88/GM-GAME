@@ -104,6 +104,8 @@ const LB_LINES: Dictionary = {
 	"trail_lb_start": "Logan's Lake first. Dude's horse needs water in this heat.",
 	"trail_lb_ambush": "Hammer's men on the ridge! Keep moving.",
 	"trail_lb_unhorse": "She's down! Easy, girl... I'll finish this on foot.",
+	"trail_lb_take_horse": "One of Hammer's horses, huh? Finders keepers, Jack. Come on, girl, you ride with the chill side now.",
+	"trail_lb_take_horse_hurt": "Hammer's horse, my ride. Thanks, Jack! Sorry about the bullet, girl. Let's get you to Logan.",
 	"trail_lb_lake": "Logan's Lake. Easy, girl - drink up. Then I'll go find Logan.",
 	"trail_lb_lake_foot": "Logan's Lake. Made it here on foot. Now I go see Logan.",
 	"trail_lb_lake_hurt": "Logan's Lake. Easy, girl, you're hurt. Let's go find Logan.",
@@ -321,10 +323,7 @@ func _mark_ridden_in_copy(index: int) -> void:
 			_ridden_solid = entry
 
 func _ride_handoff_horse() -> void:
-	if handoff.has("horse_coat"):
-		Ep2HorseCoat.ridden = str(handoff["horse_coat"])
-	if _horse != null:
-		Ep2HorseCoat.apply(_horse, Ep2HorseCoat.ridden)
+	Ep2HorseCoat.wear_his(_horse, armory)
 	if handoff.has("horse_index"):
 		_mark_ridden_in_copy(int(handoff["horse_index"]))
 
@@ -1329,6 +1328,8 @@ func _on_setup() -> void:
 	_trail_music = true
 	_lake_music = false
 	Ep2DrawMusic.begin_trail(self)
+	if handoff.has("horse_coat") and not bool(handoff.get("lake_end", false)):     # straight from Dude's yard: that horse is his
+		armory.take_horse(str(handoff["horse_coat"]), Ep2ArmoryState.FROM_DUDE, armory.horse_wounds)
 	_armory_snapshot = armory.snapshot()
 	_checkpoint_take(Ep2DrawMusic.TRACK)     # the purse and tallies at the trail start, and the trail's own song
 	_beat = Beat.RIDE
@@ -1369,7 +1370,8 @@ func _on_setup() -> void:
 	auction_fork_open = river_done
 	_lake_in_world = from_lake_end
 	if not from_lake_end:
-		_say_trail_line("trail_lb_start")
+		if Ep2WorldFacts.allows("trail_lb_start", Ep2WorldFacts.now(armory, _mounted, _sun)):
+			_say_trail_line("trail_lb_start")
 		# The next room starts building now, not when the horse reaches the shore.
 		prebuild_requested.emit("auction_road" if river_done else "logans_lake")
 		if river_done:
@@ -2039,6 +2041,8 @@ func _hit_creature(hit: Dictionary, eye: Vector3, dir: Vector3) -> void:
 			var at: Vector3 = eye + dir * float(hit["t"])
 			killed = Ep2CreatureHealth.of(bandit_horse).take_hit(2 if buffalo_gun else 1, at)
 			_blood(at, dir, bandit_horse)
+			var shot: Ep2HorseWound = Ep2HorseWound.of(bandit_horse)
+			if shot != null: shot.show_wounds(Ep2CreatureHealth.of(bandit_horse).max_hp - Ep2CreatureHealth.of(bandit_horse).hp)
 			if killed:
 				_bandit_horse_down(bandit_horse, true)
 		"town_horse":
@@ -2302,10 +2306,9 @@ func _take_bandit_horse(index: int) -> bool:
 	_horse = horse
 	_horse_anim = b.get("horse_anim", null) as AnimationPlayer
 	b["horse_anim"] = null
-	Ep2HorseCoat.ridden = "brown"                   # Hammer's horses wear the plain brown coat: the lake and the road show the same horse
 	if _hud != null:
 		_hud.set_search_prompt("")
-		_hud.toast("You take the outlaw's horse.", 1.8)
+		_hud.toast("Hammer's horse. Yours now.", 1.8)
 	return true
 
 func _tick_take_horse(delta: float) -> void:
@@ -2322,9 +2325,14 @@ func _tick_take_horse(delta: float) -> void:
 		_taking_horse = -1
 		_mounted = true
 		_horse_left = false
-		_horse_hp = HORSE_HP_MAX
-		armory.treat_horse()                        # a fresh, sound horse under him
+		var health: Ep2CreatureHealth = Ep2CreatureHealth.of(_horse)
+		var wounds: int = health.max_hp - health.hp if health != null else 0
+		armory.take_horse(Ep2HorseCoat.coat_of(_horse), Ep2ArmoryState.FROM_HAMMER, wounds)     # shot under the outlaw, it is still shot
+		_horse_hp = HORSE_HP_MAX - armory.horse_wounds
+		_show_horse_blood()
 		eye_height = MOUNTED_EYE
+		for line in Ep2WorldFacts.fitting(["trail_lb_take_horse", "trail_lb_take_horse_hurt"], Ep2WorldFacts.now(armory, true, _sun)):
+			_say_trail_line(line)
 		if _hud != null:
 			_hud.objective = "Mounted again. Ride on to Logan's Lake."
 
@@ -2450,9 +2458,11 @@ func _retry_trail() -> void:
 		_bandits_root.queue_free()
 	_bandits_root = null
 	_bandits.clear()
-	# K7: a retry starts on Dude's horse again; an outlaw horse he took goes with the failed attempt
+	# a retry starts on the horse this attempt started on (the snapshot's); one he took during it goes with the failed attempt
 	_taking_horse = -1
-	if not _fallen_horses.is_empty():
+	if armory.horse_from == Ep2ArmoryState.FROM_HAMMER:
+		_fallen_horses.clear()
+	elif not _fallen_horses.is_empty():
 		var own: Node3D = _fallen_horses[0]
 		_fallen_horses.clear()
 		if _horse != null and is_instance_valid(_horse) and _horse != own:
@@ -2463,7 +2473,6 @@ func _retry_trail() -> void:
 			_horse.rotation = Vector3.ZERO
 			_horse.position.y = 0.0
 			_horse_anim = _find_horse_anim(_horse)
-			Ep2HorseCoat.ridden = str(handoff.get("horse_coat", "brown"))
 	if _carrion != null:
 		_carrion.clear()
 	if _vultures != null:
@@ -2478,7 +2487,7 @@ func _retry_trail() -> void:
 	_spawn_bandits()
 	_health = HEALTH_MAX
 	_horse_hp = HORSE_HP_MAX
-	_show_horse_blood()
+	Ep2HorseCoat.wear_his(_horse, armory)
 	_mounted = true
 	_horse_left = false
 	_unhorse_active = false

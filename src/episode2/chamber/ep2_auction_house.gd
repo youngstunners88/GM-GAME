@@ -117,6 +117,7 @@ const GRAND_DRESS := "res://src/episode2/extras/auction/grand_dress.gd"
 const CROWD_MORE := "res://src/episode2/extras/auction/crowd_more.gd"
 const NEW_PEOPLE := "res://src/episode2/extras/auction/new_people.gd"
 const AUCTION_CHATTER := "res://src/episode2/extras/auction/auction_chatter.gd"   # their ambient positional chatter
+const CROWD_LIFE := "res://src/episode2/extras/auction/crowd_life.gd"       # weight shifts and heads that follow the room
 const SEATED := "res://src/episode2/chamber/auction_hall/seated.gd"
 ## Two landmark oaks flanking the grounds' gate (z -44), staggered, clear of the lit road in, the tents, the visitor rigs and the heist's
 ## road out. [house-local trunk position, seed, size]. Procedural (extras/auction/oak/auction_oak.gd), streamed.
@@ -144,6 +145,7 @@ var _xaut_crate: Node3D
 var _xaut_next_open_ms: int = 0
 var _folk: Array = []                               # every shootable person but Jack
 var _chatter: Node3D = null                         # extras/auction/auction_chatter.gd once the new rich crowd is built
+var _life: Node = null                              # extras/auction/crowd_life.gd
 var _crowd: Array = []                              # bidders + watchers (react to the calls)
 var _sitters: Array = []                            # C11: [folk, seat, stand point] - seated audience (in _folk, not the answering _crowd)
 var _servers: Array = []                            # [folk, route, index, wait, pause clip]
@@ -801,6 +803,11 @@ func _people_job_list() -> Array:
 		jobs.append_array(load(NEW_PEOPLE).populate_steps(self, fresh))
 		jobs.append(func() -> void:
 			_crowd.append_array(fresh)
+			if Ep2Extras.has(CROWD_LIFE):
+				_life = load(CROWD_LIFE).new()
+				_life.name = "CrowdLife"
+				add_child(_life)
+				_life.call("setup", _crowd)
 			if Ep2Extras.has(AUCTION_CHATTER):
 				_chatter = load(AUCTION_CHATTER).new()
 				_chatter.name = "AuctionChatter"
@@ -1552,6 +1559,8 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 	# the new rich crowd's ambient chatter runs on the hall's own clock after the scripted lines for the frame
 	if _chatter != null:
 		_chatter.call("tick", delta, p)
+	if _life != null:
+		_life.call("tick", delta, p)
 
 
 ## The heist film takes the screen the moment he steps in: behind its first frame the room becomes its last (Ep2HeistAftermath).

@@ -294,6 +294,16 @@
    "text": "The horse is down. I will finish it on foot."
   },
   {
+   "id": "trail_lb_take_horse",
+   "speaker": "lil_blunt",
+   "text": "One of Hammer's horses, huh? Finders keepers, Jack. Come on, girl, you ride with the chill side now."
+  },
+  {
+   "id": "trail_lb_take_horse_hurt",
+   "speaker": "lil_blunt",
+   "text": "Hammer's horse, my ride. Thanks, Jack! Sorry about the bullet, girl. Let's get you to Logan."
+  },
+  {
    "id": "trail_lb_lake",
    "speaker": "lil_blunt",
    "text": "Logan's Lake. Easy now. Drink, then I go see Logan."
