@@ -17,6 +17,9 @@ import urllib.request
 
 BASE = "https://treg.to/call/"
 READ_CAP = 8000
+ITEM_CAP = 10
+TEXT_CAP = 300
+NOISE = re.compile(r"^(raw|_treg)$|avatar|thumb|cover|image|music|audio", re.I)
 KEY_NAMES = ("TREG_API_KEY", "TREG_TOKEN", "TREQ_API_KEY")
 
 
@@ -71,6 +74,24 @@ def page_text(reply, start=0, cap=READ_CAP, url=""):
         return "unknown reply shape:\n" + reply[:cap or None]
 
 
+def slim(value):
+    """Drop picture and bookkeeping fields, shorten long text and long lists."""
+    if isinstance(value, dict):
+        return {k: slim(v) for k, v in value.items() if not NOISE.search(k) and v not in (None, "", [], {})}
+    if isinstance(value, list):
+        return [slim(v) for v in value[:ITEM_CAP]]
+    if isinstance(value, str) and len(value) > TEXT_CAP and not value.startswith("http"):
+        return value[:TEXT_CAP] + "..."
+    return value
+
+
+def compact(reply):
+    try:
+        return json.dumps(slim(json.loads(reply)), ensure_ascii=False)
+    except ValueError:
+        return reply[:READ_CAP]
+
+
 def read_options(args):
     opts = {"--from": 0, "--max": READ_CAP}
     if len(args) % 2:
@@ -109,12 +130,12 @@ def main(argv):
         print(key_problem(key) or f"{name}: present, not expired (not yet proven by a call)")
         return 1 if key_problem(key) else 0
     if len(argv) == 2 and argv[0] == "search":
-        print(call("treg.web.search", {"q": argv[1]}))
+        print(compact(call("treg.web.search", {"q": argv[1]})))
     elif len(argv) >= 2 and argv[0] == "read":
         start, cap = read_options(argv[2:])
         print(page_text(call("treg.web.extract", {"url": argv[1]}), start, cap, argv[1]))
     elif len(argv) == 3 and argv[0] == "call":
-        print(call(argv[1], json.loads(argv[2])))
+        print(compact(call(argv[1], json.loads(argv[2]))))
     else:
         print(__doc__)
         return 2
