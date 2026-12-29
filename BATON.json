@@ -18,23 +18,12 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "codex/bound-film-redraw",
-      "sha": "096c1e79c83ae5502908d0bf74d34c30b2b6e2e4",
-      "aboard": [
-        [
-          "codex/bound-film-redraw",
-          "096c1e79c83ae5502908d0bf74d34c30b2b6e2e4"
-        ]
-      ],
-      "own": true
-    },
+    "train": null,
     "landed": {
-      "sha": "1b29fa1aef049435c55d6e556cf1f771015a6787",
+      "sha": "096c1e79c83ae5502908d0bf74d34c30b2b6e2e4",
       "branches": [
-        "codex/film-draw-pacing"
-      ],
-      "live": true
+        "codex/bound-film-redraw"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
