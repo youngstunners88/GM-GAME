@@ -13,27 +13,15 @@
         "why": "checks failed at ep2_playtest_dude_test, run 52311626360"
       }
     },
-    "suspects": [],
-    "train": {
-      "branch": "claude/train-20261229-1348-53c40a1d",
-      "sha": "53c40a1dceb3364b422033df5bfefd8452787ca2",
-      "aboard": [
-        [
-          "claude/epic-tesla-pv42hh",
-          "ad2cd277ddb019fadef8da1a5ed0f1103e36bb73"
-        ],
-        [
-          "claude/lucid-feynman-hxuhbl",
-          "f12aea3a1f59f9f40c68dc8cd5504c9be0bb502b"
-        ]
-      ]
-    },
+    "suspects": [
+      "claude/epic-tesla-pv42hh"
+    ],
+    "train": null,
     "landed": {
-      "sha": "f7b96372ad30e918721e462f28eea8e1685ee2f4",
+      "sha": "f27b1dcb79d30006dcd2333543a033fb48e51621",
       "branches": [
         "claude/lucid-feynman-hxuhbl"
-      ],
-      "live": true
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
