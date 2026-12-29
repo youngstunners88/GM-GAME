@@ -29,6 +29,8 @@ const WAIT_BAR_AFTER := 0.5
 const WAIT_BAR_SIZE := Vector2(260.0, 6.0)
 var _last_frame: TextureRect = null
 var _wait_bar: ColorRect = null
+var _wait_fraction := 0.0
+var _waiting := false
 var _wait_since_ms: int = 0
 var _video: VideoStreamPlayer = null
 var _t: float = 0.0
@@ -125,6 +127,9 @@ func _letterbox() -> void:
 	if _last_frame != null:
 		_last_frame.position = _video.position
 		_last_frame.size = _video.size
+		_last_frame.pivot_offset = _last_frame.size * 0.5
+	if _wait_bar != null:
+		_layout_wait_bar()
 
 
 func start() -> void:
@@ -137,6 +142,8 @@ func start() -> void:
 
 
 func _process(delta: float) -> void:
+	if _waiting:
+		show_wait(0.0)
 	if _finishing:
 		_black_frames += 1
 		_try_emit_finished()
@@ -240,7 +247,13 @@ func _finish() -> void:
 	var video_t: float = film_end_position()
 	if _video and is_instance_valid(_video):
 		if hold_picture:
-			_keep_picture()
+			_waiting = true
+			_wait_since_ms = Time.get_ticks_msec()
+			# The decoder rewinds on EOS. Never bind its cleared texture as a still.
+			if finish_reason in ["end", "decoder_early", "stall"]:
+				_video.visible = false
+			else:
+				_keep_picture()
 		else:
 			_video.stop()
 			_video.visible = false
@@ -277,22 +290,32 @@ func is_holding_picture() -> bool:
 
 
 ## 0..1 of what the owner is making ready behind the held picture. A thin bar shows it once the wait is long enough to notice.
-func show_wait(fraction: float) -> void:
-	if _last_frame == null or Time.get_ticks_msec() - _wait_since_ms < int(WAIT_BAR_AFTER * 1000.0):
+func show_wait(fraction: float, draw_now: bool = false) -> void:
+	if not _waiting:
+		return
+	_wait_fraction = maxf(_wait_fraction, clampf(fraction, 0.0, 1.0))
+	if not draw_now and Time.get_ticks_msec() - _wait_since_ms < int(WAIT_BAR_AFTER * 1000.0):
 		return
 	if _wait_bar == null:
 		var back := ColorRect.new()
 		back.color = Color(0.18, 0.12, 0.08)
-		back.size = WAIT_BAR_SIZE
-		var view: Vector2 = get_viewport().get_visible_rect().size
-		back.position = Vector2((view.x - WAIT_BAR_SIZE.x) * 0.5, view.y - 42.0)
 		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_wait_bar = ColorRect.new()
 		_wait_bar.color = Color(1.0, 0.72, 0.25)
 		_wait_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		back.add_child(_wait_bar)
 		add_child(back)
-	_wait_bar.size = Vector2(maxf(_wait_bar.size.x, WAIT_BAR_SIZE.x * clampf(fraction, 0.0, 1.0)), WAIT_BAR_SIZE.y)
+		_layout_wait_bar()
+	var width: float = _wait_bar.get_parent().size.x
+	_wait_bar.size = Vector2(width * _wait_fraction, WAIT_BAR_SIZE.y)
+
+
+func _layout_wait_bar() -> void:
+	var back := _wait_bar.get_parent() as ColorRect
+	var view := get_viewport().get_visible_rect().size
+	back.size = Vector2(minf(WAIT_BAR_SIZE.x, view.x * 0.8), WAIT_BAR_SIZE.y)
+	back.position = Vector2((view.x - back.size.x) * 0.5, maxf(0.0, view.y - 42.0))
+	_wait_bar.size.x = _wait_fraction * back.size.x
 
 
 ## Where the film's picture/sound is right now, in film seconds. Uses the decoder's own clock while it is still
@@ -303,7 +326,9 @@ func film_end_position() -> float:
 	if _video and is_instance_valid(_video):
 		pos = maxf(_video.stream_position, 0.0)
 	if pos < 0.25:
-		pos = minf(_t, seconds)
+		# Theora resets to zero before emitting finished. Physics time can
+		# lag behind the last decoded frame on a busy machine.
+		pos = _last_pos if _last_pos >= 0.25 else minf(_t, seconds)
 	return pos
 
 
@@ -344,6 +369,7 @@ func _try_emit_finished() -> void:
 
 ## After the owner has built its scene behind the film: dissolve the black (or the held picture) and free the film.
 func release(seconds: float = 0.8) -> void:
+	_waiting = false
 	if _bg == null or not is_inside_tree():
 		queue_free()
 		return

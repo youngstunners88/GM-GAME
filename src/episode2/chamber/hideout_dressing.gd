@@ -67,9 +67,11 @@ func _build(visuals: Node3D) -> Dictionary:
 	_gold.metallic_specular = 0.7
 	_leather = _plain(Color(0.28, 0.15, 0.09), 0.7, 0.0)
 	_dress_palette()
+	await _breathe()
 	_alcove()
 	await _breathe()
 	_authored_architecture()
+	await _breathe()
 	_finish_forge()
 	await _breathe()
 	_joinery_and_lanterns()
@@ -77,14 +79,17 @@ func _build(visuals: Node3D) -> Dictionary:
 	_entry_wall()
 	await _breathe()
 	var poster := _poster()
+	await _breathe()
 	_trophies()
 	await _breathe()
-	var gat: Node3D = _gatling(Vector3(-4.0, 0.0, 7.2), -2.21)
+	var gat: Node3D = await _gatling(Vector3(-4.0, 0.0, 7.2), -2.21)
+	await _breathe()
 	_gun_wall()
 	await _breathe()
 	_whiskey_table(WHISKEY_TABLE_POS)
 	await _breathe()
 	_rug(Vector3(0.9, 0.045, 4.4))
+	await _breathe()
 	_braziers()
 	await _breathe()
 	_gold_and_cart()
@@ -498,17 +503,44 @@ func _revolver(root: Node3D) -> void:
 
 
 ## The Colt Gatling (Meshy): brass breech, six barrels, wooden tripod. Its muzzle is model -X; `yaw` turns it.
+func _warm_post(gun: Node3D) -> void:
+	var sets := {}
+	for mesh in gun.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh == null:
+			continue
+		for i in mesh.mesh.get_surface_count():
+			var mat: Material = mesh.get_active_material(i)
+			if mat != null:
+				var id := Ep2Pbr.set_for(mat.resource_name)
+				if Ep2GatlingPost.DRESS_INDOORS.has(mat.resource_name):
+					id = Ep2GatlingPost.DRESS_INDOORS[mat.resource_name][0]
+				if id != "":
+					sets[id] = true
+	for id in sets:
+		await Ep2Pbr.warm_set(id)
+
+
 func _gatling(pos: Vector3, yaw: float) -> Node3D:
 	if Ep2Extras.has(Ep2Extras.GATLING):
-		var src: Node = (load(Ep2Extras.GATLING) as PackedScene).instantiate()
+		var model := load(Ep2Extras.GATLING) as PackedScene
+		await _breathe()
+		var src: Node = model.instantiate()
 		var post: Node3D = src.find_child("Gatling_Post", true, false) as Node3D
 		if post != null:
-			var gun: Node3D = post.duplicate() as Node3D
+			var gun := post
+			post.get_parent().remove_child(post)
 			gun.transform = Transform3D(Basis(Vector3.UP, yaw + GATLING_YAW_FIX), pos)
 			gun.name = "ColtGatling"
 			_v.add_child(gun)
-			Ep2Pbr.dress(gun, Ep2GatlingPost.DRESS_INDOORS, [], true)     # the kit's intended dark iron / stone in the fire-lit room
 			src.free()
+			# Only the post is on screen. Warm its texture maps in slices,
+			# without loading materials for the rest of the shooting yard.
+			if _slice and Ep2Pbr.available():
+				var work := Ep2Slice.new()
+				var warm := _warm_post.bind(gun)
+				while not work.advance(warm, 2.0):
+					await _breathe()
+			Ep2Pbr.dress(gun, Ep2GatlingPost.DRESS_INDOORS, [], true)     # the kit's intended dark iron / stone in the fire-lit room
 			_blockers.append([Vector2(pos.x, pos.z), 1.1])
 			return gun
 		src.free()
