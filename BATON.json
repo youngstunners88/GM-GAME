@@ -1411,18 +1411,6 @@
   },
   "runs": [
     {
-      "id": 52095700276,
-      "at": 1798367695,
-      "branch": "master",
-      "result": "success",
-      "min": 3.3,
-      "failed": [],
-      "slow": [
-        "Secret scan (gitleaks)",
-        61
-      ]
-    },
-    {
       "id": 52098892287,
       "at": 1798369437,
       "branch": "master",
@@ -1888,6 +1876,18 @@
       "slow": [
         "Checkout code",
         140
+      ]
+    },
+    {
+      "id": 52552172790,
+      "at": 1798557976,
+      "branch": "master",
+      "result": "success",
+      "min": 3.0,
+      "failed": [],
+      "slow": [
+        "Checkout code",
+        69
       ]
     }
   ]
