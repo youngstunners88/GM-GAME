@@ -6,11 +6,11 @@ Written by `scripts/ship.py`; do not edit.
 baton:  held
 holder: github-robot session github-r, last seen 2026-12-29 10:38 UTC
 lease:  until 2026-12-29 11:53 UTC
-train:  codex/bound-film-redraw
+train:  claude/train-20261229-1038-4eeeb953
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
+aboard: claude/ep2-auction-tripo7
 HELD:   codex/dialogue-sharps (checks failed at ep2_playtest_dude_test, run 52311626360). Its builder fixes it, then runs ship-train.py ready
-HELD:   claude/ep2-auction-tripo7 (checks failed at ep2_m5_solid_bodies_test, run 52464349536). Its builder fixes it, then runs ship-train.py ready
 landed: 096c1e79 codex/bound-film-redraw (live)
 checks: last 15 checks: 0 failed, 3.3 min typical. Slowest: Checkout code (139s)
 account: acct-9e9d83 working

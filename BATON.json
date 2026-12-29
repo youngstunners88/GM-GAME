@@ -5,20 +5,25 @@
   "session": "github-robot",
   "seen": 1798540728.167169,
   "lease_until": 1798545228.167169,
-  "train": "codex/bound-film-redraw",
+  "train": "claude/train-20261229-1038-4eeeb953",
   "auto": {
     "held": {
       "codex/dialogue-sharps": {
         "mark": "a79b880791446d8b8992fcf5d398162cbb02f06a",
         "why": "checks failed at ep2_playtest_dude_test, run 52311626360"
-      },
-      "claude/ep2-auction-tripo7": {
-        "mark": "1ea449d5ddc8be619d5cff05d3dee153598db4d0",
-        "why": "checks failed at ep2_m5_solid_bodies_test, run 52464349536"
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261229-1038-4eeeb953",
+      "sha": "4eeeb953a3750c2210995885c96007fb8273ab39",
+      "aboard": [
+        [
+          "claude/ep2-auction-tripo7",
+          "9bafaf05d2b3f46b230f01c2fa4498c49effa9d0"
+        ]
+      ]
+    },
     "landed": {
       "sha": "096c1e79c83ae5502908d0bf74d34c30b2b6e2e4",
       "branches": [
