@@ -1448,13 +1448,6 @@
       "session": "79ef007d-51f9-5c71-b616-15d9afbf16e7",
       "state": "working",
       "at": 1798403858.67323
-    },
-    "claude/jolly-meitner-q6utgf": {
-      "brief": "Task: founder doc 2026-12-29. 1) Sharps 1874 grip like his new reference: both thumbs on the side of the gun, support hand cradling the fore-end from below, no glove over the barrel. 2) Hattie (woods archer bear) and other bears must not just drop dead: when Inferno shoots one it must be clear it was him. 3) Stockpile people stand frozen: find why and fix. 4) Cows: graze with the mouth on the grass, fix the chest deformation. Context: src/episode2 (ep2_armory_gun_view, woods_quad, extras/stockpile, ep2_cow_rig). Constraints: founder locks, ask before paid models. Done: a gate per item that fails on the old game, before/after pictures, a skill per fix, STATUS, ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "4af54173-05e9-5dae-9001-d2374de061da",
-      "state": "working",
-      "at": 1798519786.856871
     }
   },
   "playtest": {
