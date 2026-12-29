@@ -9,11 +9,10 @@ lease:  until 2026-12-29 16:29 UTC
 train:  claude/train-20261229-1446-26b7c118
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
-aboard: claude/inferno-gun-goes-off
 HELD:   codex/dialogue-sharps (checks failed at ep2_playtest_dude_test, run 52311626360). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/epic-tesla-pv42hh (checks failed at ep2_cargo_hill_test, run 52536160714). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/gifted-keller-35dhyj (checks failed at ep2_road_prestige_test, run 52541034059). Its builder fixes it, then runs ship-train.py ready
-landed: fa704ead claude/ep2-auction-tripo7 (live)
+landed: 26b7c118 claude/inferno-gun-goes-off (deploy not proven yet)
 checks: last 15 checks: 0 failed, 3.1 min typical. Slowest: Checkout code (140s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working

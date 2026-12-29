@@ -22,23 +22,12 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261229-1446-26b7c118",
-      "sha": "26b7c118121b8779e00f55c8e1c343eeea1fe742",
-      "aboard": [
-        [
-          "claude/inferno-gun-goes-off",
-          "fe4c8fa8d5023d63c862b3dcf9af8145a1c865d0"
-        ]
-      ],
-      "retried": true
-    },
+    "train": null,
     "landed": {
-      "sha": "fa704eadd23d010bb1f0eb27db34689a3c616295",
+      "sha": "26b7c118121b8779e00f55c8e1c343eeea1fe742",
       "branches": [
-        "claude/ep2-auction-tripo7"
-      ],
-      "live": true
+        "claude/inferno-gun-goes-off"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
