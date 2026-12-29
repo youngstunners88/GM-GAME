@@ -77,10 +77,11 @@ func _frame() -> void:
 			if br.actor.visible and (not br.is_dead() or str(br.get_meta("killed_by", "")) == "bull"):
 				var chest: Vector3 = br.actor.global_position + Vector3.UP * br.actor.height_m * 0.6
 				off = minf(off, rad_to_deg(_axis_before.angle_to(chest - _stock_before)))
-		var bang: AudioStreamPlayer3D = _bang()
+		var ears: Array = [_ear("left"), _ear("right")]
+		var eye: Transform3D = w.get_viewport().get_camera_3d().global_transform
+		var side: float = (_mouth_before - eye.origin).normalized().dot(eye.basis.x)
 		_rounds.append({"t": _t, "off": off, "shown": rifle.is_visible_in_tree(), "axis": _axis_before,
-			"bang": bang != null, "bang_off": bang.global_position.distance_to(_mouth_before) if bang != null else INF,
-			"loud": _loudness(bang), "flash": 0.0, "smoke": 0.0, "kick": 0.0})
+			"loud": maxf(ears[0], ears[1]), "side_ok": absf(side) < 0.1 or (ears[1] > ears[0]) == (side > 0.0), "flash": 0.0, "smoke": 0.0, "kick": 0.0})
 	if not _rounds.is_empty():
 		var r: Dictionary = _rounds.back()
 		if _t - float(r.t) < 0.6:
@@ -99,21 +100,14 @@ func _frame() -> void:
 	_stock_before = rifle.global_transform * Ep2BullHipFire.WRIST_GRIP
 
 
-func _bang() -> AudioStreamPlayer3D:
-	var last: AudioStreamPlayer3D = null
+## Decibels the newest bang plays at in one ear (-80: it does not). It must be a plain player: a 3D one loses its crack in the browser.
+func _ear(which: String) -> float:
+	var db := -80.0
 	for n in w._visuals.get_children():
-		var p := n as AudioStreamPlayer3D
-		if p != null and p.playing and p.stream != null and p.stream.resource_path.contains("winchester_shot"):
-			last = p
-	return last
-
-
-## Decibels of the bang at Lil Blunt's ear, from the player's own settings (inverse distance, as the engine does it).
-func _loudness(p: AudioStreamPlayer3D) -> float:
-	if p == null:
-		return -80.0
-	var d: float = p.global_position.distance_to(w.get_viewport().get_camera_3d().global_position)
-	return minf(p.volume_db + linear_to_db(p.unit_size / maxf(d, 0.01)), p.max_db) + linear_to_db(maxf(1.0 - d / p.max_distance, 0.0001))
+		var p := n as AudioStreamPlayer
+		if p != null and p.playing and str(p.name).contains("BullBang_" + which):
+			db = p.volume_db
+	return db
 
 
 func _seen(what: String) -> bool:
@@ -126,9 +120,8 @@ func _judge(where: String) -> void:
 	check(where + ": he fires", n >= 3, "%d rounds" % n)
 	check(where + ": every round leaves a drawn rifle that already points at the bear", n > 0 and wide.is_empty(),
 		"%d of %d from a rifle off the bear, worst %.0f deg" % [wide.size(), n, _worst("off", true)])
-	check(where + ": every round is heard from his muzzle", n > 0 and _rounds.all(func(r: Dictionary) -> bool: return bool(r.bang) and float(r.bang_off) < 0.6),
-		"furthest %.2f m from it" % _worst("bang_off", true))
-	check(where + ": ...at full voice at Lil Blunt's ear", n > 0 and _worst("loud", false) > 0.0, "quietest %.1f dB" % _worst("loud", false))
+	check(where + ": every round bangs as loud as Lil Blunt's own gun", n > 0 and _worst("loud", false) > 3.0, "quietest %.1f dB" % _worst("loud", false))
+	check(where + ": ...louder in the ear on Inferno's side", n > 0 and _rounds.all(func(r: Dictionary) -> bool: return bool(r.side_ok)))
 	# 8 physics steps can pass in one drawn frame, so anything shorter than that may never be drawn on a slow machine
 	check(where + ": the flash outlasts the slowest drawn frame", n > 0 and _worst("flash", false) > 8.0 * DT, "shortest %.2f s" % _worst("flash", false))
 	check(where + ": smoke hangs at the muzzle", n > 0 and _worst("smoke", false) > 0.5, "shortest %.2f s" % _worst("smoke", false))

@@ -17,7 +17,9 @@ fired the round, not his gun: with the alarm still on, a new bear was shot with 
    barrel is up and has pointed at that bear for 0.12 s, on foot and on the quad's mount. Never add a path round it; no rifle, no kill.
    The bear is hit `BULL_ROUND_S` (0.1 s) after the bang, never on the same frame.
 3. **Nobody may miss it.** `Ep2MuzzleBlast`: flash, light and smoke that never age before they were drawn once (8 physics steps can pass in one slow
-   frame) and grow with the distance to the viewer. The bang (`_bull_bang`) is as loud as Lil Blunt's own gun and comes from Inferno's side.
+   frame) and grow with the distance to the viewer. The bang (`_bull_bang`) is as loud as Lil Blunt's own gun and comes from Inferno's side: two plain
+   players, one per ear. Never an `AudioStreamPlayer3D`: in the browser its volume arrives a frame late, so a slow frame swallows the crack
+   (measured: first 50 ms at -39 dB on 150 ms frames; plain player -12 dB). Desktop recordings do not show this.
 4. **Show the whole chain:** he raises the rifle, muzzle flash, tracer from the MUZZLE to the wound (`_tracer`), blood, her cry, she falls.
    A miss has its tracer and its mark on the ground too.
 5. **Name it:** `INFERNO SHOT HATTIE` (`_claim_kill`). Nothing may write over it: his own noise is no reason to scold the player.

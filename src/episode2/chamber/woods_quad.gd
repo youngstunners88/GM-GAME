@@ -2519,13 +2519,29 @@ func _tick_bull_rounds(delta: float) -> void:
 			_claim_kill(br)
 
 
-## The bang of his rifle: as loud as Lil Blunt's own anywhere near him, still a gunshot across the wood, and always from where he stands.
+const BULL_BANG_DB := 4.0                  # as loud as Lil Blunt's own rifle
+const BULL_BANG_NEAR := 24.0               # m within which it loses nothing
+
+
+## The bang of his rifle: as loud as Lil Blunt's own anywhere near him, still a gunshot across the wood, and from Inferno's side. One plain
+## player per ear, because the browser starts a 3D player at no volume and sets it a frame later: on a slow frame the crack is lost.
 func _bull_bang(at: Vector3) -> void:
-	var p: AudioStreamPlayer3D = _sfx3d("ep2_winchester_shot_%d" % (1 + _bull_shots % 3), at, 4.0, 0.92, 200.0)
-	if p != null:
-		p.max_db = 4.0
-		p.unit_size = 24.0
-		p.attenuation_filter_cutoff_hz = 20500.0
+	var eye: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	var to: Vector3 = at - eye.global_position if eye != null else Vector3.ZERO
+	var side: float = to.normalized().dot(eye.global_transform.basis.x) if eye != null else 0.0      # -1 at his left ear, 1 at his right
+	var far: float = minf(1.0, BULL_BANG_NEAR / maxf(to.length(), 0.01))
+	for ear in [["left", side], ["right", -side]]:
+		var st: AudioStream = _sound("ep2_inferno_shot_%s" % ear[0])
+		if st == null:
+			continue
+		var p := AudioStreamPlayer.new()
+		p.name = "BullBang_%s" % ear[0]
+		p.stream = st
+		p.bus = "SFX"
+		p.volume_db = BULL_BANG_DB + linear_to_db(far * (1.0 - 0.7 * maxf(float(ear[1]), 0.0)))
+		_visuals.add_child(p, true)
+		p.play()
+		p.finished.connect(p.queue_free)
 
 
 ## Inferno's kill is named as his.
@@ -3923,10 +3939,10 @@ func _sound(id: String) -> AudioStream:
 
 
 ## A one-shot positional sound in the wood (growls, roars, bowstrings, arrows, Inferno's rifle).
-func _sfx3d(id: String, at: Vector3, db: float = 0.0, pitch: float = 1.0, max_d: float = 60.0) -> AudioStreamPlayer3D:
+func _sfx3d(id: String, at: Vector3, db: float = 0.0, pitch: float = 1.0, max_d: float = 60.0) -> void:
 	var st: AudioStream = _sound(id)
 	if st == null or _visuals == null:
-		return null
+		return
 	var p := AudioStreamPlayer3D.new()
 	p.stream = st
 	p.bus = "SFX"
@@ -3938,7 +3954,6 @@ func _sfx3d(id: String, at: Vector3, db: float = 0.0, pitch: float = 1.0, max_d:
 	p.global_position = at
 	p.play()
 	p.finished.connect(p.queue_free)
-	return p
 
 
 ## Bodies stay until this encounter is disposed or retried. Search is a once-only resource transaction.
