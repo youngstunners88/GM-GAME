@@ -3,7 +3,7 @@
 
   treg_free.py check                       is there a usable key?
   treg_free.py search "godot 4.3 web audio crackle"
-  treg_free.py read https://docs.godotengine.org/...
+  treg_free.py read https://docs.godotengine.org/... [--max 8000] [--from 0]
   treg_free.py call treg.reddit.search.posts '{"q": "..."}'
 """
 import base64
@@ -16,6 +16,7 @@ import urllib.error
 import urllib.request
 
 BASE = "https://treg.to/call/"
+READ_CAP = 8000
 KEY_NAMES = ("TREG_API_KEY", "TREG_TOKEN", "TREQ_API_KEY")
 
 
@@ -52,6 +53,35 @@ def free_id(tool):
     return base + ":free"
 
 
+def page_text(reply, start=0, cap=READ_CAP, url=""):
+    """A read reply cut down to the page's own text. cap 0 means no limit."""
+    try:
+        pages = json.loads(reply)["output"]["pages"]
+        parts = []
+        for page in pages:
+            text = page.get("markdown") or ""
+            if not text:
+                parts.append(f"{page.get('final_url') or url}: no text came back")
+                continue
+            end = min(len(text), start + cap) if cap else len(text)
+            more = f", next: --from {end}" if end < len(text) else ""
+            parts.append(f"{page.get('final_url') or url} [{start}-{end} of {len(text)} chars{more}]\n{text[start:end]}")
+        return "\n\n".join(parts) or "no page came back"
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return "unknown reply shape:\n" + reply[:cap or None]
+
+
+def read_options(args):
+    opts = {"--from": 0, "--max": READ_CAP}
+    if len(args) % 2:
+        raise ValueError("an option needs a number")
+    for name, value in zip(args[::2], args[1::2]):
+        if name not in opts or not value.isdigit():
+            raise ValueError("bad option: " + name)
+        opts[name] = int(value)
+    return opts["--from"], opts["--max"]
+
+
 def call(tool, body):
     name, key = find_key()
     problem = key_problem(key)
@@ -80,8 +110,9 @@ def main(argv):
         return 1 if key_problem(key) else 0
     if len(argv) == 2 and argv[0] == "search":
         print(call("treg.web.search", {"q": argv[1]}))
-    elif len(argv) == 2 and argv[0] == "read":
-        print(call("treg.web.extract", {"url": argv[1]}))
+    elif len(argv) >= 2 and argv[0] == "read":
+        start, cap = read_options(argv[2:])
+        print(page_text(call("treg.web.extract", {"url": argv[1]}), start, cap, argv[1]))
     elif len(argv) == 3 and argv[0] == "call":
         print(call(argv[1], json.loads(argv[2])))
     else:
