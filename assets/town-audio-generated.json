@@ -7248,5 +7248,29 @@
     "model_id": "eleven_v4",
     "seconds": 3.447125,
     "start_seconds": 0.057875
+  },
+  "trail_lb_take_horse": {
+    "source_hash": "0323f328f9f6e63cf6b1aebf3a184a61964f46afc11110a9f08e47b6714f6b3b",
+    "processing_version": 2,
+    "sha256": "4802c184301deaee001a3a2bd51c564dc6bf690dadda3a588c01dd6c6484b774",
+    "bytes": 36088,
+    "text": "One of Hammer's horses, huh? Finders keepers, Jack. Come on, girl, you ride with the chill side now.",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 6.705042,
+    "start_seconds": 0
+  },
+  "trail_lb_take_horse_hurt": {
+    "source_hash": "013a8904fcc623f67dc300907590e49c3ed9fd335ba53f0c940303a9989e2ed4",
+    "processing_version": 2,
+    "sha256": "8c428d32fb3c4825b9760a737f6062a2cc5286897ffed6731ac9f8e2bbc54eec",
+    "bytes": 34282,
+    "text": "Hammer's horse, my ride. Thanks, Jack! Sorry about the bullet, girl. Let's get you to Logan.",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 6.605,
+    "start_seconds": 0
   }
 }
