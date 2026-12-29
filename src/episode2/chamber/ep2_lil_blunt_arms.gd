@@ -105,6 +105,7 @@ static func open_round(hand: Node3D, left: bool, r: float, reach: float = 0.34, 
 			up = up.get_parent()
 		var back: Transform3D = to_hand.affine_inverse()
 		var out := ArrayMesh.new()
+		mi.set_meta("glove", mi.get_meta("glove", mi.mesh))          # the glove this bent copy is made from
 		for i in mi.mesh.get_surface_count():
 			var a: Array = mi.mesh.surface_get_arrays(i)
 			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]

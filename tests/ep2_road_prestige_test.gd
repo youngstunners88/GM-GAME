@@ -179,7 +179,7 @@ func _claim(road: AuctionRoadChamber) -> void:
 	check("once they wave him on the certificate is put away and the rifle comes back", not cert.is_out() and not road._viewmodel_lowered())
 
 
-## The hand on the paper is the hand on his guns: same mesh source, same material resource, same size, same light layer, no stand-in parts.
+## The hand on the paper is the hand on his guns: same source glove (a grip may bend it), same material resource, same size, same light layer, no stand-in parts.
 func _weapon_hand(cert: Ep2CertificateShow) -> void:
 	var rifle: Node3D = Ep2ArmoryGunView.make(Ep2ArmoryState.BUFF)
 	var on_gun: Node3D = rifle.find_child("GunHandLeft", true, false) as Node3D
@@ -196,7 +196,7 @@ func _weapon_hand(cert: Ep2CertificateShow) -> void:
 			var mi := n as MeshInstance3D
 			row[str(mi.name)] = [mi.mesh.surface_get_material(0), mi.material_override, mi.get_surface_override_material(0)]
 			if mi.name != &"ForearmSkin":
-				row[str(mi.name)].append(mi.mesh)
+				row[str(mi.name)].append(mi.get_meta("glove", mi.mesh))
 		parts.append(row)
 	same = parts[0] == parts[1]
 	check("...the same glove mesh, bracer and forearm skin, nothing re-tinted", same, str(parts[1].keys()))
