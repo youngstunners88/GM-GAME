@@ -1,6 +1,13 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
-- 2026-12-29 (newest): **Continuity: Hammer's horse, and the Sharps from the lake** (ready, ships on the next train). Before / after: `docs/founder-feedback/2026-12-29_continuity/`.
+- 2026-12-29 (newest): **Day-88, the skateboard, the auction ride, the Sharps** (ready, ships on the next train). Pictures: `docs/founder-feedback/2026-12-29_day88_board_sharps/`.
+  - **Shipment lost:** he goes back to the barrack before (gate 3 to barrack 2, gate 2 or 1 to barrack 1), with the hearts, ammo and BTC he had there. The crate is never behind him. If he dies himself, he still replays the gate he is in.
+  - **Men on the rafts and on the ridge:** nobody stands waiting. Every gate has at least one sniper on his belly. Others fire standing, then from one knee, and duck in between. Snipers aim longer and hit more often. Four of the 14 men on the ridge lie on their bellies.
+  - **Skateboard:** once the Shipment is in, a ramp opens from the ridge to the dock and Rich sells the board for exactly 2 BTC. E to ride. Dock to Logan's Lake takes about 32 seconds, against 75 running. Rich's lines are text only, not recorded yet.
+  - **Auction, exact fix:** at the AUCTION GROUNDS sign he was held until the road was built, and the game gave that work to another room. Now the road is built first and he rides on while it finishes: about 3 seconds instead of 16.
+  - **Sharps:** the torn finger, the torn stump on the barrel and the scrap of glove behind it (your two circles) are gone.
+  - **Tested:** three new tests (53 checks), two new Sharps checks. Not checked: a browser, a phone, the board's rolling sound by ear.
+- 2026-12-29: **Continuity: Hammer's horse, and the Sharps from the lake** (ready, ships on the next train). Before / after: `docs/founder-feedback/2026-12-29_continuity/`.
   - **The horse:** the one he takes from Hammer's man is the same horse at Logan's Lake and on the auction road: same coat, same bullet wound, also after saving. Before, the lake was built early with Dude's horse in it, and the wound vanished when he mounted.
   - **Cheeky line:** two lines are written and wired (sound horse, shot horse). They are silent until recorded in his voice; this session has no ElevenLabs key. The screen says "Hammer's horse. Yours now."
   - **The Sharps:** from the DAY-88 RIVER sign he now hits the men he sees on the ridge. They were only a picture there. A man shot from the lake falls, pays 0.25 BTC, and is lying there when Lil Blunt climbs up. The others near him turn towards the shot; they do not fire back until he is on the ridge.
