@@ -30,7 +30,8 @@
           "claude/inferno-gun-goes-off",
           "fe4c8fa8d5023d63c862b3dcf9af8145a1c865d0"
         ]
-      ]
+      ],
+      "retried": true
     },
     "landed": {
       "sha": "fa704eadd23d010bb1f0eb27db34689a3c616295",
