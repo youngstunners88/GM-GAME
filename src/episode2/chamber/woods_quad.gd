@@ -1935,6 +1935,7 @@ func _tick(delta: float) -> void:
 	if rim != null:
 		rim.tick(delta)
 		wolves.tick(delta)
+	_tick_bull_rounds(delta)
 	_tick_arrows(delta)
 	_tick_player_arrows(delta)
 	_tick_footsteps(delta)
@@ -2367,13 +2368,14 @@ func _tick_bull_defence(delta: float) -> void:
 		var ci: int = int(_line_idx.get("cover", 0))
 		_line_idx["cover"] = ci + 1
 		_begin_carry_line(str(BULL_COVER[ci % BULL_COVER.size()]))
+	if _bull.is_walking():
+		_bull.stop()                                   # he plants his feet to shoot
 	_bull.face_point(threat.actor.position)
 	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero")
 	if hero:
-		hero.aim_at(threat.actor.global_position + Vector3.UP * threat.actor.height_m * 0.6)
-	if _bull_fire_cd <= 0.0 and _bull.is_facing(threat.actor.position, 0.35):
+		hero.aim_at(_bear_chest(threat))
+	if _bull_fire_cd <= 0.0 and _bull_fire_at(threat, 0.72 if struggling else 0.55):
 		_bull_fire_cd = (1.0 + _rng.randf() * 0.4) if struggling else (1.6 + _rng.randf() * 0.6)
-		_bull_fire_at(threat, 0.72 if struggling else 0.55)
 
 
 const RIDE_STEADY_RANGE := 11.0            # a bear further than this, on a straight, gets a steadier shot
@@ -2387,9 +2389,9 @@ func _tick_bull_ride_cover(delta: float) -> void:
 	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero if _bull != null else null
 	if hero != null and hero.ride_busy():
 		if _ride_bear != null and not _ride_bear.is_dead():
-			hero.ride_target = _ride_bear.actor.position + Vector3(0.0, _ride_bear.actor.height_m * 0.6, 0.0)
-		if hero.take_ride_shot() and _ride_bear != null and not _ride_bear.is_dead():
-			_bull_fire_at(_ride_bear, _ride_chance)
+			hero.ride_target = _bear_chest(_ride_bear)
+			if hero.ride_shot_waiting() and _bull_fire_at(_ride_bear, _ride_chance):
+				hero.take_ride_shot()
 		return
 	if _bull_ride_cd > 0.0 or _bull == null or _player_pos.z > FOREST_END_Z:
 		return
@@ -2409,7 +2411,7 @@ func _tick_bull_ride_cover(delta: float) -> void:
 			best = br
 	if best == null:
 		return
-	var aim_at: Vector3 = best.actor.position + Vector3(0.0, best.actor.height_m * 0.6, 0.0)
+	var aim_at: Vector3 = _bear_chest(best)
 	var hip: Ep2BullHipFire = Ep2BullHipFire.of(_bull)
 	if hero != null and hip != null and hip.gun_valid and hip.bars >= 0.999:
 		var to: Vector3 = aim_at - hip.gun_rest * Ep2BullHipFire.FORE_GRIP
@@ -2423,7 +2425,7 @@ func _tick_bull_ride_cover(delta: float) -> void:
 		_ride_bear = best
 		_ride_chance = 0.8 if best_d > RIDE_STEADY_RANGE and straight else (0.6 if hurt else 0.45)
 	else:
-		_bull_fire_at(best, 0.72 if hurt else 0.5)
+		return                                                             # no rifle on the mount yet: nothing to shoot with
 	_bull_ride_cd = (1.7 if hurt else 2.6) + _rng.randf() * 0.7
 	_bull_ride_shots += 1
 	if _health <= 1 and _bark_cd <= 0.0 and _hold <= 0.0:
@@ -2461,27 +2463,33 @@ func _boughs_between(a: Vector2, b: Vector2) -> bool:
 	return false
 
 
-## Inferno's round. It is seen to leave his barrel and seen to land, and it only ever kills a bear in Lil Blunt's sight.
-func _bull_fire_at(br: Ep2BearBrain, hit_chance: float = 0.55) -> void:
-	_bull_shots += 1
-	var target: Vector3 = br.actor.position + Vector3(0.0, br.actor.height_m * 0.6, 0.0)
+func _bear_chest(br: Ep2BearBrain) -> Vector3:
+	return br.actor.global_position + Vector3(0.0, br.actor.height_m * 0.6, 0.0)
+
+
+const BULL_ROUND_S := 0.10                 # s between the bang and the blow: the shot is seen before the bear is hurt
+var _bull_rounds: Array = []               # Inferno's rounds on their way: [bear, seconds left, the wound from its chest]
+
+
+## Inferno's round, the only way he hurts a bear: his gun goes off (or nothing happens and this is false), and the round lands a moment
+## later. It only ever kills a bear in Lil Blunt's sight.
+func _bull_fire_at(br: Ep2BearBrain, hit_chance: float = 0.55) -> bool:
+	var target: Vector3 = _bear_chest(br)
 	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero")
-	var muzzle: Vector3 = hero.fire_at(target) if hero else _bull.position + Vector3.UP * 1.5
-	_flash(muzzle)
-	_sfx3d("ep2_winchester_shot_%d" % (1 + _bull_shots % 3), muzzle, 3.0, 0.92, 140.0)
-	var hits: bool = _rng.randf() < hit_chance and (br.hp > 1 or _bear_in_his_sight(br))
-	if hits:
-		var outward: Vector3 = _bull.position - target
+	if hero == null or not hero.gun_on(target):
+		return false
+	_bull_shots += 1
+	var muzzle: Vector3 = hero.fire_at(target)
+	Ep2MuzzleBlast.fire(_visuals, muzzle, hero.barrel_axis())
+	_bull_bang(muzzle)
+	if _rng.randf() < hit_chance and (br.hp > 1 or _bear_in_his_sight(br)):
+		var outward: Vector3 = _bull.global_position - target
 		outward.y = 0.0
 		if outward.length_squared() < 0.0001:
 			outward = Vector3.FORWARD
-		outward = outward.normalized()
-		var wound: Vector3 = target + outward * (0.52 * br.actor.height_m / 2.2)
-		_tracer(muzzle, wound)
-		_bear_blood(br, wound, (wound - muzzle).normalized(), outward)
-		_sfx3d("ep2_bear_hit", target, 0.0, float(br.p.get("pitch", 1.0)), BEAR_CRY_R)
-		if br.take_hit(_bull.position, "bull"):
-			_claim_kill(br)
+		var wound: Vector3 = outward.normalized() * (0.52 * br.actor.height_m / 2.2)
+		_tracer(muzzle, target + wound)
+		_bull_rounds.append([br, BULL_ROUND_S, wound])
 	else:
 		var line: Vector3 = (target - muzzle).normalized()
 		var wide: Vector3 = line.cross(Vector3.UP).normalized() * (1.0 if _bull_shots % 2 == 0 else -1.0)
@@ -2490,6 +2498,34 @@ func _bull_fire_at(br: Ep2BearBrain, hit_chance: float = 0.55) -> void:
 		_tracer(muzzle, past)
 		_mark_floor(muzzle, (past - muzzle).normalized(), SHOT_REACH)
 	_noise(_bull.position, SHOT_HEARING, "bull_shot")
+	return true
+
+
+func _tick_bull_rounds(delta: float) -> void:
+	for i in range(_bull_rounds.size() - 1, -1, -1):
+		var shot: Array = _bull_rounds[i]
+		shot[1] = float(shot[1]) - delta
+		if float(shot[1]) > 0.0:
+			continue
+		_bull_rounds.remove_at(i)
+		var br: Ep2BearBrain = shot[0]
+		if br.is_dead():
+			continue
+		var wound: Vector3 = shot[2]
+		var at: Vector3 = _bear_chest(br) + wound
+		_bear_blood(br, at, -wound.normalized(), wound.normalized())
+		_sfx3d("ep2_bear_hit", at, 0.0, float(br.p.get("pitch", 1.0)), BEAR_CRY_R)
+		if br.take_hit(_bull.position, "bull"):
+			_claim_kill(br)
+
+
+## The bang of his rifle: as loud as Lil Blunt's own anywhere near him, still a gunshot across the wood, and always from where he stands.
+func _bull_bang(at: Vector3) -> void:
+	var p: AudioStreamPlayer3D = _sfx3d("ep2_winchester_shot_%d" % (1 + _bull_shots % 3), at, 4.0, 0.92, 200.0)
+	if p != null:
+		p.max_db = 4.0
+		p.unit_size = 24.0
+		p.attenuation_filter_cutoff_hz = 20500.0
 
 
 ## Inferno's kill is named as his.
@@ -2545,18 +2581,6 @@ func _tick_flashes(delta: float) -> void:
 			if is_instance_valid(f[0]):
 				(f[0] as Node).queue_free()
 			_flashes.remove_at(i)
-
-
-func _flash(at: Vector3) -> void:
-	var l := OmniLight3D.new()
-	l.light_color = Color(1.0, 0.8, 0.45)
-	l.light_energy = 5.0
-	l.omni_range = 6.0
-	_visuals.add_child(l)
-	l.global_position = at
-	var s := _sphere(0.12, at, _glow(Color(1.0, 0.85, 0.5), 6.0), null, 1.0)
-	_flashes.append([l, 0.07])
-	_flashes.append([s, 0.05])
 
 
 func _tick_cover(delta: float) -> void:
@@ -3409,6 +3433,7 @@ func _retry_from_surface() -> void:
 	_bull_dismount()
 	_bull_alarm = false
 	_bull_waiting = false
+	_bull_rounds = []
 	# Lil Blunt at the mine mouth, whole again, with the rounds he had there
 	_player_pos = SPAWN
 	_prev_player = SPAWN
@@ -3898,10 +3923,10 @@ func _sound(id: String) -> AudioStream:
 
 
 ## A one-shot positional sound in the wood (growls, roars, bowstrings, arrows, Inferno's rifle).
-func _sfx3d(id: String, at: Vector3, db: float = 0.0, pitch: float = 1.0, max_d: float = 60.0) -> void:
+func _sfx3d(id: String, at: Vector3, db: float = 0.0, pitch: float = 1.0, max_d: float = 60.0) -> AudioStreamPlayer3D:
 	var st: AudioStream = _sound(id)
 	if st == null or _visuals == null:
-		return
+		return null
 	var p := AudioStreamPlayer3D.new()
 	p.stream = st
 	p.bus = "SFX"
@@ -3913,6 +3938,7 @@ func _sfx3d(id: String, at: Vector3, db: float = 0.0, pitch: float = 1.0, max_d:
 	p.global_position = at
 	p.play()
 	p.finished.connect(p.queue_free)
+	return p
 
 
 ## Bodies stay until this encounter is disposed or retried. Search is a once-only resource transaction.

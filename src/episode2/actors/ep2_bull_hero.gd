@@ -226,7 +226,8 @@ func _step(dt: float) -> void:
 			rifle.visible = bull.is_visible_in_tree()
 	var aiming: bool = bull.motion_time < aim_until and not seated and not rifle_at_bar()
 	motion.aim_weight = move_toward(motion.aim_weight, 1.0 if aiming else 0.0, dt * 4.0)
-	motion.recoil = exp(-maxf(0.0, bull.motion_time - shot_time) * 14.0) if bull.motion_time - shot_time < 0.5 else 0.0
+	motion.recoil = exp(-maxf(0.0, bull.motion_time - shot_time) * KICK_DECAY) if bull.motion_time - shot_time < KICK_S else 0.0
+	_on_target_s = _on_target_s + dt if _barrel_on(ride_target if ride_busy() else aim_target) else 0.0
 	if hip:
 		hip.weight = motion.aim_weight
 		hip.recoil = motion.recoil
@@ -308,6 +309,11 @@ func ride_busy() -> bool:
 	return ride_state != RideShot.IDLE
 
 
+## The mounted rifle has reached its target and its round has not gone off yet.
+func ride_shot_waiting() -> bool:
+	return _ride_ready
+
+
 ## True once, at the frame the rifle is on the target: the chamber fires then (fire_at gives the muzzle and the recoil).
 func take_ride_shot() -> bool:
 	if not _ride_ready:
@@ -358,6 +364,36 @@ func _tick_ride_shot(dt: float) -> void:
 func aim_at(target_world: Vector3) -> void:
 	aim_target = target_world
 	aim_until = bull.motion_time + 0.7
+
+
+const KICK_DECAY := 7.0              # the kick of a round, per second
+const KICK_S := 0.8
+const ON_TARGET_M := 0.45            # the barrel's line must pass this near the point he aims at (within sane angles)
+const SETTLE_S := 0.12               # and it must have been drawn there this long
+var _on_target_s: float = 0.0
+
+
+## His gun can go off at `target_world` now: it is up (at the shoulder, or swung round on the quad's mount), it was drawn pointing there for
+## a moment, and it still does. Nothing may fire it otherwise.
+func gun_on(target_world: Vector3) -> bool:
+	return _on_target_s >= SETTLE_S and _barrel_on(target_world)
+
+
+func _barrel_on(target_world: Vector3) -> bool:
+	if rifle == null or not rifle.visible or hip == null or not hip.rifle_valid:
+		return false
+	if ride_busy():
+		if hip.ride_carry or hip.ride_draw < 0.999:
+			return false
+	elif motion.aim_weight < 0.999 or hip.hold < 0.999:
+		return false
+	var to: Vector3 = target_world - hip.rifle_xf * Ep2BullHipFire.WRIST_GRIP      # sighted from the stock: a bear can stand at the muzzle
+	return to.length_squared() > 0.01 and hip.rifle_xf.basis.z.angle_to(to) < clampf(ON_TARGET_M / to.length(), 0.05, 0.2)
+
+
+## The way his barrel points (world).
+func barrel_axis() -> Vector3:
+	return hip.rifle_xf.basis.z.normalized()
 
 
 func fire_at(target_world: Vector3) -> Vector3:
