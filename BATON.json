@@ -18,22 +18,12 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261229-1409-fa704ead",
-      "sha": "fa704eadd23d010bb1f0eb27db34689a3c616295",
-      "aboard": [
-        [
-          "claude/ep2-auction-tripo7",
-          "1a3e6795c0b495ef67a2b817de5ceb4e2a942e52"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "f27b1dcb79d30006dcd2333543a033fb48e51621",
+      "sha": "fa704eadd23d010bb1f0eb27db34689a3c616295",
       "branches": [
-        "claude/lucid-feynman-hxuhbl"
-      ],
-      "live": true
+        "claude/ep2-auction-tripo7"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
