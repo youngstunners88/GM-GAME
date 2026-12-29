@@ -11,7 +11,7 @@ constant that owns a place, never a copy of it.
 | Dude's yard, start of the lake trail | (-13, 1230) | `Ep2LakeRoad.ORIGIN` | the town and the trail |
 | Fork to the auction | about (152, 1204) | `Ep2LakeRoad.fork_point()` | the trail |
 | Claim office bar | 130 m down the auction road | `AuctionRoadChamber.CLAIM_S` | the trail (early), the auction road |
-| Auction house porch | (432.3, 1482.7), facing back up its road (yaw 45 degrees) | `AuctionRoadChamber.PORCH_S` | the auction road (real hall); the trail (`Ep2AuctionEarly`); the town (`Ep2AuctionFar`) |
+| Auction house porch | (432.3, 1482.7), facing back up its road (yaw 45 degrees) | `Ep2SharedFacts.AUCTION_PORCH_S` | the auction road (real hall); the trail (`Ep2AuctionEarly`); the town (`Ep2AuctionFar`) |
 | Lake, trail mouth | about (483, 1212) | `Ep2LakeRoad.lake_xform()` | the lake; its copy on the trail |
 | Mesas | 16 beside the way, 6 to the south | `Ep2GoldTown.mesa_transforms()` | town, trail and woods from the same list |
 

@@ -623,7 +623,7 @@ func _step_desert() -> void:
 	build_town_desert(_visuals)
 
 func _step_auction_far() -> void:
-	var far := Ep2AuctionFar.new()
+	var far: Node3D = load("res://src/episode2/chamber/ep2_auction_far.gd").new()      # by path: its class would tie the auction road's scripts to the town's
 	_visuals.add_child(far)
 	await far.build()
 

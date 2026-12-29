@@ -19,6 +19,7 @@ const BULL_SEAT_F := -0.50                          # his hips along the seat (+
 const VM_KEY_ENERGY := 2.1                         # the held gun's own light outdoors: glove R 80-160 of 255 and steel 90+ in every direction (tests/ep2_gun_light_test)
 const BULL_RESUME := Vector3(0.4, 0.0, 12.4)        # Inferno waits here while the elevator brings Lil Blunt back up
 const ROAD_HALF := 3.0
+const AUCTION_PORCH_S := 395.0                      # metres down the auction road from its fork to the auction house's porch
 
 ## The exposure of every outdoor room around the lake.
 const LAKE_EXPOSURE := 1.6

@@ -16,6 +16,7 @@ Short maps that save a search. They point at the project's own rules and never r
 ## Verify
 - One check as GitHub runs it: `python3 scripts/ci/gates.py run --only <test name>`. The list with the pinned results is `.github/workflows/export-game.yml`.
 - Pictures: `xvfb-run -a <godot> --rendering-driver opengl3 --fixed-fps 60 --path . res://tools/ep2_shots/<scene>.tscn -- out=<dir>`. Look at them: a passing check is not a picture.
+- Scripts that name each other compile in one load step and freeze the entry: `python3 tools/freeze_sweep/script_order.py --check`.
 - Comments in `src/`: `python3 scripts/check-comment-poison.py --diff origin/master`. Hand over: `python3 scripts/ship.py ready`.
 
 ## Upkeep

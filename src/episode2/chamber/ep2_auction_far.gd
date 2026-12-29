@@ -13,11 +13,6 @@ func _init() -> void:
 	transform = Transform3D(Basis.IDENTITY, Ep2LakeRoad.ORIGIN) * AuctionRoadChamber.trail_xform().affine_inverse()
 
 
-## The porch in the town's frame, on the ground.
-static func porch_in_town() -> Vector3:
-	return Ep2LakeRoad.ORIGIN + Ep2LakeRoad.fork_point() + Vector3(sin(AuctionRoadChamber.ROAD_YAW), 0.0, cos(AuctionRoadChamber.ROAD_YAW)) * AuctionRoadChamber.PORCH_S
-
-
 func _enter_tree() -> void:
 	visible = _own_room()
 

@@ -46,7 +46,7 @@ const SONG_FADE_IN := 2.5
 const SONG_FADE_OUT := 2.4
 const SONG_END_S := 365.0                          # = PORCH_S - 30: the hall's lamps and voices begin to take over here
 const ARRIVE_S := 345.0                            # the auction grounds' gate
-const PORCH_S := 395.0                             # the auction house's porch edge (Ep2AuctionHouse's origin)
+const PORCH_S := Ep2SharedFacts.AUCTION_PORCH_S                             # the auction house's porch edge (Ep2AuctionHouse's origin)
 const DISMOUNT_S := PORCH_S - 26.0                 # level with the hitching rail: he gets down and walks the last stretch
 const MOUNTED_SPEED := 7.0
 ## Mounting up to go after the gang ends the episode, this long after he is in the saddle.
