@@ -1,5 +1,6 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-29: **Video research** (tooling only, nothing changes in the game). `treg-free-research` finds videos free on TikTok, Instagram and X and trims the replies. Spoken words need the TranscriptX connector (`https://transcriptx.ai/mcp`), not yet connected; transcription is untested.
 - 2026-12-29 (newest): **Your four notes: the Sharps, Hattie, the Stockpile, the cows** (ready, ships on the next train). Before / after: `docs/founder-feedback/2026-12-29_sharps_hattie_stockpile_cow/`.
   - **Sharps:** both thumbs lie along the side of the gun, the left hand carries it from below, nothing of the glove is over the barrel.
   - **Hattie:** Inferno was shooting bears where Lil Blunt could not see it. Now he only kills a bear in plain sight, or one almost on Lil Blunt. His shot is louder, the round is seen, she cries out, and the screen says INFERNO SHOT HATTIE.
