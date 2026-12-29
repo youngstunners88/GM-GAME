@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798522721.7028413,
   "lease_until": 1798527221.7028413,
-  "train": "claude/train-20261229-0005-372172b6",
+  "train": "claude/train-20261229-0548-45d92155",
   "auto": {
     "held": {
       "codex/dialogue-sharps": {
@@ -14,7 +14,16 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261229-0548-45d92155",
+      "sha": "45d9215566677a43cf1af379856ce20b2edb5ca5",
+      "aboard": [
+        [
+          "claude/gallant-gates-tr680h",
+          "4d5f7dda58243f7da9225e7a1434b13f0b312614"
+        ]
+      ]
+    },
     "landed": {
       "sha": "a14c2774f1b93370b284fed47ad13e2de21eeadf",
       "branches": [
