@@ -1,5 +1,9 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-29 (newest): **When Inferno makes the kill, his gun goes off** (ready, ships on the next train). Before / after: `docs/founder-feedback/2026-12-29_inferno_gun_goes_off/`.
+  - **You were right:** a timer fired the shot, not his gun. A bear that came while he was still on guard could be shot with the rifle pointing at the sky. The flash was a tiny dot behind his own body, and in a browser the crack of the shot could be lost when the game ran slowly.
+  - **Now:** no bear is hurt unless his rifle is up and pointing at it, on foot and on the quad. Then a big flash, smoke, a kick you can see, a bang as loud as Lil Blunt's own gun from Inferno's side, and only then the bear is hit.
+  - **Tested:** the woods running by themselves with six bears one after another, and four on the ride; a new check fails on the old game. Pictures and sound measured in a real browser on a slow cloud computer. Not checked: a phone, the sound by a human ear.
 - 2026-12-29: **Video research** (tooling only, nothing changes in the game). `treg-free-research` finds videos free on TikTok, Instagram and X and trims the replies. Spoken words need the TranscriptX connector (`https://transcriptx.ai/mcp`), not yet connected; transcription is untested.
 - 2026-12-29 (newest): **Your four notes: the Sharps, Hattie, the Stockpile, the cows** (ready, ships on the next train). Before / after: `docs/founder-feedback/2026-12-29_sharps_hattie_stockpile_cow/`.
   - **Sharps:** both thumbs lie along the side of the gun, the left hand carries it from below, nothing of the glove is over the barrel.
