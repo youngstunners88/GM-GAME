@@ -26,6 +26,22 @@ const LINES: Dictionary = {
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/trail_lb_unhorse.ogg"
 	},
+	"trail_lb_take_horse": {
+		"speaker": "lil_blunt",
+		"text": "One of Hammer's horses, huh? Finders keepers, Jack. Come on, girl, you ride with the chill side now.",
+		"seconds": 6.705042,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/trail_lb_take_horse.ogg"
+	},
+	"trail_lb_take_horse_hurt": {
+		"speaker": "lil_blunt",
+		"text": "Hammer's horse, my ride. Thanks, Jack! Sorry about the bullet, girl. Let's get you to Logan.",
+		"seconds": 6.605,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/trail_lb_take_horse_hurt.ogg"
+	},
 	"trail_lb_lake": {
 		"speaker": "lil_blunt",
 		"text": "Logan's Lake. Easy now. Drink, then I go see Logan.",
