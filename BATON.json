@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798549770.5399125,
   "lease_until": 1798554270.5399125,
-  "train": "claude/train-20261229-1049-d1604845",
+  "train": "claude/train-20261229-1321-f7b96372",
   "auto": {
     "held": {
       "codex/dialogue-sharps": {
@@ -14,7 +14,16 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261229-1321-f7b96372",
+      "sha": "f7b96372ad30e918721e462f28eea8e1685ee2f4",
+      "aboard": [
+        [
+          "claude/lucid-feynman-hxuhbl",
+          "dc90339107ef40496150a7061bc794652247385f"
+        ]
+      ]
+    },
     "landed": {
       "sha": "d160484511c93a168db8872fd39cfd960577fd0d",
       "branches": [
