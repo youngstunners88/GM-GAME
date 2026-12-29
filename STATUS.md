@@ -11,7 +11,7 @@
   - **Town test:** 136 s instead of 199 s. The game worked out where buildings and saloon seats are again and again on every frame; now it looks them up. Same answers at 216,720 points.
   - **Machines:** GitHub's eight test machines were unevenly loaded (slowest 454 s, quickest 251 s). They share the work by fresh times now, about 330 s each by calculation. The real time shows after the first run.
   - **Tested:** 15 related checks pass here, one of them new (`ep2_town_lookup_test`). Not checked: a browser, a phone.
-- 2026-12-28 (newest): **Free web research through Treg** (tooling only, nothing changes in the game). Skill `treg-free-research`. It waits for a new key: the one stored as `TREQ_API_KEY` expired on 2026-09-12.
+- 2026-12-28 (newest): **Free web research through Treg** (tooling only, nothing changes in the game). Skill `treg-free-research`. Tested 2026-12-29: free search and page read both work with the key stored as `TREQ_API_KEY`.
 - 2026-12-28 (newest): **The Stockpile and the women: your seven pictures** (ready, ships on the next train). Pictures: `docs/founder-feedback/2026-12-28_stockpile_and_women/`.
   - **Shovel man and crew:** his hands had no fingers to close, so they lay flat on the shaft. He and the barrow man grip now. His leading hand slides on the shaft as he digs and lifts; the crew rest less and walk quicker.
   - **Barrels through the floor:** 12 barrels, crates, rails and posts were sunk in the boards. All stand on them now, and a check fails if one sinks again.
