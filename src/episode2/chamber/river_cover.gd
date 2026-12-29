@@ -2528,6 +2528,30 @@ func _watcher_on_ray(eye: Vector3, dir: Vector3) -> Dictionary:
 	_ray_t = best_t if not best.is_empty() else INF
 	return best
 
+## The man on this ridge a round from the lake finds first (`eye` in this room's axes): {"man", "t"}, or empty when rock or ground is in
+## the way. `lake_ground` is the lake's own ground height, which this room does not hold.
+func man_seen_from_lake(eye: Vector3, dir: Vector3, lake_ground: Callable) -> Dictionary:
+	var man: Dictionary = _watcher_on_ray(eye, dir)
+	if man.is_empty():
+		return {}
+	var t: float = _ray_t
+	if shot_line.first_solid(eye, dir, t) < t:
+		return {}
+	for i in range(2, int(t)):
+		var p: Vector3 = eye + dir * float(i)
+		var here: float = ground_at(p)
+		if p.y < float(lake_ground.call(p)) or (not is_nan(here) and p.y < here):
+			return {}
+	return {"man": man, "t": t}
+
+## The kill is recorded in the armory he carries: this room may still hold the copy it was built with.
+func take_round_from_lake(man: Dictionary, carried: Ep2ArmoryState, at: Vector3, dir: Vector3) -> void:
+	Ep2BloodFx.stain(man["folk"], at, -dir, 1.6)
+	var own: Ep2ArmoryState = armory
+	armory = carried
+	damage_watcher(man)
+	armory = own
+
 ## One round drops a watcher: he falls back from the lip, his rifle leaves his hands and lies on the path with his rounds.
 func damage_watcher(w: Dictionary, player_caused: bool = false) -> void:
 	if str(w["state"]) == "dead":
