@@ -11,10 +11,6 @@
       "codex/dialogue-sharps": {
         "mark": "a79b880791446d8b8992fcf5d398162cbb02f06a",
         "why": "checks failed at ep2_playtest_dude_test, run 52311626360"
-      },
-      "claude/ep2-auction-tripo7": {
-        "mark": "9bafaf05d2b3f46b230f01c2fa4498c49effa9d0",
-        "why": "checks failed at ep2_mouths_test, run 52502815201"
       }
     },
     "suspects": [],
