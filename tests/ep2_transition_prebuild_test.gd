@@ -144,6 +144,9 @@ func _ready() -> void:
 	vf._wait_since_ms -= 1000
 	vf.show_wait(0.4)
 	_check("...a longer one does", vf._wait_bar != null and is_equal_approx(vf._wait_bar.size.x, 0.4 * vf.WAIT_BAR_SIZE.x))
+	vf.show_wait(0.1)
+	vf._letterbox()
+	_check("layout and late callbacks preserve progress", is_equal_approx(vf._wait_bar.size.x, 0.4 * vf.WAIT_BAR_SIZE.x))
 	var held: TextureRect = vf._last_frame
 	for i in 8:
 		c.step(1.0 / 60.0)
@@ -157,5 +160,32 @@ func _ready() -> void:
 	c.queue_free()
 	await get_tree().process_frame
 	await _check_fallback_is_clean()
+	var end := Ep2VideoFilm.new()
+	end.hold_picture = true
+	end.prepare(SmeltingFacilityChamber.FILM_VIDEO, SmeltingFacilityChamber.FILM_SECONDS)
+	add_child(end)
+	end._last_pos = end.seconds
+	end._on_player_finished()
+	end.show_wait(0.6)
+	end._wait_since_ms -= 1000
+	end._process(0.016)
+	_check("natural end keeps progress without displaying a rewound decoder", not end._video.visible and not end.is_holding_picture() and end._wait_bar != null and is_equal_approx(end._wait_bar.size.x, 0.6 * end.WAIT_BAR_SIZE.x))
+	end.release()
+	end._process(0.016)
+	_check("the loader cannot reappear during the dissolve", end._wait_bar == null)
+	var session := Ep2SessionRoot.new()
+	add_child(session)
+	session.set_process(false)
+	session._prepare_surface()
+	session._prepare_surface()
+	var woods := session._surface
+	var viewport := session._surface_view
+	var lift := MineLiftChamber.new()
+	session.add_child(lift)
+	session._active = lift
+	session._on_prebuild_requested("woods_quad")
+	_check("boarding adopts the same partially built forest and viewport", session._pb_node == woods and session._pb_vp == viewport and session._surface == null and session._surface_view == null)
+	session.queue_free()
+	await get_tree().process_frame
 	print("EP2_TRANSITION_PREBUILD: %s" % ("ALL PASS" if _fail == 0 else "FAIL (%d)" % _fail))
 	get_tree().quit(_fail)

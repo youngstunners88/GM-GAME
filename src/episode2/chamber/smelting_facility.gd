@@ -434,6 +434,8 @@ func _on_video_film_finished() -> void:
 	if not _room_built and drawn:
 		_prebuild_room()              # skipped before the build began: it is still built in slices, under the moving picture
 	if _room_built and not _room_ready:
+		if is_instance_valid(_vfilm):
+			_vfilm.show_wait(0.05)
 		await room_ready              # the sliced pre-build is still finishing: wait, never build twice
 		if not is_inside_tree():
 			return
@@ -449,7 +451,8 @@ func _on_video_film_finished() -> void:
 		_bull.rotation.y = to_hero
 		_bull.face_yaw(to_hero)
 		_bull.play(BULL_IDLE, 1.0, 0.0)
-		_bull_rest_arm.resting = true
+		if is_instance_valid(_bull_rest_arm):
+			_bull_rest_arm.resting = true
 	_player_pos = HAND_MARK
 	_item_delivered("rifle")
 	_item_delivered("helmet")
@@ -464,6 +467,7 @@ func _on_video_film_finished() -> void:
 	if _vfilm and is_instance_valid(_vfilm) and _vfilm.is_inside_tree() and DisplayServer.get_name() != "headless":
 		# A streamed pack that finished downloading under the film was held back (Ep2Extras.mount_gate): it is mounted here, and the
 		# stand-ins built without it are swapped for its pieces, in the same black.
+		_vfilm.show_wait(0.25)
 		Ep2Extras.mount_now()
 		if Ep2KitProps.pending_count() > 0:
 			Ep2KitProps.upgrade_pending()
@@ -473,6 +477,7 @@ func _on_video_film_finished() -> void:
 			return
 	_restore_3d_after_film()
 	if _vfilm and is_instance_valid(_vfilm):
+		_vfilm.show_wait(1.0)
 		_vfilm.start_song()
 		_vfilm.release(FILM_DISSOLVE)
 	_vfilm = null
@@ -570,14 +575,14 @@ func _draw_room_behind_film() -> void:
 		for i in maxi(share, looks.next_batch()):
 			looks.reveal()
 		_film_looks_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-		_vfilm.show_wait(1.0 - float(looks.waiting()) / float(total))
+		_vfilm.show_wait(0.9 - 0.6 * float(looks.waiting()) / float(total))
 		await get_tree().process_frame
 	looks.finish()
 	_drop_film_looks_view()
 	_restore_3d_after_film()
-	for i in 2:
-		if is_inside_tree():
-			await get_tree().process_frame
+	# A process tick can precede the draw. Keep the cover through a real room frame.
+	if is_inside_tree():
+		await RenderingServer.frame_post_draw
 
 
 ## The film is a child far away from the room; the room's sun is off while it plays (a directional light
@@ -1639,6 +1644,7 @@ func _build_visuals() -> void:
 		steam.scale_amount_max = 2.2
 		steam.preprocess = 3.0
 		_visuals.add_child(steam)
+		if _build_slice: await get_tree().process_frame
 
 	# --- the furnace in the back wall: a brick mass with a white-hot mouth.
 	_box(Vector3(4.8, 4.6, 2.6), Vector3(-6.3, 2.3, 17.4), rock_dark)
@@ -1654,20 +1660,24 @@ func _build_visuals() -> void:
 	_visuals.add_child(fl)
 
 	if _build_slice: await get_tree().process_frame
+	if _build_slice and is_instance_valid(_vfilm): _vfilm.show_wait(0.1)
 	# --- the gold: ingot racks, piles, crates.
 	for spec2 in [Vector3(8.4, 0.0, 4.0), Vector3(-8.4, 0.0, 6.5)]:
 		if _prop(INGOT_RACK_MODEL, spec2, 1.2) == null:
 			var rm := BoxMesh.new()
 			rm.size = Vector3(1.9, 1.5, 0.7)
 			_mesh(rm, Ep2Palette.make("gold"), spec2 + Vector3(0, 0.75, 0))
+	if _build_slice: await get_tree().process_frame
 	for gp in [Vector3(7.2, 0.0, 9.5), Vector3(-7.6, 0.0, 1.0), Vector3(4.6, 0.0, 12.6)]:
 		_prop(GOLD_PILE_MODEL, gp, 1.3)
+		if _build_slice: await get_tree().process_frame
 	for k in 3:
 		var cp: Vector3 = [Vector3(-7.0, 0.0, -4.5), Vector3(7.4, 0.0, -2.8), Vector3(-6.2, 0.0, 12.8)][k]
 		Ep2KitProps.place(_visuals, "Kit_Crate", Transform3D(Basis(Vector3.UP, 0.35 * float(k) - 0.2), cp),
 			Transform3D(Basis.IDENTITY.scaled(Vector3(1.1, 1.0, 1.1)), Vector3.ZERO), func(h: Node3D) -> void:
 				_box(Vector3(1.1, 1.0, 1.1), Vector3(0.0, 0.5, 0.0), timber).reparent(h, false), false, HideoutDressing.CRATE_TONE)
 
+	if _build_slice: await get_tree().process_frame
 	# Lanterns on the frames, a cooler counterpoint to the pours.
 	for lz in [-4.0, 2.0, 9.0]:
 		for lsx in [-1.0, 1.0]:
@@ -1677,6 +1687,7 @@ func _build_visuals() -> void:
 			var lp: Node3D = _prop(LANTERN_MODEL, Vector3(8.9 * lsx, 3.2, lz), 1.2)
 			if lp:
 				HideoutDressing.finish_lantern(lp)
+		if _build_slice: await get_tree().process_frame
 
 	_camera = get_node_or_null("Camera3D") as Camera3D
 	if _camera:
@@ -1702,6 +1713,7 @@ func _build_visuals() -> void:
 				await get_tree().process_frame
 	await _build_bull(timber)
 	rig_assets.clear()
+	if _build_slice and is_instance_valid(_vfilm): _vfilm.show_wait(0.15)
 	if _build_slice: await get_tree().process_frame
 
 	# --- TARGET PRACTICE (skill ep2-range-lesson): three steel plates at 5.8 / 8.8 / 11.8 m down a marked lane.
@@ -1720,6 +1732,7 @@ func _build_visuals() -> void:
 	_visuals.add_child(_helmet_node)
 
 	# --- the hangout: alcove, trophies, armory, Gatling, poster, braziers (see HideoutDressing).
+	if _build_slice and is_instance_valid(_vfilm): _vfilm.show_wait(0.2)
 	_dressing = await HideoutDressing.build(_visuals, _build_slice)
 	_blockers = (_dressing.get("blockers", []) as Array).duplicate()
 	for sx in [-1.0, 1.0]:
