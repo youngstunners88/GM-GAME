@@ -66,3 +66,8 @@ for the auction road's own steps.
 ## The walk to Logan
 Two builds ran whole in one frame each as he came near: Logan's dock gait and the river wood (110-115 ms). They now build in slices; worst frame on the walk
 33-37 ms (native, not measured in a browser). `tools/ep2_perf/lake_arrival_frames.tscn` prints the frames.
+
+## After Mike Dean's last word (2026-12-29)
+The next room must not be saved up for the moment a talk ends: the whole lake trail was being built in the 1.6 s after his last word (24 slow frames,
+worst 118 ms native). It is now built in thin slices while he talks, with a rest of `Ep2SessionRoot.TOWN_REST` times the work after each. Nothing over
+33 ms after the last word. Not measured in a browser. Gate: `tests/ep2_after_minister_test`.

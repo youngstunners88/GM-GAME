@@ -393,7 +393,7 @@ func _build_room() -> void:
 
 func _build_steps() -> Array:
 	return [_step_light, _step_ground, _step_town, _decode_dart_sound.bind(0), _decode_dart_sound.bind(1), _decode_dart_sound.bind(2),
-		_decode_dart_sound.bind(3), _step_desert, _step_people_core, _step_people_armory, _step_people_space,
+		_decode_dart_sound.bind(3), _step_desert, _step_auction_far, _step_people_core, _step_people_armory, _step_people_space,
 		_step_people_crowd, _step_people_after, _build_back_lot_miners, _step_town_audio, _decode_opening_sound.bind(0), _decode_opening_sound.bind(1),
 		_decode_opening_sound.bind(2), _decode_opening_sound.bind(3), _step_ufo_cow, _step_entry_cart]
 
@@ -621,6 +621,11 @@ func _step_town() -> void:
 
 func _step_desert() -> void:
 	build_town_desert(_visuals)
+
+func _step_auction_far() -> void:
+	var far := Ep2AuctionFar.new()
+	_visuals.add_child(far)
+	await far.build()
 
 ## The desert round the town and the lake trail, in the town's frame. The trail builds it too when no live town stands behind it.
 static func build_town_desert(parent: Node3D) -> void:

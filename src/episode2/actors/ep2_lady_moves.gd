@@ -1,9 +1,8 @@
 class_name Ep2LadyMoves
 extends RefCounted
-## How the Grand Hotel's women stand, talk, wave, step round and walk. Every pose is built from the ground up: both boots planted, her
-## weight on one hip and then the other, shoulders and head answering the hips, and each hand put where it belongs (a hip, her hair, her
-## skirt, her lips). Each woman has her own manner (`WAYS`). `install` once, after setup(): it puts on the clips tools/ep2_shots/bake_ladies.tscn
-## wrote with `build`, so no frame is spent posing them in the game.
+## How the Grand Hotel's women stand, talk, wave, step round and walk, each in her own manner (`WAYS`): boots planted, weight on one hip and
+## then the other, each hand where it belongs. `install` once, after setup(): it puts on the clips tools/ep2_shots/bake_ladies.tscn wrote
+## with `build`, so no frame is spent posing them in the game.
 
 const BAKED := "res://src/episode2/extras/people/clips/lady_moves_%s.res"
 const STEP_S := 1.0 / 12.0
