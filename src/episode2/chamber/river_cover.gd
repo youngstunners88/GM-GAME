@@ -1315,6 +1315,9 @@ func _tick_rich(delta: float) -> void:
 	Ep2DockGait.step_round(_rich)
 	_rich.step(delta)
 
+func _kept_by() -> Vector3:
+	return _rich.global_position if _rich != null and _rich_state == "talk" else super()
+
 func _rich_says() -> void:
 	if _hud == null:
 		return

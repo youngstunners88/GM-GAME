@@ -240,7 +240,7 @@ func _build_steps() -> Array:
 		steps.append(_spawn_foot_bandit.bind(i))
 	for spec in RIDER_SPECS:
 		steps.append(_spawn_rider.bind(spec))
-	steps.append_array([_build_vultures, _step_warm_music])
+	steps.append_array([_warm_vultures, _build_vultures, _step_warm_music])
 	return steps
 
 func _step_warm_music() -> void:
@@ -548,12 +548,16 @@ func _route_sample(distance: float) -> Array:
 # --- the horse -------------------------------------------------------------------------------------------------------
 
 func _step_horse() -> void:
+	await Ep2Slice.warm(HORSE_MODEL)
 	_horse = _horse_instance(_visuals)
 	_horse.name = "DudesHorse"
+	if Ep2Slice.due(): await Ep2Slice.next()
 	Ep2HorseCoat.ridden = str(handoff.get("horse_coat", Ep2HorseCoat.ridden))     # the horse Lil Blunt picked at Dude's yard
 	Ep2HorseCoat.apply(_horse, Ep2HorseCoat.ridden)
 	_horse_anim = _find_horse_anim(_horse)
 	_set_horse_clip("horse_stand", 1.0)
+	await Ep2HorseWound.cut_ahead(_horse)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	Ep2HorseWound.of(_horse)                    # built with the room, not at the first shot
 
 func _horse_instance(parent: Node3D) -> Node3D:
@@ -694,7 +698,7 @@ func _spawn_foot_bandit(i: int) -> void:
 	var role: String = "rush" if is_rusher(i) else "hold"
 	if gun_id == Ep2ArmoryState.WIN and not Ep2HammerLoadout.rifle_available():
 		gun_id = BANDIT_GUN
-	var parts: Dictionary = _make_bandit(root, height, BANDIT_TINTS[i % BANDIT_TINTS.size()], gun_id, i)
+	var parts: Dictionary = await _make_bandit(root, height, BANDIT_TINTS[i % BANDIT_TINTS.size()], gun_id, i)
 	var folk: Ep2TownFolk = parts["folk"]
 	folk.face_yaw(atan2((sample[0] as Vector3).x - home.x, (sample[0] as Vector3).z - home.z))
 	_bandits.append({"root": root, "home": home, "s": float(spec["s"]), "ambush": int(spec["ambush"]),
@@ -706,7 +710,7 @@ func _spawn_foot_bandit(i: int) -> void:
 func _make_bandit(root: Node3D, height: float, tint: Color, gun_id: String = BANDIT_GUN, coat: int = 0) -> Dictionary:
 	if gun_id == Ep2ArmoryState.WIN:
 		return _make_rifleman(root, height, tint)
-	var charger: Dictionary = _make_charger(root, height, tint, coat)
+	var charger: Dictionary = await _make_charger(root, height, tint, coat)
 	if not charger.is_empty():
 		return charger
 	var folk := Ep2TownFolk.new()
@@ -736,10 +740,16 @@ func _make_charger(root: Node3D, height: float, tint: Color, coat: int = 0) -> D
 		return {}
 	var folk := Ep2TownFolk.new()
 	root.add_child(folk)
-	var rig: Dictionary = GUNMAN.install(folk) if folk.setup(path, height) else {}
+	var stands: bool = folk.setup(path, height)
+	if Ep2Slice.due(): await Ep2Slice.next()
+	var rig: Dictionary = GUNMAN.install(folk, false, 1) if stands else {}
+	while rig.has("more"):
+		if Ep2Slice.due(): await Ep2Slice.next()
+		rig = GUNMAN.install(folk, false, 1)
 	if rig.is_empty():
 		folk.free()
 		return {}
+	if Ep2Slice.due(): await Ep2Slice.next()
 	folk.walk_clip = GUNMAN.RUN
 	folk.walk_clip_speed = GUNMAN.RUN_SPEED
 	folk.clip_blend = 0.14
@@ -749,6 +759,7 @@ func _make_charger(root: Node3D, height: float, tint: Color, coat: int = 0) -> D
 	var gun := Node3D.new()
 	gun.name = "BanditRevolver"
 	_arm_bandit(gun)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	GUNMAN.hold_gun(folk, rig, gun)
 	folk.hold_clip("Idle")
 	return {"folk": folk, "gun": gun, "glint": _gun_glint(gun), "accents": [], "rigged": true}
@@ -808,12 +819,13 @@ func _spawn_rider(spec: Dictionary) -> void:
 	root.visible = false
 	var horse: Node3D = _horse_instance(root)
 	horse.name = "BanditHorse"
+	if Ep2Slice.due(): await Ep2Slice.next()
 	Ep2CreatureHealth.attach(horse, Ep2ArmoryState.HORSE_WOUNDS_MAX - 1)
 	var anim: AnimationPlayer = _find_horse_anim(horse)
 	var height: float = 1.86
 	var parts: Dictionary = _make_rider(root, Color(0.24, 0.035, 0.025), RIDER_SPECS.find(spec))
 	if parts.is_empty():
-		parts = _make_bandit(root, height, Color(0.24, 0.035, 0.025))
+		parts = await _make_bandit(root, height, Color(0.24, 0.035, 0.025))
 		parts["seat_y"] = SADDLE_HEIGHT
 	var folk: Ep2TownFolk = parts["folk"]
 	folk.position.y = float(parts["seat_y"])
@@ -3038,6 +3050,12 @@ func _blend_lake_light() -> void:
 	_sun.basis=Basis.from_euler(Vector3(deg_to_rad(-16),deg_to_rad(160),0)).slerp(target_basis,blend)
 	_sun.light_color=Color(1,.80,.56).lerp(_lake_reference._sun.light_color,blend)
 	_sun.light_energy=lerpf(2.3,_lake_reference._sun.light_energy,blend)
+
+## Their model and recordings, one a slice, ahead of the flock.
+func _warm_vultures() -> void:
+	await Ep2VultureMesh.ready_ahead()
+	for path in [Ep2TrailVultures.WINGS, Ep2TrailVultures.CRY]:
+		await Ep2Slice.warm(path)
 
 func _build_vultures() -> void:
 	var flock := Ep2TrailVultures.new()

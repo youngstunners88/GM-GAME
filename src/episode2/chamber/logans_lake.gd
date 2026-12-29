@@ -491,8 +491,13 @@ func _say(text: String, seconds: float) -> void:
 	if _hud != null: _hud.speech(text, seconds, voiced)
 	_talk_t = seconds
 	_talk_voiced = voiced
+	_talk_logan = text.begins_with("LOGAN:")
 
 var _talk_voiced: bool = false
+var _talk_logan: bool = false                 # the line being said is his
+
+func _kept_by() -> Vector3:
+	return _logan.global_position if _talk_logan and _talk_t > 0.0 and _logan != null and _logan.visible else Vector3.INF
 
 ## The first talk (INVESTIGATE, ten lines turn about) is held as one: the ridge (requested on its first word) builds after the last line,
 ## not in the breath between two of them.

@@ -23,7 +23,8 @@ const TRACKS: Array = ["Hips", "Spine", "Head", "LeftArm", "LeftForeArm", "LeftH
 ## `uphill` adds the raised aims (`aim_clip`). The solved clips are shared by every man with the same body.
 static var _solved: Dictionary = {}
 
-static func install(folk: Ep2TownFolk, uphill: bool = false) -> Dictionary:
+## `most` clips at most are solved in one call; out["more"] says to call again (a background build pauses between the calls).
+static func install(folk: Ep2TownFolk, uphill: bool = false, most: int = 99) -> Dictionary:
 	if folk == null or folk.model == null or not folk.has_clips():
 		return {}
 	var skel: Skeleton3D = null
@@ -57,18 +58,22 @@ static func install(folk: Ep2TownFolk, uphill: bool = false) -> Dictionary:
 		for deg in range(AIM_UP_STEP, AIM_UP_MAX + 1, AIM_UP_STEP):
 			_add(player, skel, idx, fwd, up, right, unit, AIM_UP % deg, 1.6, 0.0, true, deg_to_rad(float(deg)))
 			have[AIM_UP % deg] = lib.get_animation(AIM_UP % deg)
-	if lib.has_animation(RUN):
-		_solved[key] = have
-		return out
-	_add(player, skel, idx, fwd, up, right, unit, RUN, RUN_CYCLE, RUN_SPEED, false)
-	_add(player, skel, idx, fwd, up, right, unit, RUN_AIM, RUN_AIM_CYCLE, RUN_AIM_SPEED, true)
-	_add(player, skel, idx, fwd, up, right, unit, AIM, 1.6, 0.0, true)
-	var seat: Array = []
-	var beats: Array = [0.0, 0.8, 1.6]
-	for b in beats:
-		seat.append(_ride_aim(skel, idx, fwd, up, right, unit, TAU * float(b) / 1.6))
-	POSE._key(player, skel, seat, beats, 1.6, RIDE_AIM, true)
-	for clip in [RUN, RUN_AIM, AIM, RIDE_AIM]:
+	for row in [[RUN, RUN_CYCLE, RUN_SPEED, false], [RUN_AIM, RUN_AIM_CYCLE, RUN_AIM_SPEED, true], [AIM, 1.6, 0.0, true], [RIDE_AIM]]:
+		var clip: String = row[0]
+		if lib.has_animation(clip):
+			continue
+		if most <= 0:
+			out["more"] = true
+			break
+		most -= 1
+		if clip == RIDE_AIM:
+			var seat: Array = []
+			var beats: Array = [0.0, 0.8, 1.6]
+			for b in beats:
+				seat.append(_ride_aim(skel, idx, fwd, up, right, unit, TAU * float(b) / 1.6))
+			POSE._key(player, skel, seat, beats, 1.6, RIDE_AIM, true)
+		else:
+			_add(player, skel, idx, fwd, up, right, unit, clip, row[1], row[2], row[3])
 		have[clip] = lib.get_animation(clip)
 	_solved[key] = have
 	return out
