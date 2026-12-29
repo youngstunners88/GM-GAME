@@ -19,7 +19,8 @@
       "sha": "45d9215566677a43cf1af379856ce20b2edb5ca5",
       "branches": [
         "claude/gallant-gates-tr680h"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
