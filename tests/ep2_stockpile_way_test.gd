@@ -129,12 +129,16 @@ func _ground() -> void:
 		_fresh()
 		var mid: Vector2 = (row[1] as Vector2).lerp(row[2], 0.6)
 		var at := Vector3.INF
-		for k in 12:                                              # beside what stands there, where a man on foot can get
-			var p: Vector3 = town._collide(_at(mid + Vector2.from_angle(TAU * k / 12.0) * 0.75))
-			var l: Vector3 = SITE.xform().affine_inverse() * p
-			if SITE.GEAR.any(func(g: Array) -> bool: return absf(l.x - g[1].x) < g[3].x and absf(l.z - g[1].z) < g[3].y): continue
-			town._player_pos = p
-			if at == Vector3.INF and town._collide(p).distance_to(p) < 0.01 and way._in_whose_way(p) == row[0]: at = p
+		for turn in 12:                                           # a load going past comes first: wait until it is by
+			for k in 12:                                              # beside what stands there, where a man on foot can get
+				var p: Vector3 = town._collide(_at(mid + Vector2.from_angle(TAU * k / 12.0) * 0.75))
+				var l: Vector3 = SITE.xform().affine_inverse() * p
+				if SITE.GEAR.any(func(g: Array) -> bool: return absf(l.x - g[1].x) < g[3].x and absf(l.z - g[1].z) < g[3].y): continue
+				town._player_pos = p
+				if at == Vector3.INF and town._collide(p).distance_to(p) < 0.01 and way._in_whose_way(p) == row[0]: at = p
+			if at != Vector3.INF: break
+			town._player_pos = FAR
+			_tick(2.5)
 		check("%s's ground can be walked onto" % row[0], at != Vector3.INF)
 		if at == Vector3.INF: continue
 		town._player_pos = at

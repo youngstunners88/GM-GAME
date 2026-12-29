@@ -23,7 +23,7 @@ func _ready() -> void:
 	_grazes(rig)
 	_skin(cow, rig)
 	print("%d checks, %d failed" % [checks, failed])
-	print("ALL PASS" if failed == 0 else "FAILED")
+	print("COW GRAZE: %s" % ("ALL PASS" if failed == 0 else "%d FAIL" % failed))
 	get_tree().quit(1 if failed > 0 else 0)
 
 

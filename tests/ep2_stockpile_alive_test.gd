@@ -50,9 +50,34 @@ func _ready() -> void:
 		town._player_pos = SITE.FRONT + Vector3(-far * 0.35, 0.0, -far * 0.94)
 		var seen: Dictionary = _frames(6.0)
 		check("from %d m they are still at work" % int(far), seen.moving >= 6, "%d of %d men move" % [seen.moving, seen.men])
+	_meet_the_barrow()
 	town.free()
 	print("STOCKPILE ALIVE: %s" % ("ALL PASS" if failures == 0 else "%d FAIL" % failures))
 	get_tree().quit(1 if failures else 0)
+
+
+## The foreman, off on an errand, and the hauler with his barrow come nose to nose by the gate: one makes room and both go on.
+func _meet_the_barrow() -> void:
+	town._player_pos = Vector3(12.0, 0.0, 1440.0)
+	var f = sp.hands.by_id.foreman
+	var w = sp.by_id["hauler"]
+	for i in 6000:
+		if f.talk == null and f.errand == null and w.talk == null and w.state == "home": break
+		sp.tick(DT)
+	sp.hands.send(f, "dude")
+	f.path = [Vector3(23.5, 0.0, 1450.3), Vector3(24.9, 0.0, 1452.1)] + f.path.slice(1)
+	f.m.stand_at(Vector3(23.80257, 0.0, 1453.455), PI)
+	w.folk.stand_at(Vector3(24.1064, 0.0, 1452.516), 0.0)
+	sp._s = sp._back.get_closest_offset(w.folk.global_position)
+	sp._place_barrow(true)
+	var a: Vector3 = f.m.global_position
+	var b: Vector3 = w.folk.global_position
+	var freed := -1.0
+	for i in int(40.0 / DT):
+		sp.tick(DT)
+		if freed < 0.0 and f.m.global_position.distance_to(a) > 3.0 and w.folk.global_position.distance_to(b) > 1.0:
+			freed = i * DT
+	check("two men who meet nose to nose by the gate get past each other", freed >= 0.0 and freed < 10.0, "after %.1f s (foreman %.1f m, hauler %.1f m on)" % [freed, f.m.global_position.distance_to(a), w.folk.global_position.distance_to(b)])
 
 
 func _men() -> Array:

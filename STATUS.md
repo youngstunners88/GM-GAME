@@ -1,5 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-29 (newest): **Your four notes: the Sharps, Hattie, the Stockpile, the cows** (ready, ships on the next train). Before / after: `docs/founder-feedback/2026-12-29_sharps_hattie_stockpile_cow/`.
+  - **Sharps:** both thumbs lie along the side of the gun, the left hand carries it from below, nothing of the glove is over the barrel.
+  - **Hattie:** Inferno was shooting bears where Lil Blunt could not see it. Now he only kills a bear in plain sight, or one almost on Lil Blunt. His shot is louder, the round is seen, she cries out, and the screen says INFERNO SHOT HATTIE.
+  - **Stockpile:** every shot nearby stopped all the men again, and from far off they were switched off. Now they glance round and work on; only shots into the yard stop them, for about 4 seconds. They work as far as 260 m away. Also fixed: the foreman and the barrow man could block each other for ever by the gate.
+  - **Cows:** a second neck joint, so her lips reach the grass and her chest no longer folds.
+  - **Tested:** three new checks, and the Sharps check is stricter. Not checked: a browser, a phone, the sounds by ear.
 - 2026-12-28 (newest): **The ride to the auction no longer freezes while the auction house is built** (ready, ships on the next train). Same road, same hall, same people.
   - **Before:** eight freezes of 0.1 to 0.3 seconds on the lake trail. **Now:** none over 0.09 seconds. People, props and models are made one at a time.
   - **At the fork:** 0.12 seconds instead of 0.15. A small hitch can remain there.

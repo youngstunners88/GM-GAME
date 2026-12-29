@@ -1365,14 +1365,21 @@ func _solid_near(at: Vector3, h: Hand) -> Array:
 		town._town_col["props"].filter(func(c: Array) -> bool: return not c.is_empty() and c != h.m.circle and q.distance_to(c[0]) < 5.0)]
 
 
+## The straight line a -> b is free. A man who already stands inside something's ring may walk out of it, never deeper in.
 func _open_way(a: Vector3, b: Vector3, solid: Array) -> bool:
 	var n: int = maxi(1, ceili(a.distance_to(b) / 0.25))
+	var inside: float = _inside(a, solid)
 	for i in range(1, n + 1):
-		var p: Vector3 = a.lerp(b, float(i) / n)
-		var q := Vector2(p.x, p.z)
-		if Ep2GoldTown.collide(q, 0.28, solid[0], solid[1]).distance_to(q) > 0.02:
+		var now: float = _inside(a.lerp(b, float(i) / n), solid)
+		if now > maxf(0.02, inside):
 			return false
+		inside = now
 	return true
+
+
+func _inside(p: Vector3, solid: Array) -> float:
+	var q := Vector2(p.x, p.z)
+	return Ep2GoldTown.collide(q, 0.28, solid[0], solid[1]).distance_to(q)
 
 
 ## Everyone a man of the yard must not walk into.
