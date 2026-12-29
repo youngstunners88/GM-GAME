@@ -19,7 +19,8 @@
       "sha": "e604ade0d10ca7b3cfb4611aefc8310e73ff15c1",
       "branches": [
         "claude/epic-tesla-pv42hh"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
