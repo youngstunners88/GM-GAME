@@ -32,7 +32,8 @@
       "sha": "f7b96372ad30e918721e462f28eea8e1685ee2f4",
       "branches": [
         "claude/lucid-feynman-hxuhbl"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,

@@ -11,7 +11,7 @@ head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
 aboard: claude/epic-tesla-pv42hh, claude/lucid-feynman-hxuhbl
 HELD:   codex/dialogue-sharps (checks failed at ep2_playtest_dude_test, run 52311626360). Its builder fixes it, then runs ship-train.py ready
-landed: f7b96372 claude/lucid-feynman-hxuhbl (deploy not proven yet)
+landed: f7b96372 claude/lucid-feynman-hxuhbl (live)
 checks: last 15 checks: 0 failed, 3.3 min typical. Slowest: Checkout code (139s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
