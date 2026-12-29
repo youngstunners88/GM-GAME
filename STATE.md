@@ -3,9 +3,9 @@
 Written by `scripts/ship.py`; do not edit.
 
 ```
-baton:  EXPIRED (holder went quiet)
-holder: github-robot session github-r, last seen 2026-12-29 10:38 UTC
-lease:  until 2026-12-29 11:53 UTC
+baton:  held
+holder: github-robot session github-r, last seen 2026-12-29 13:09 UTC
+lease:  until 2026-12-29 14:24 UTC
 train:  claude/train-20261229-1049-d1604845
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
