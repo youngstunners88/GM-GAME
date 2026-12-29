@@ -162,6 +162,9 @@ var _film: Ep2VideoFilm = null
 var film_played: bool = false
 var _film_wait: float = 0.0                              # seconds the visit has held for a film still downloading
 const FILM_FADE := 0.8
+const FILM_LOOK_FRAMES := 10     # the hall's first view is drawn in at most this many frames under the film's last picture
+const FILM_LOOKS_LIMIT_MS := 5000
+const FILM_STAGE_MS := 3.0      # of each frame of the heist film goes to staging the hall behind it: too little to hold a picture up
 var _film_fade: float = 0.0                               # the black fading out: the room still holds, so the picture comes back ON the last frame
 var _claim_done: bool = false
 var _vultures: Ep2TrailVultures
@@ -1085,6 +1088,8 @@ func _build_guards() -> void:
 ## engine as it always has).
 func _tick_film(delta: float) -> void:
 	_film_fade = maxf(0.0, _film_fade - delta)
+	if _film != null:
+		_house.stage_more(FILM_STAGE_MS)
 	if _film != null or film_played or not _house.built or _house.phase != "":
 		return
 	var p: Vector3 = to_house(_player_pos)
@@ -1108,12 +1113,14 @@ func _tick_film(delta: float) -> void:
 		f.continue_track = HEIST_SONG
 		f.song_video_offset = Ep2HeistFilm.SONG_AT
 		f.music_fade = 1.2
+	f.hold_picture = true                             # the hall is drawn once behind the film's end before he sees it
+	f.defer_song = true
 	add_child(f)
-	f.finished.connect(_on_heist_film_done)
+	f.finished.connect(_on_heist_film_finished)
 	draw_world(false)
 	f.start()
 	_film = f
-	_house.film_heist(hammer_men())
+	_house.film_heist(hammer_men(), true)
 
 
 ## The film covers the whole screen, so the 3D world behind it is not drawn while it plays: the video decoder gets that time.
@@ -1137,15 +1144,63 @@ func hammer_men() -> Array:
 	return guards.filter(func(g: Ep2TownFolk) -> bool: return not _down.has(g.name) and not g.dead)
 
 
-## The film is over (or skipped) and black is on screen: he stands on the aisle in front of the block looking at Renegade, as the film's
-## last shot does; the black lets go and the gang's carriages pull out.
-func _on_heist_film_done() -> void:
-	draw_world(true)
+## The film is over (or skipped) and its last picture (or black) holds the screen: the hall as he will see it is drawn into a tiny
+## hidden view first, a few shader looks a frame, so the picture lifts on a hall that already runs.
+func _on_heist_film_finished() -> void:
+	var f: Ep2VideoFilm = _film
+	if f != null and Ep2LookWarm.wanted():
+		_house.finish_staging()
+		_stand_before_block()
+		await get_tree().process_frame                 # the camera takes his new place
+		await _draw_hall_behind_film(f)
+		if not is_instance_valid(f) or _film != f:
+			return                                      # the road started over meanwhile
+		f.start_song()
+	_on_heist_film_done()
+
+
+func _draw_hall_behind_film(f: Ep2VideoFilm) -> void:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(64, 36)
+	vp.world_3d = get_viewport().find_world_3d()
+	vp.positional_shadow_atlas_size = get_viewport().positional_shadow_atlas_size
+	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(vp)
+	var cam := Camera3D.new()
+	vp.add_child(cam)
+	cam.global_transform = _camera.global_transform
+	cam.fov = _camera.fov
+	cam.near = _camera.near
+	cam.far = _camera.far
+	var looks := Ep2LookWarm.new()
+	looks.begin(self)
+	looks.aim(_camera)
+	var total: int = looks.waiting()
+	var share: int = ceili(float(total) / float(FILM_LOOK_FRAMES))
+	var until: int = Time.get_ticks_msec() + FILM_LOOKS_LIMIT_MS
+	while looks.waiting() > 0 and is_inside_tree() and is_instance_valid(f) and Time.get_ticks_msec() < until:
+		for i in maxi(share, looks.next_batch()):
+			looks.reveal()
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		f.show_wait(1.0 - float(looks.waiting()) / float(total))
+		await get_tree().process_frame
+	looks.finish()
+	vp.queue_free()
+
+
+## On the aisle in front of the block looking at Renegade, as the film's last shot does.
+func _stand_before_block() -> void:
 	var e: Vector3 = from_house(Ep2HeistAftermath.RESUME_EYE * Vector3(1, 0, 1))
 	var t: Vector3 = from_house(Ep2AuctionHouse.RENEGADE_MARK + Vector3(0, 1.45, 0))
 	_player_pos = e
 	_look_yaw = atan2(t.x - e.x, t.z - e.z)
 	_look_pitch = atan2(t.y - 1.6, Vector2(t.x - e.x, t.z - e.z).length())
+
+
+## The film lets go of the screen and the gang's carriages pull out.
+func _on_heist_film_done() -> void:
+	draw_world(true)
+	_stand_before_block()
 	_film_fade = FILM_FADE
 	if _film != null:
 		_heist_song_on = _film.continue_track != ""

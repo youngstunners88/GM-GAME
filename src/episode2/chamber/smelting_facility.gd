@@ -98,8 +98,10 @@ const PREBUILD_AT := 1.0
 const FILM_DISSOLVE := 0.6
 const FILM_LOOKS_LIMIT_MS := 8000
 const FILM_LOOK_FRAMES := 8             # his view is drawn in at most this many: each frame redraws what is already shown
-const FILM_LOOK_REST := 0.2             # seconds between two looks drawn while the film plays
-const FILM_LOOK_MAX_COST := 0.1         # a look that holds a frame up this long is too dear for a playing film
+## Film seconds with no sound and a nearly still picture (Inferno kneeling over him). A held-up frame shows and crackles anywhere
+## else, so the room's shaders are prepared only here; what is left waits for the held last picture.
+const FILM_QUIET: Array[Vector2] = [Vector2(18.9, 19.5), Vector2(20.65, 21.8), Vector2(25.5, 26.3)]
+const FILM_LOOK_GUESS := 0.8            # seconds the first look may take, before one has been timed on this machine
 const FILM_OFFSET := Vector3(4000.0, 0.0, 0.0)   # the film set lives far from the room: no shared light, no overlap
 const COMPANION_ID := "inferno_bull"
 
@@ -150,8 +152,11 @@ var _film_looks: Ep2LookWarm = null
 var _film_looks_vp: SubViewport = null
 var _film_looks_cam: Camera3D = null
 var _film_looks_done: bool = false
-var _film_look_rest: float = 0.0
-var _film_look_cost: float = 0.0
+var _film_looks_landing: bool = false    # the looks queued now are those he lands on (then the rest of the room)
+var _film_look_cost: float = FILM_LOOK_GUESS
+var _film_look_left: float = 0.0         # quiet that was left when the last frame drew a look; 0 when it drew none
+var _film_frame: int = -1
+var _film_frame_us: int = 0
 var _film_played: bool = false
 var _wake_i: int = 0
 var _has_helmet: bool = false
@@ -475,33 +480,55 @@ func _on_video_film_finished() -> void:
 	_advance()      # -> VERB_TEACH: first person, the mold rack
 
 
-## While the film plays, draw the finished room one shader look at a time into a tiny hidden view, resting between looks, so
-## little is left for the cut. Slow frames give the film extra breathing room before the next draw.
-func _warm_looks_behind_film(delta: float) -> void:
+## Draw the finished room one shader look a frame into a tiny hidden view, in the film's quiet moments only: first what he lands
+## on, then the rest. Nothing starts that the last look's cost says would outlast the quiet, and one that did is the film's last.
+## `frame_s`: wall-clock seconds the last drawn frame took (a physics delta never shows a slow frame).
+func _warm_looks_behind_film(frame_s: float, film_s: float) -> void:
 	if not _room_ready or _film_looks_done or not Ep2LookWarm.wanted():
+		return
+	var left: float = quiet_left(film_s)
+	if _film_look_left > 0.0:
+		if frame_s > _film_look_left:
+			_film_looks_done = true
+			return
+		_film_look_left = 0.0
+		_film_look_cost = frame_s if _film_look_cost == FILM_LOOK_GUESS else maxf(_film_look_cost * 0.8, frame_s)
+	if left < _film_look_cost * 1.25:
 		return
 	if _film_looks == null:
 		_film_looks = Ep2LookWarm.new()
 		_film_looks.begin(self)
-		_film_looks.aim(null)
 		_open_film_looks_view()
-		_film_looks_cam.look_at_from_position(Vector3(0.0, 45.0, 3.5), Vector3(0.0, 0.0, 3.5), Vector3.FORWARD)
-		return
-	_film_look_cost = maxf(_film_look_cost, delta)
-	_film_look_rest -= delta
-	if _film_look_rest > 0.0:
-		return
-	# Resume hidden draws after a quiet interval.
-	if _film_look_cost > FILM_LOOK_MAX_COST:
-		_film_look_cost = 0.0
-		_film_look_rest = FILM_LOOK_REST * 2.0
+		_player_pos = HAND_MARK
+		_fps_camera(0.0)
+		_aim_film_looks_cam()
+		_film_looks.aim(_camera)
+		_film_looks_landing = true
 		return
 	if not _film_looks.reveal():
-		_film_looks_done = true
+		if not _film_looks_landing:
+			_film_looks_done = true
+			return
+		_film_looks_landing = false
+		_film_looks.aim(null)
+		_film_looks_cam.look_at_from_position(Vector3(0.0, 45.0, 3.5), Vector3(0.0, 0.0, 3.5), Vector3.FORWARD)
 		return
-	_film_look_cost = 0.0
-	_film_look_rest = FILM_LOOK_REST
 	_film_looks_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_film_look_left = left
+
+
+## Seconds of quiet still to come at film second `at`; 0 outside the quiet moments.
+static func quiet_left(at: float) -> float:
+	for q in FILM_QUIET:
+		if at >= q.x and at < q.y:
+			return q.y - at
+	return 0.0
+
+
+func _aim_film_looks_cam() -> void:
+	_film_looks_cam.global_transform = _camera.global_transform
+	_film_looks_cam.fov = _camera.fov
+	_film_looks_cam.near = _camera.near
 
 
 ## A tiny hidden view of this same room: it costs a look's shaders without the price of a full-size picture.
@@ -526,7 +553,7 @@ func _drop_film_looks_view() -> void:
 
 
 ## Draw what he will see when the film's held picture lifts, a few looks at a time under it, so the dissolve starts on a room
-## that already runs. The rest of the room is the film's own share (_warm_looks_behind_film).
+## that already runs. The film's quiet moments have done their share (_warm_looks_behind_film).
 func _draw_room_behind_film() -> void:
 	_open_film_looks_view()
 	var looks: Ep2LookWarm = _film_looks
@@ -534,9 +561,7 @@ func _draw_room_behind_film() -> void:
 		looks = Ep2LookWarm.new()
 		looks.begin(self)
 	_film_looks = null
-	_film_looks_cam.global_transform = _camera.global_transform
-	_film_looks_cam.fov = _camera.fov
-	_film_looks_cam.near = _camera.near
+	_aim_film_looks_cam()
 	looks.aim(_camera)
 	var total: int = looks.waiting()
 	var share: int = ceili(float(total) / float(FILM_LOOK_FRAMES))
@@ -610,7 +635,11 @@ var _slow_range_frames := 0
 
 func _process(delta: float) -> void:
 	if _beat == Beat.CINEMATIC and _vfilm != null and not _vfilm.is_done():
-		_warm_looks_behind_film(delta)
+		if Engine.get_process_frames() != _film_frame:      # several physics steps can share one drawn frame
+			var now: int = Time.get_ticks_usec()
+			_warm_looks_behind_film(float(now - _film_frame_us) / 1.0e6, _vfilm.film_end_position())
+			_film_frame = Engine.get_process_frames()
+			_film_frame_us = now
 	if OS.has_feature("web") and _running and _beat == Beat.VERB_TEACH:
 		_track_range_frames(delta)
 

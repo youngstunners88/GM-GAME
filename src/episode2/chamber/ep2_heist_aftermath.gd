@@ -2,7 +2,7 @@ class_name Ep2HeistAftermath
 extends Node3D
 ## The hall as the heist film leaves it, staged behind the film so play resumes in the same moment.
 ## Renegade wounded at the block, the crowd and band down and silent, the stage shot up, the gang outside.
-## A child of Ep2AuctionHouse; FILM_FACTS lists what the gate checks.
+## A child of Ep2AuctionHouse; FILM_FACTS lists what the gate checks. Run inside an Ep2Slice, stage() shares its work over many frames.
 
 const FILM_FACTS := {
 	"pot_gone": "the gold box, the Bitcoin chest and the sack left with the gang",
@@ -73,8 +73,9 @@ func stage(outside_men: Array) -> void:
 		var driver: Ep2TownFolk = heist.get("driver")
 		if driver != null:
 			(heist.get("_seated") as Dictionary).erase(driver)
-	_crowd_down()
-	_shoot_up_hall()
+	await getaway.build_station()
+	await _crowd_down()
+	await _shoot_up_hall()
 	_gunsmoke()
 	house.call("_band_playing", false)
 	for f in cowering:                                  # the band's players stopped playing, but they tremble like everyone else
@@ -86,8 +87,10 @@ func stage(outside_men: Array) -> void:
 		renegade.face_point(Vector3(0.0, 0.0, 10.0))
 		renegade.rotation.y = renegade.facing
 		renegade.hold_clip("Idle")
+		if Ep2Slice.due(): await Ep2Slice.next()
 		Ep2BulletWounds.apply(renegade)
-	_board_gang(heist, jack, outside_men)
+	await _board_gang(heist, jack, outside_men)
+	await getaway.split_wheels()
 
 
 ## Every guest down where they are: the seated off the benches onto their feet first, then crouched with their heads covered.
@@ -100,7 +103,9 @@ func _crowd_down() -> void:
 			_before.append([folk, folk.position, folk.rotation.y, folk.current_clip()])
 	var sitters: Array = house.get("_sitters")
 	if not sitters.is_empty():
-		load(Ep2AuctionHouse.SEATED).stand_up(sitters, THREAT)
+		for row in sitters.duplicate():
+			if Ep2Slice.due(): await Ep2Slice.next()
+			load(Ep2AuctionHouse.SEATED).stand_up([row], THREAT)
 	var gang: Array = []
 	var heist: Node3D = house.get("heist")
 	if heist != null:
@@ -110,6 +115,7 @@ func _crowd_down() -> void:
 		var folk: Ep2TownFolk = f
 		if folk == null or folk.dead or gang.has(folk) or folk == renegade:
 			continue
+		if Ep2Slice.due(): await Ep2Slice.next()
 		folk.stop()
 		var plays: Node = folk.get_node_or_null("Plays")
 		if plays != null and plays.has_method("set_down"):
@@ -155,6 +161,7 @@ func _shoot_up_hall() -> void:
 		var centre: Vector3 = patch[1]
 		var half: Vector2 = patch[2]
 		for i in int(patch[3]):
+			if Ep2Slice.due(): await Ep2Slice.next()
 			var at := centre + Vector3(rng.randf_range(-half.x, half.x), rng.randf_range(-half.y, half.y), 0.0)
 			var hole := Node3D.new()
 			hole.name = "%s_%d" % [patch[0], i]
@@ -233,24 +240,22 @@ func _gunsmoke() -> void:
 func _board_gang(heist: Node3D, jack: Ep2TownFolk, outside_men: Array) -> void:
 	var crew: Array = heist.get("crew") if heist != null else []
 	var driver: Ep2TownFolk = heist.get("driver") if heist != null else null
-	if driver != null:
-		getaway.board(driver, 0, "drive", 0)
+	# [who, carriage, role, slot(, where he runs from)]
+	var seats: Array = [[driver, 0, "drive", 0], [jack, 0, "bench", 1]]
 	if jack != null:
 		jack.visible = true
-		getaway.board(jack, 0, "bench", 1)
 	var stands: Array = outside_men.duplicate()
-	if stands.size() > 0:
-		getaway.board(stands[0], 0, "stand", 0)
-	if stands.size() > 2:
-		getaway.board(stands[2], 0, "stand", 1)
-	if stands.size() > 1:
-		getaway.board(stands[1], 1, "stand", 0)
-	if crew.size() > 0:
-		getaway.board(crew[0], 1, "drive", 0, Vector3(2.4, 0.0, -1.6))
-	if crew.size() > 1:
-		getaway.board(crew[1], 1, "bench", 1, Vector3(1.6, 0.0, -0.6))
-	if crew.size() > 2:
-		getaway.board(crew[2], 1, "inside", 0)
+	for row in [[0, 0, 0], [2, 0, 1], [1, 1, 0]]:
+		if stands.size() > int(row[0]):
+			seats.append([stands[row[0]], row[1], "stand", row[2]])
+	var crew_seats: Array = [[1, "drive", 0, Vector3(2.4, 0.0, -1.6)], [1, "bench", 1, Vector3(1.6, 0.0, -0.6)], [1, "inside", 0, null]]
+	for i in mini(crew.size(), crew_seats.size()):
+		seats.append([crew[i]] + crew_seats[i])
+	for s in seats:
+		if s[0] == null:
+			continue
+		if Ep2Slice.due(): await Ep2Slice.next()
+		getaway.board(s[0], s[1], s[2], s[3], s[4] if (s as Array).size() > 4 else null)
 	for r in getaway.riders:
 		for mi in (r["folk"] as Node).find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).visibility_range_end = Ep2AuctionHouse.YARD_DRAW_FAR

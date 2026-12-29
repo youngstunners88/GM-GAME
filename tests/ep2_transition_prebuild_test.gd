@@ -106,15 +106,31 @@ func _ready() -> void:
 	_check("...and the film is still playing over it (still CINEMATIC)", c.get_beat_name() == "CINEMATIC")
 	_check("while the film covers the screen the 3D pass is OFF (it starved the decoder on weak GPUs)", c.get_viewport().disable_3d)
 	_check("the five-target range exists behind the film", c._mold_nodes.size() == 5)
-	# A single slow decoder frame must not push all remaining shader work to the cut.
+	# Shader work holds a frame up, so it happens only where the film is silent and nearly still.
 	Ep2LookWarm.forced = true
-	c._warm_looks_behind_film(0.016)
-	var remaining: int = c._film_looks.waiting()
-	c._warm_looks_behind_film(0.15)
-	_check("a slow frame rests the hidden view", remaining > 0 and c._film_looks.waiting() == remaining)
+	var film_s: float = c.FILM_QUIET[0].x - 1.0
 	for frame in 30:
-		c._warm_looks_behind_film(0.016)
-	_check("preparation resumes while the film is still playing", c._film_looks.waiting() < remaining)
+		c._warm_looks_behind_film(0.016, film_s)
+	_check("no shader work runs while the film moves", c._film_looks == null)
+	var long_quiet: Vector2 = c.FILM_QUIET[1]
+	film_s = long_quiet.x + 0.05
+	c._warm_looks_behind_film(0.016, film_s)
+	_check("in a quiet moment the first view he lands on is prepared first", c._film_looks != null and c._film_looks_landing and c._film_looks.waiting() > 0)
+	var remaining: int = c._film_looks.waiting()
+	c._warm_looks_behind_film(0.016, film_s)
+	_check("...one look a frame", c._film_looks.waiting() == remaining - 1)
+	film_s = long_quiet.y - 0.1
+	remaining = c._film_looks.waiting()
+	c._warm_looks_behind_film(0.3, film_s)
+	_check("...and none starts that would outlast the quiet", c._film_looks.waiting() == remaining)
+	c._film_look_left = 0.1
+	c._warm_looks_behind_film(0.5, long_quiet.x)
+	c._warm_looks_behind_film(0.016, long_quiet.x)
+	_check("one look that outlasted the quiet is the film's last", c._film_looks.waiting() == remaining)
+	var speech := true
+	for q in c.FILM_QUIET:
+		speech = speech and c.quiet_left(q.x - 0.01) == 0.0 and c.quiet_left(q.y) == 0.0 and q.y - q.x < 1.5
+	_check("the quiet moments are short and end on time", speech)
 	c._film_looks.finish()
 	c._drop_film_looks_view()
 	Ep2LookWarm.forced = false
