@@ -290,11 +290,11 @@ func is_holding_picture() -> bool:
 
 
 ## 0..1 of what the owner is making ready behind the held picture. A thin bar shows it once the wait is long enough to notice.
-func show_wait(fraction: float) -> void:
+func show_wait(fraction: float, draw_now: bool = false) -> void:
 	if not _waiting:
 		return
 	_wait_fraction = maxf(_wait_fraction, clampf(fraction, 0.0, 1.0))
-	if Time.get_ticks_msec() - _wait_since_ms < int(WAIT_BAR_AFTER * 1000.0):
+	if not draw_now and Time.get_ticks_msec() - _wait_since_ms < int(WAIT_BAR_AFTER * 1000.0):
 		return
 	if _wait_bar == null:
 		var back := ColorRect.new()
@@ -326,7 +326,9 @@ func film_end_position() -> float:
 	if _video and is_instance_valid(_video):
 		pos = maxf(_video.stream_position, 0.0)
 	if pos < 0.25:
-		pos = minf(_t, seconds)
+		# Theora resets to zero before emitting finished. Physics time can
+		# lag behind the last decoded frame on a busy machine.
+		pos = _last_pos if _last_pos >= 0.25 else minf(_t, seconds)
 	return pos
 
 

@@ -96,8 +96,6 @@ const FILM_SONG_OFFSET := 26.53
 ## Build the hideout this many seconds into the film (hidden behind it), so the film->range cut is instant.
 const PREBUILD_AT := 1.0
 const FILM_DISSOLVE := 0.6
-const FILM_LOOKS_LIMIT_MS := 8000
-const FILM_LOOK_FRAMES := 8             # his view is drawn in at most this many: each frame redraws what is already shown
 ## Film seconds with no sound and a nearly still picture (Inferno kneeling over him). A held-up frame shows and crackles anywhere
 ## else, so the room's shaders are prepared only here; what is left waits for the held last picture.
 const FILM_QUIET: Array[Vector2] = [Vector2(18.9, 19.5), Vector2(20.65, 21.8), Vector2(25.5, 26.3)]
@@ -431,6 +429,8 @@ func _on_video_film_finished() -> void:
 	_film_played = true
 	_log_film_proof()
 	var drawn: bool = DisplayServer.get_name() != "headless"
+	if drawn and is_instance_valid(_vfilm):
+		_vfilm.layer = 100  # above the offline banner once the touch skip button is gone
 	if not _room_built and drawn:
 		_prebuild_room()              # skipped before the build began: it is still built in slices, under the moving picture
 	if _room_built and not _room_ready:
@@ -569,10 +569,14 @@ func _draw_room_behind_film() -> void:
 	_aim_film_looks_cam()
 	looks.aim(_camera)
 	var total: int = looks.waiting()
-	var share: int = ceili(float(total) / float(FILM_LOOK_FRAMES))
-	var began: int = Time.get_ticks_msec()
-	while looks.waiting() > 0 and is_inside_tree() and Time.get_ticks_msec() - began < FILM_LOOKS_LIMIT_MS:
-		for i in maxi(share, looks.next_batch()):
+	# Present the cover before the first cold shader. Each reveal consumes
+	# one finite queue entry. A slow draw must shrink the next batch, never
+	# force the entire remaining queue into the first full-size frame.
+	if total > 0:
+		_vfilm.show_wait(0.3, true)
+		await RenderingServer.frame_post_draw
+	while looks.waiting() > 0 and is_inside_tree():
+		for i in looks.next_batch():
 			looks.reveal()
 		_film_looks_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		_vfilm.show_wait(0.9 - 0.6 * float(looks.waiting()) / float(total))
@@ -1709,6 +1713,13 @@ func _build_visuals() -> void:
 	if _build_slice:
 		for path in [BULL_RIG_MODEL, BULL_WALK_CLIP, BULL_RUN_CLIP, BULL_SIT_CLIPS]:
 			if not ResourceLoader.has_cached(path) and ResourceLoader.exists(path):
+				# A single cold rig load also reads every external texture.
+				# Retain each dependency until the packed scene owns it.
+				for entry in ResourceLoader.get_dependencies(path):
+					var dep := entry.get_slice("::", 2) if entry.contains("::") else entry
+					if ResourceLoader.exists(dep) and not ResourceLoader.has_cached(dep):
+						rig_assets.append(load(dep))
+						await get_tree().process_frame
 				rig_assets.append(load(path))
 				await get_tree().process_frame
 	await _build_bull(timber)

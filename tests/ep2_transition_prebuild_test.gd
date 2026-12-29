@@ -166,8 +166,9 @@ func _ready() -> void:
 	add_child(end)
 	end._last_pos = end.seconds
 	end._on_player_finished()
-	end.show_wait(0.6)
-	end._wait_since_ms -= 1000
+	_check("the decoder rewind keeps the last film audio position", is_equal_approx(end.last_song_position, end.seconds - end.song_video_offset))
+	end.show_wait(0.6, true)
+	_check("progress is visible before the first cold draw", end._wait_bar != null)
 	end._process(0.016)
 	_check("natural end keeps progress without displaying a rewound decoder", not end._video.visible and not end.is_holding_picture() and end._wait_bar != null and is_equal_approx(end._wait_bar.size.x, 0.6 * end.WAIT_BAR_SIZE.x))
 	end.release()
