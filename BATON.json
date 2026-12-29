@@ -5,24 +5,26 @@
   "session": "github-robot",
   "seen": 1798549770.5399125,
   "lease_until": 1798554270.5399125,
-  "train": "claude/train-20261229-1359-fc8e0230",
+  "train": "claude/train-20261229-1409-fa704ead",
   "auto": {
     "held": {
       "codex/dialogue-sharps": {
         "mark": "a79b880791446d8b8992fcf5d398162cbb02f06a",
         "why": "checks failed at ep2_playtest_dude_test, run 52311626360"
+      },
+      "claude/epic-tesla-pv42hh": {
+        "mark": "ad2cd277ddb019fadef8da1a5ed0f1103e36bb73",
+        "why": "checks failed at ep2_cargo_hill_test, run 52536160714"
       }
     },
-    "suspects": [
-      "claude/epic-tesla-pv42hh"
-    ],
+    "suspects": [],
     "train": {
-      "branch": "claude/train-20261229-1359-fc8e0230",
-      "sha": "fc8e023023f2564874abe18e83758bd01398c729",
+      "branch": "claude/train-20261229-1409-fa704ead",
+      "sha": "fa704eadd23d010bb1f0eb27db34689a3c616295",
       "aboard": [
         [
-          "claude/epic-tesla-pv42hh",
-          "ad2cd277ddb019fadef8da1a5ed0f1103e36bb73"
+          "claude/ep2-auction-tripo7",
+          "1a3e6795c0b495ef67a2b817de5ceb4e2a942e52"
         ]
       ]
     },
