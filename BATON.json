@@ -23,7 +23,8 @@
       "sha": "1b29fa1aef049435c55d6e556cf1f771015a6787",
       "branches": [
         "codex/film-draw-pacing"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
