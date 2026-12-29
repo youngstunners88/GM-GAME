@@ -18,23 +18,12 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261229-0715-97482410",
-      "sha": "9748241090a75514d052fdb58cfa6f697f253522",
-      "aboard": [
-        [
-          "claude/jolly-meitner-q6utgf",
-          "dc4d5f52507711c2ec95dba488c3647baf188f08"
-        ]
-      ],
-      "retried": true
-    },
+    "train": null,
     "landed": {
-      "sha": "45d9215566677a43cf1af379856ce20b2edb5ca5",
+      "sha": "9748241090a75514d052fdb58cfa6f697f253522",
       "branches": [
-        "claude/gallant-gates-tr680h"
-      ],
-      "live": true
+        "claude/jolly-meitner-q6utgf"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
