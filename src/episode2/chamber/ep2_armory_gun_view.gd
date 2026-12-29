@@ -93,7 +93,87 @@ static func model(id: String) -> Node3D:
 	var node := (load(path) as PackedScene).instantiate() as Node3D
 	if meshy(id) and id == Ep2ArmoryState.TOMMY:
 		_gild(node)
+	if meshy(id) and id == Ep2ArmoryState.BUFF:
+		_smooth_barrel(node)
 	return node
+
+
+## The support hand's fingers end under the barrel on the side away from his eye: no scrap of glove shows over it.
+const FINGERS_TOP := -0.016
+static func _fingers_below_barrel(hand: Node3D) -> void:
+	var cut: int = 0
+	for n in hand.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n
+		if mi.name == &"ForearmSkin" or mi.mesh == null:
+			continue
+		var to_gun: Transform3D = hand.transform * Ep2LilBluntArms._in_hand(hand, mi)
+		var out := ArrayMesh.new()
+		for s in mi.mesh.get_surface_count():
+			var a: Array = mi.mesh.surface_get_arrays(s)
+			var v: PackedVector3Array = to_gun * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+			var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+			var kept := PackedInt32Array()
+			for t in range(0, idx.size() - 2, 3):
+				var over: bool = false
+				for k in 3:
+					var p: Vector3 = v[idx[t + k]]
+					over = over or (p.x < 0.0 and p.y > FINGERS_TOP)
+				if over:
+					cut += 1
+				else:
+					kept.append_array([idx[t], idx[t + 1], idx[t + 2]])
+			a[Mesh.ARRAY_INDEX] = kept
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+			out.surface_set_material(s, mi.mesh.surface_get_material(s))
+		mi.mesh = out
+	hand.set_meta("thumb_faces_cut", int(hand.get_meta("thumb_faces_cut", 0)) + cut)
+
+
+## The scoped Sharps has no rear sight: the scan's torn stump comes off and the octagon barrel runs on smooth through the gap.
+const SIGHT_CUT := AABB(Vector3(-0.03, 0.0178, 0.095), Vector3(0.06, 0.03, 0.095))
+static var _barrel_mesh: ArrayMesh = null
+static var _cut_barrel: Mesh = null
+
+
+static func _smooth_barrel(root: Node3D) -> void:
+	var gun: MeshInstance3D = root.find_child("Gun", true, false) as MeshInstance3D
+	if gun == null or gun.mesh == null or gun.mesh.get_surface_count() == 0:
+		return
+	if _cut_barrel == null:
+		var xf: Transform3D = Ep2LilBluntArms._in_hand(root, gun)
+		var lean := ArrayMesh.new()
+		for s in gun.mesh.get_surface_count():
+			var a: Array = gun.mesh.surface_get_arrays(s)
+			var v: PackedVector3Array = xf * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+			var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+			var kept := PackedInt32Array()
+			for t in range(0, idx.size() - 2, 3):
+				if not (SIGHT_CUT.has_point(v[idx[t]]) or SIGHT_CUT.has_point(v[idx[t + 1]]) or SIGHT_CUT.has_point(v[idx[t + 2]])):
+					kept.append_array([idx[t], idx[t + 1], idx[t + 2]])
+			a[Mesh.ARRAY_INDEX] = kept
+			lean.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+			lean.surface_set_material(s, gun.mesh.surface_get_material(s))
+		_cut_barrel = lean
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var band := CylinderMesh.new()                    # the octagon barrel's own flats
+		band.radial_segments = 8
+		band.rings = 1
+		band.top_radius = 0.0174 / cos(PI / 8.0)
+		band.bottom_radius = band.top_radius
+		band.height = 0.106
+		st.append_from(band, 0, Transform3D(Basis(Vector3.BACK, PI / 8.0) * Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, 0.143)))
+		_barrel_mesh = st.commit()
+		var steel := StandardMaterial3D.new()
+		steel.albedo_color = Color(0.40, 0.44, 0.49)
+		steel.metallic = 0.6
+		steel.roughness = 0.42
+		_barrel_mesh.surface_set_material(0, steel)
+	gun.mesh = _cut_barrel
+	var flats := MeshInstance3D.new()
+	flats.name = "BarrelFlats"
+	flats.mesh = _barrel_mesh
+	root.add_child(flats)
 
 
 ## The Thompson's Meshy texture is colour only (no metal map): give its gold parts their metal so it does not read as cream plastic.
@@ -151,6 +231,17 @@ static func make(id: String) -> Node3D:
 
 ## The gun in the Golden Remington's own hand and arm.
 static func _make_held(id: String) -> Node3D:
+	if id != Ep2ArmoryState.BUFF:
+		return _build_held(id)
+	if not is_instance_valid(_held_sharps):
+		_held_sharps = _build_held(id)                    # its gloves are cut and mended once; every view after that shares the meshes
+	return _held_sharps.duplicate() as Node3D
+
+
+static var _held_sharps: Node3D = null
+
+
+static func _build_held(id: String) -> Node3D:
 	var root := Node3D.new()
 	root.name = "View_" + id
 	var a: Dictionary = HELD[id]
@@ -173,6 +264,10 @@ static func _make_held(id: String) -> Node3D:
 		var size: float = float(spec["size"]) / float(a.get("view_scale", 1.0))
 		hand.scale = Vector3.ONE * size
 		if spec.has("grip"):
+			if left:
+				Ep2LilBluntArms.support_fist(hand, true)
+			else:
+				Ep2LilBluntArms.trigger_fist(hand, false)
 			_regrip(hand, spec["grip"], spec["forearm"], spec["around"], left)
 		if spec.get("forearm_grown", false):
 			var carry := Transform3D(Basis.from_euler(a["hip_rotation"]), Ep2Viewmodel.VM_HIP_POS + Vector3(a["hip_offset"]))
@@ -181,6 +276,8 @@ static func _make_held(id: String) -> Node3D:
 			Ep2LilBluntArms.grow_forearm(hand, left, eye - Ep2LilBluntArms.mouth(left))
 		if spec.has("open") or id == Ep2ArmoryState.BUFF:
 			Ep2LilBluntArms.open_round(hand, left, spec.get("open", 0.0), OPEN_REACH, id == Ep2ArmoryState.BUFF)
+		if left and id == Ep2ArmoryState.BUFF:
+			_fingers_below_barrel(hand)
 		hands.add_child(hand, true)
 	root.set_meta("meshy", true)
 	root.set_meta("vm_scale", float(a.get("view_scale", 1.0)))
