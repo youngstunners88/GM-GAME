@@ -186,6 +186,8 @@ func _lies(copy: Node3D, folk: Ep2TownFolk) -> bool:
 
 
 func _saved_horse() -> void:
+	_check("both lines about Hammer's horse are heard, in the words written", ["trail_lb_take_horse", "trail_lb_take_horse_hurt"].all(func(id: String) -> bool:
+		return Ep2TownVoiceBank.stream(id) != null and str(Ep2TownVoiceBank.LINES[id]["text"]) == str(LakeTrailChamber.LB_LINES[id])))
 	var a := Ep2ArmoryState.new()
 	a.take_horse("black", Ep2ArmoryState.FROM_HAMMER, 2)
 	var b := Ep2ArmoryState.new()

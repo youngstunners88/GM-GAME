@@ -2,10 +2,10 @@
 
 - 2026-12-29 (newest): **Continuity: Hammer's horse, and the Sharps from the lake** (ready, ships on the next train). Before / after: `docs/founder-feedback/2026-12-29_continuity/`.
   - **The horse:** the one he takes from Hammer's man is the same horse at Logan's Lake and on the auction road: same coat, same bullet wound, also after saving. Before, the lake was built early with Dude's horse in it, and the wound vanished when he mounted.
-  - **Cheeky line:** two lines are written and wired (sound horse, shot horse). They are silent until recorded in his voice; this session has no ElevenLabs key. The screen says "Hammer's horse. Yours now."
+  - **Cheeky line:** two lines, recorded in his own voice: one for a sound horse, one for a horse that was shot. Not checked by ear.
   - **The Sharps:** from the DAY-88 RIVER sign he now hits the men he sees on the ridge. They were only a picture there. A man shot from the lake falls, pays 0.25 BTC, and is lying there when Lil Blunt climbs up. The others near him turn towards the shot; they do not fire back until he is on the ridge.
   - **New skill `ep2-continuity`**, built from the article you linked: seven questions every new event must answer first.
-  - **Tested:** a new test of 27 checks, which fails when the old behaviour is put back; 17 related tests pass. Not checked: a browser, a phone.
+  - **Tested:** a new test of 28 checks, which fails when the old behaviour is put back; 17 related tests pass. Not checked: a browser, a phone.
 - 2026-12-29: **Video research** (tooling only, nothing changes in the game). `treg-free-research` finds videos free on TikTok, Instagram and X and trims the replies. Spoken words need the TranscriptX connector (`https://transcriptx.ai/mcp`), not yet connected; transcription is untested.
 - 2026-12-29 (newest): **Your four notes: the Sharps, Hattie, the Stockpile, the cows** (ready, ships on the next train). Before / after: `docs/founder-feedback/2026-12-29_sharps_hattie_stockpile_cow/`.
   - **Sharps:** both thumbs lie along the side of the gun, the left hand carries it from below, nothing of the glove is over the barrel.
