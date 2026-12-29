@@ -328,6 +328,7 @@
     "ep2-character-performance": "user-invocable-only",
     "ep2-cinematic-cutscene": "user-invocable-only",
     "ep2-cloud-gpu-runpod": "user-invocable-only",
+    "ep2-continuity": "user-invocable-only",
     "ep2-corpses-lie-down": "user-invocable-only",
     "ep2-count-and-copy-sync": "user-invocable-only",
     "ep2-cow-grazing": "user-invocable-only",
