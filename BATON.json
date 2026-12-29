@@ -18,23 +18,12 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "codex/film-draw-pacing",
-      "sha": "1b29fa1aef049435c55d6e556cf1f771015a6787",
-      "aboard": [
-        [
-          "codex/film-draw-pacing",
-          "1b29fa1aef049435c55d6e556cf1f771015a6787"
-        ]
-      ],
-      "own": true
-    },
+    "train": null,
     "landed": {
-      "sha": "ad391c774d5fcbaa90a8adeee7c5c2bbda1db0d1",
+      "sha": "1b29fa1aef049435c55d6e556cf1f771015a6787",
       "branches": [
-        "codex/film-lift-repair"
-      ],
-      "live": true
+        "codex/film-draw-pacing"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
