@@ -89,6 +89,19 @@ func _measure(f: Ep2TownFolk, ground: Callable) -> Dictionary:
 
 
 func _lies_down(label: String, f: Ep2TownFolk, ground: Callable) -> void:
+	if f.has_clips():                                       # rigged, shot on his belly: his bones tell how he lies
+		f.anim_player().advance(1.0)
+		var skel: Skeleton3D = f.model.find_children("*", "Skeleton3D", true, false)[0]
+		var high: float = -INF
+		var low: float = INF
+		for b in skel.get_bone_count():
+			var at: Vector3 = (skel.global_transform * skel.get_bone_global_pose(b)).origin
+			high = maxf(high, at.y - float(ground.call(at)))
+			low = minf(low, at.y - float(ground.call(at)))
+		check(label + ": he lies on his belly on the ground, no bone over 45 cm or under it", high <= 0.45 and low >= -0.08, "%.2f .. %.2f m" % [low, high])
+		check(label + ": a pool of blood under him and a stain on him",
+			f.find_child("BloodPool", true, false) != null and f.find_child("BloodStain", true, false) != null)
+		return
 	var m: Dictionary = _measure(f, ground)
 	if m.is_empty():
 		check(label + ": his body can be measured", false)
