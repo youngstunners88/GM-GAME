@@ -488,6 +488,35 @@ func fall_dead() -> void:
 	_path = []
 
 
+## Shot while he lay on his belly: he slumps where he is in `clip`, face down, instead of falling over backwards.
+func fall_prone(clip: String) -> void:
+	fall_dead()
+	_slumped = true
+	hold_clip(clip)
+
+
+var _slumped: bool = false
+
+
+func _settle_slumped(delta: float) -> void:
+	if _lie.is_empty():
+		_lay_out()
+		facing = rotation.y
+		if model != null: model.rotation = Vector3.ZERO
+	_fall = minf(1.0, _fall + delta * 2.6)
+	var ground_y: float = float(_lie.get("y", NAN))
+	if not is_nan(ground_y):
+		_floor_y = move_toward(_floor_y, ground_y, delta * 4.0)
+	position.y = _floor_y
+	if _fall >= 1.0 and not _bled:
+		_bled = true
+		var chest := Vector3(0.0, 0.0, height_m * 0.22)
+		if corpse_pool:
+			Ep2BloodFx.pool(self, (global_transform if is_inside_tree() else transform) * chest, 0.55 * clampf(height_m / 1.8, 0.6, 1.4), 2.0)
+		Ep2BloodFx.stain(model, (model.global_transform if model.is_inside_tree() else transform * model.transform) \
+			* (model.transform.affine_inverse() * (chest + Vector3(0.0, 0.30, 0.0))), Vector3.UP, 1.1)
+
+
 var corpse_ground_fn: Callable = Callable()
 ## A pool spreads under him once he is down (off where the room already pours its own: the draw, the town law).
 var corpse_pool: bool = true
@@ -503,6 +532,7 @@ var _bled: bool = false
 ## Stands a fallen man back up where he is (patched up after being shot).
 func revive() -> void:
 	dead = false
+	_slumped = false
 	if model != null and _fall > 0.0:
 		model.transform = _stand_xf
 	_lie = {}
@@ -513,6 +543,9 @@ func revive() -> void:
 
 
 func _settle_dead(delta: float) -> void:
+	if _slumped:
+		_settle_slumped(delta)
+		return
 	if _lie.is_empty():
 		if model != null:
 			_stand_xf = model.transform

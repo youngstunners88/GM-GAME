@@ -144,7 +144,7 @@ var _fork_prebuild_asked: bool = false
 ## The auction grounds and the men who bar the road, until the road room itself is in the world. `_on_branch`: he has turned off to them.
 var early: Ep2AuctionEarly = null
 var _on_branch: bool = false
-## Set by the session: true once the auction road itself is built. Unset (a room run alone), the ordinary hand-over check answers.
+## True once the auction road itself is built. Unset (a room run alone), the ordinary hand-over check answers.
 var road_ready: Callable = Callable()
 var _bar_told: bool = false
 var _branch_half: float = Ep2AuctionEarly.LANE_HALF

@@ -309,6 +309,34 @@ static func arm_long_gun(folk: Ep2TownFolk, gun: String) -> Vector3:
 	return muzzle_at
 
 
+## The real long gun for a man whose own fingers hold it (Ep2 rifle stances): origin at the wrist on the grip, barrel along +z. Meta "muzzle"
+## is the barrel's end along +z. An empty node when the model is missing.
+static func long_gun_in_hand(gun: String) -> Node3D:
+	const GRIP_BACK := 0.30
+	const UNDER_BORE := 0.075
+	var is_win: bool = gun == Ep2ArmoryState.WIN
+	var root := Node3D.new()
+	root.name = HELD_WIN if is_win else HELD_SHARPS
+	if is_win:
+		warm_winchester()
+	else:
+		warm_sharps()
+	var ps: PackedScene = _win_scene if is_win else _sharps_scene
+	root.set_meta("muzzle", 0.75)
+	if ps == null:
+		return root
+	var g: Node3D = ps.instantiate() as Node3D
+	if is_win:
+		g.scale = Vector3.ONE * WIN_SCALE
+		g.position = Vector3(0.0, UNDER_BORE - WIN_BORE_Y * WIN_SCALE, -WIN_BUTT_Z * WIN_SCALE - GRIP_BACK)
+		root.set_meta("muzzle", (WIN_BARREL_END_Z - WIN_BUTT_Z) * WIN_SCALE - GRIP_BACK)
+	else:
+		g.position = Vector3(0.0, UNDER_BORE, -SHARPS_BUTT_Z - GRIP_BACK)
+		root.set_meta("muzzle", SHARPS_MUZZLE_Z - SHARPS_BUTT_Z - GRIP_BACK)
+	root.add_child(g)
+	return root
+
+
 ## Background build step: load the ridge Winchester once and hold it (main pack, never streamed).
 static func warm_winchester() -> void:
 	if _win_scene == null and ResourceLoader.exists(WIN_MODEL):
