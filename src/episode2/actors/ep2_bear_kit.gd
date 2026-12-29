@@ -261,6 +261,15 @@ static func pose(b: Ep2Actor, state: String) -> void:
 			b.play(FALL, 1.0, 0.1)
 
 
+## A bear that was dead before Lil Blunt came: he lies where he fell and does not fall again.
+static func lie_dead(b: Ep2Actor) -> void:
+	pose(b, "dead")
+	if b.anim != null:
+		b.anim.stop()
+		b.anim.play(FALL, 0.0)
+		b.anim.seek(_clip_len(b, FALL) - 0.05, true)
+
+
 static func pose_name(b: Ep2Actor) -> String:
 	return str(b.get_meta("pose", "idle"))
 

@@ -12,14 +12,16 @@ const CALL := preload("res://src/episode2/extras/stockpile/yard_call.gd")
 const WAY := preload("res://src/episode2/extras/stockpile/yard_way.gd")
 const LOSS := preload("res://src/episode2/extras/stockpile/yard_loss.gd")
 const FRIGHT := preload("res://src/episode2/extras/stockpile/yard_fright.gd")
+const SHOTS := preload("res://src/episode2/extras/stockpile/yard_shots.gd")
 const SWING := preload("res://src/episode2/extras/stockpile/yard_swing.gd")
 const ROCK := preload("res://src/episode2/extras/stockpile/yard_rock.gd")
 const SMOKE := preload("res://src/episode2/extras/stockpile/yard_smoke.gd")
 const CREW_DIR := "res://src/episode2/extras/stockpile/crew/crew_%s.glb"
 const PROSPECTOR := "res://src/episode2/extras/people/auction_guest_youth.glb"
 
-const DANGER_HOLD := 7.0
-const ASLEEP_AT := 120.0                 # m from Lil Blunt: nobody works out of sight
+const ASLEEP_AT := 260.0                 # m from Lil Blunt: nobody works out of sight
+const FAR_AT := 90.0                     # m from Lil Blunt: past here the yard moves at FAR_STEP, unless he has the telescope on it
+const FAR_STEP := 0.05
 const RESERVE_REACH := 1.9
 const RESERVE_LINE := "THE RESERVE. Stone and iron, sealed shut - what the town puts by is kept back here until it is needed."
 
@@ -108,6 +110,8 @@ var voice: RefCounted = null             # what they say out loud
 var loss: RefCounted = null              # the men who have been shot, and what the yard does about it
 var calls: RefCounted = null             # the shouts that pass the work on
 var way: RefCounted = null               # Lil Blunt standing in it
+var shots: RefCounted = null             # how they take gunfire
+var _far_left: float = 0.0
 var fright: RefCounted = null            # how the men beside a shot man take it
 var barrow: Node3D = null
 var box: Node3D = null
@@ -218,6 +222,8 @@ func build_sliced(props: Array, town: Node = null) -> void:
 	way.setup(self, town)
 	fright = FRIGHT.new()
 	fright.setup(self, town)
+	shots = SHOTS.new()
+	shots.setup(self)
 
 
 func _seed_ore() -> void:
@@ -233,6 +239,7 @@ func start_shift() -> void:
 	calls.clear()
 	way.reset()
 	fright.clear()
+	shots.clear()
 	for w: Worker in workers:
 		w.state = "wait"
 		w.t = 0.0
@@ -364,19 +371,30 @@ func _process(delta: float) -> void:
 	_step_reserve()
 	if ore == null or way == null:
 		return
-	if _town != null and "_player_pos" in _town and (_town.get("_player_pos") as Vector3).distance_to(SITE.FRONT) > ASLEEP_AT:
+	var off: float = (_town.get("_player_pos") as Vector3).distance_to(SITE.FRONT) if _town != null and "_player_pos" in _town else 0.0
+	if off > ASLEEP_AT:
 		hands.tick_away(minf(delta, 0.25))
 		loss.step(minf(delta, 0.25))
 		voice.step()
 		return
-	var left: float = minf(delta, 0.25)
+	_far_left = minf(_far_left + delta, 0.25)
+	if off > FAR_AT and _far_left < FAR_STEP and not _telescope_up():
+		return
+	var left: float = _far_left
+	_far_left = 0.0
 	while left > 0.0:                                              # a slow frame is walked through in short steps
 		var dt: float = minf(left, 0.05)
 		tick(dt)
 		left -= dt
 
 
+func _telescope_up() -> bool:
+	var vm: Variant = _town.get("_vm") if _town != null else null
+	return is_instance_valid(vm) and vm.scope_k() > 0.0
+
+
 func tick(delta: float) -> void:
+	shots.step(delta)
 	for w: Worker in workers:
 		if w.folk.down != "":
 			w.folk.step_down(delta, loss.watched())
@@ -1073,12 +1091,18 @@ func _grip_box(m, w: float = 1.0) -> void:
 
 
 # ---------------------------------------------------------------- a shot
-## A shot or a fight near the depot: everyone stops, sets down what he can and looks toward it, then goes back to what he was doing.
+## Lil Blunt's round, from the muzzle: only one that comes into the yard stops the work.
+func hear_shot(eye: Vector3, dir: Vector3) -> void:
+	shots.hear(eye, dir)
+
+
+## Danger to the yard: everyone stops for a moment, sets down what he can and looks toward it, then goes back to what he was doing.
 func notify_danger(where: Vector3, radius: float = 40.0) -> void:
 	for w: Worker in workers:
-		if w.folk.down != "" or _xz(w.folk.position).distance_to(_xz(where)) > radius:
+		if w.folk.down != "" or _xz(w.folk.position).distance_to(_xz(where)) > radius or w.alert_t > 0.0 or not shots.stops(w.folk, where):
 			continue
-		w.alert_t = DANGER_HOLD
+		w.alert_t = SHOTS.ALARM
+		w.folk.start(SHOTS.ALARM)
 		w.danger = where
 		if w.talk != null:
 			w.talk.close()
@@ -1116,7 +1140,7 @@ func _step_alert(w: Worker, delta: float) -> void:
 		m.release()
 	if not w.has_meta("yaw"):
 		w.set_meta("yaw", m.rotation.y)
-	var yaw: float = m.yaw_to(w.danger) if w.alert_t > 1.6 else w.get_meta("yaw", m.rotation.y)
+	var yaw: float = m.yaw_to(w.danger) if w.alert_t > 0.9 else w.get_meta("yaw", m.rotation.y)
 	if m.turn_to(yaw, delta, 3.4) > 0.08:
 		m.stride(0.0)
 	else:

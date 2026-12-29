@@ -35,9 +35,17 @@ var _scrub: float = -1.0
 var twist: float = 0.0                   # rad his chest is turned from his hips (+ to his left), shared over the spine
 var look: float = 0.0                    # rad his head is turned from his chest
 var nod: float = 0.0                     # rad his head is bent forward
+const GLANCE := 1.5                      # s his head is turned to a noise while his hands work on
+const START := 0.6                       # s his shoulders come up at a shot close by
+var glance: float = 0.0                  # rad his head is turned to a noise now
+var _glance_at := Vector3.ZERO
+var _glance_t: float = 0.0
+var _start_t: float = 0.0
+var _alarm_t: float = 0.0
+var _breath: float = 0.0
 var _turned: Dictionary = {}             # bone -> its pose before twist, look or nod: a clip need not key every bone
 const LEGS := ["UpLeg", "Leg", "Foot"]
-const STANDS := ["Rest", "Observe", "Talk"]      # the clips he idles in: his weight goes from leg to leg over still soles
+const STANDS := ["Rest", "Observe", "Talk", "Alert"]      # the clips he idles in: his weight goes from leg to leg over still soles
 const TOE_OUT := 0.26                    # rad each foot is turned out when he sets himself to work
 var life: float = 1.0                    # how much he shifts about while he stands (0 = the clip alone)
 var _set: Dictionary = {}                # the stance asked for this step: {yaw, drop, shift, feet}
@@ -286,6 +294,37 @@ func stride(mps: float, gait: String = "Walk") -> void:
 	play(gait, signf(mps if mps != 0.0 else 1.0) * maxf(absf(mps) / own, 0.45))
 
 
+## Look round at a noise without leaving off what he is doing.
+func glance_at(where: Vector3) -> void:
+	_glance_at = where
+	_glance_t = GLANCE
+
+
+## Jump at a shot close by: he ducks his head and shoulders, comes up again and looks about for `watch` seconds.
+func start(watch: float = 0.0) -> void:
+	_start_t = START
+	_alarm_t = watch
+
+
+func _step_nerves(delta: float) -> void:
+	_breath += delta * (2.6 if _alarm_t > 0.0 else 1.5)
+	_turn_bone("Spine01", Vector3.RIGHT, 0.014 * sin(_breath))
+	if _alarm_t > 0.0:                                                 # he looks this way and that for where it came from
+		_alarm_t -= delta
+		_turn_bone("Head", Vector3.UP, 0.22 * sin(_breath * 1.3) * smoothstep(0.0, 0.5, _alarm_t))
+	_glance_t = maxf(0.0, _glance_t - delta)
+	_start_t = maxf(0.0, _start_t - delta)
+	var want: float = clampf(wrapf(yaw_to(_glance_at) - rotation.y - twist, -PI, PI), -1.15, 1.15) if _glance_t > 0.35 else 0.0
+	glance = move_toward(glance, want, delta * 4.5)
+	if absf(glance) > 0.001:
+		_turn_bone("Spine", Vector3.UP, glance * 0.25)
+		_turn_bone("Head", Vector3.UP, glance * 0.75)
+	if _start_t > 0.0:
+		var k: float = sin(PI * clampf(1.0 - _start_t / START, 0.0, 1.0))
+		_turn_bone("Spine01", Vector3.RIGHT, 0.22 * k)
+		_turn_bone("Head", Vector3.RIGHT, 0.20 * k)
+
+
 ## `seen` false: nobody is near enough to see him, so he only moves.
 func step(delta: float, seen: bool = true) -> void:
 	if not seen:
@@ -325,6 +364,7 @@ func step(delta: float, seen: bool = true) -> void:
 		_turn_bone("Head", Vector3.UP, look)
 	if absf(nod) > 0.001:
 		_turn_bone("Head", Vector3.RIGHT, nod)
+	_step_nerves(delta)
 	_ground(delta)
 
 

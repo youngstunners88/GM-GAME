@@ -56,9 +56,42 @@ static func skin_material() -> StandardMaterial3D:
 	return _skin
 
 
+const THUMB_TURN := {true: -1.36, false: -1.0}       # rad his curled thumb straightens, left and right
+const THUMB_TORN := 2.2                              # a face drawn out longer than this was fused to the fingers: it goes
+
+
+## How much of the thumb's turn a point of the glove takes: all of it at the thumb, none in the palm and the fingers.
+static func _thumb_part(point: Vector3, left: bool) -> float:
+	var side_z := -point.z if left else point.z
+	return smoothstep(0.008, 0.045, side_z) * smoothstep(0.27, 0.33, point.y) * (1.0 - smoothstep(0.0, 0.075, point.x))
+
+
+## A point of the glove with its thumb laid out straight toward the muzzle.
+static func sharps_thumb(point: Vector3, left: bool) -> Vector3:
+	var part := _thumb_part(point, left)
+	var base := Vector3(0.015, 0.355, point.z)
+	var turned := base + (point - base).rotated(Vector3.BACK, float(THUMB_TURN[left]) * part)
+	turned.z += (0.025 if left else -0.028) * part
+	return turned
+
+
+## The faces of a glove that its thumb's turn has not pulled apart.
+static func _untorn(faces: PackedInt32Array, was: PackedVector3Array, now: PackedVector3Array) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for t in range(0, faces.size(), 3):
+		var torn := false
+		for e in 3:
+			var a: int = faces[t + e]
+			var b: int = faces[t + (e + 1) % 3]
+			torn = torn or now[a].distance_to(now[b]) > maxf(was[a].distance_to(was[b]) * THUMB_TORN, 0.004)
+		if not torn:
+			out.append_array([faces[t], faces[t + 1], faces[t + 2]])
+	return out
+
+
 ## Open a glove's closed fist round something of radius `r` (glove metres) that stands along the fist's axis: every point keeps its
 ## direction from the axis and moves out just enough to clear it, fading to nothing at `reach`. Skin, colour and texture stay his own.
-static func open_round(hand: Node3D, left: bool, r: float, reach: float = 0.34) -> void:
+static func open_round(hand: Node3D, left: bool, r: float, reach: float = 0.34, thumb_forward: bool = false) -> void:
 	var axis: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_AROUND, left).normalized()
 	var fist: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_FIST, left)
 	for n in hand.find_children("*", "MeshInstance3D", true, false) + ([hand] if hand is MeshInstance3D else []):
@@ -72,11 +105,26 @@ static func open_round(hand: Node3D, left: bool, r: float, reach: float = 0.34) 
 			up = up.get_parent()
 		var back: Transform3D = to_hand.affine_inverse()
 		var out := ArrayMesh.new()
+		mi.set_meta("glove", mi.get_meta("glove", mi.mesh))          # the glove this bent copy is made from
 		for i in mi.mesh.get_surface_count():
 			var a: Array = mi.mesh.surface_get_arrays(i)
 			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			if thumb_forward:
+				var normals: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+				var was := PackedVector3Array()
+				var now := PackedVector3Array()
+				for k in v.size():
+					was.append(to_hand * v[k])
+					now.append(sharps_thumb(was[k], left))
+					v[k] = back * now[k]
+					normals[k] = (back.basis * (to_hand.basis * normals[k]).rotated(Vector3.BACK, float(THUMB_TURN[left]) * _thumb_part(was[k], left))).normalized()
+				a[Mesh.ARRAY_NORMAL] = normals
+				var faces: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+				a[Mesh.ARRAY_INDEX] = _untorn(faces, was, now)
+				hand.set_meta("thumb_faces_cut", int(hand.get_meta("thumb_faces_cut", 0)) + (faces.size() - a[Mesh.ARRAY_INDEX].size()) / 3)
 			for k in v.size():
-				var p: Vector3 = to_hand * v[k] - fist
+				var point: Vector3 = to_hand * v[k]
+				var p: Vector3 = point - fist
 				var along: Vector3 = axis * p.dot(axis)
 				var off: Vector3 = p - along
 				var d: float = off.length()

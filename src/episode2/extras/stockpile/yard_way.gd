@@ -234,11 +234,13 @@ func boss(h: Object, m: Node3D, delta: float) -> bool:
 		if hands._open_way(m.global_position, by, hands._solid_near(m.global_position, h)):
 			h.path = [by]
 			return true
-	if m.turn_to(m.yaw_to(p), delta) > 0.25:
-		m.stride(0.0)
-	else:
+	var facing: bool = m.turn_to(m.yaw_to(p), delta) <= 0.25
+	if facing:
 		m.play("Talk")
-	_boss_t += delta
+	else:
+		m.stride(0.0)
+	if facing or _boss_said > 0:                                   # his first word waits until he faces him
+		_boss_t += delta
 	if _shove_t >= 0.0 or _has_had_enough(m, p):
 		_shove(m, p, delta)
 		return true

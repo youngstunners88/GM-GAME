@@ -269,7 +269,7 @@ func _test_danger(sp: Node) -> void:
 	var shot: Vector3 = SITE.xform() * Vector3(0.0, 0.0, 14.0)
 	var ore_before: int = sp.ore.at_stage("barrow").size()
 	sp.notify_danger(shot)
-	for i in 100:
+	for i in int(2.6 * HZ):
 		sp.tick(1.0 / HZ)
 		await get_tree().process_frame
 	var facing := 1.0
