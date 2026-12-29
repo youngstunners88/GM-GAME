@@ -466,7 +466,7 @@ func _on_prebuild_requested(chamber_id: String) -> void:
 		return
 	if _pb_node != null and is_instance_valid(_pb_node):
 		# On a loaded trail the road and the lake are both ahead: the one he is riding toward has the build slot.
-		if not (_active is LakeTrailChamber and _active.river_done and _pb_id != chamber_id and _pb_id in ["auction_road", "logans_lake"]):
+		if not (_active is LakeTrailChamber and _active.river_done and _pb_id != chamber_id):
 			return
 		_pb_node.queue_free()
 		if is_instance_valid(_pb_vp): _pb_vp.queue_free()
@@ -652,6 +652,8 @@ func _wire_chamber(c: Node) -> void:
 		c.shipment_staged.connect(capture_section_checkpoint)
 	if c is WoodsQuadChamber and not c.lift_restart_requested.is_connected(_restart_at_elevator):
 		c.lift_restart_requested.connect(_restart_at_elevator, CONNECT_DEFERRED)
+	if c is LakeTrailChamber:
+		c.road_ready = func() -> bool: return is_prebuilt("auction_road")
 	if "handoff_ready" in c:
 		c.set("handoff_ready", func() -> bool: return _pb_node == null or not is_instance_valid(_pb_node) or bool(_pb_node.call("is_prebuilt")))
 
@@ -1083,7 +1085,8 @@ func _process(_delta: float) -> void:
 	_touch_changed()
 	_update_foot_framing()
 	var waiting: bool = _active != null and _active.has_method("is_waiting_for_handoff") and bool(_active.call("is_waiting_for_handoff"))
-	var resting: bool = _ride_rest > 0.0 and not waiting
+	var turned_off: bool = _active is LakeTrailChamber and _active.riding_to_auction()
+	var resting: bool = _ride_rest > 0.0 and not waiting and not turned_off
 	_ride_rest = maxf(0.0, _ride_rest - minf(_delta, 1.0 / 30.0))     # the heavy frame's own length is not rest
 	resting = resting or (_active is GoldTownChamber and _active.in_a_game_of_skill())
 	var work_from: int = Time.get_ticks_usec()
