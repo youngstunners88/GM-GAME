@@ -1201,6 +1201,10 @@ jobs:
           timeout 240 "$GODOT_BIN" --headless res://tests/ep2_inferno_kill_seen_test.tscn > inferno-kill-seen-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc inferno-kill-seen-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS' inferno-kill-seen-tests.log | head -40; tail -12 inferno-kill-seen-tests.log; exit 1; }
           grep -q 'INFERNO KILL SEEN: ALL PASS' inferno-kill-seen-tests.log || { echo "GATE_MISSING inferno-kill-seen-tests.log: INFERNO KILL SEEN: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' inferno-kill-seen-tests.log | head -30; tail -8 inferno-kill-seen-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' inferno-kill-seen-tests.log; then exit 1; fi
+          # Every bear Inferno hurts is hurt by a round that is seen and heard to leave a rifle pointing at it, on foot and from the quad
+          timeout 240 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep2_inferno_gun_fires_test.tscn > inferno-gun-fires-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc inferno-gun-fires-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' inferno-gun-fires-tests.log | head -40; tail -12 inferno-gun-fires-tests.log; exit 1; }
+          if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' inferno-gun-fires-tests.log; then exit 1; fi
+          grep -qF 'EP2_INFERNO_GUN_FIRES: 26 checks, 0 FAIL' inferno-gun-fires-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_INFERNO_GUN' inferno-gun-fires-tests.log | head -30; exit 1; }
           # FIX THE SHIT 2 G10 (founder 2026-12-09): Sharps + Winchester men on the ridge, guns-at-once rising gate by gate, riders in every trail ambush, no ridge fire before the overlook.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_hammer_pursuit_test.tscn > hammer-pursuit-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc hammer-pursuit-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' hammer-pursuit-tests.log | head -40; tail -12 hammer-pursuit-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' hammer-pursuit-tests.log; then exit 1; fi
