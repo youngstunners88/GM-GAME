@@ -112,6 +112,13 @@ func _ready() -> void:
 	for frame in 30:
 		c._warm_looks_behind_film(0.016, film_s)
 	_check("no shader work runs while the film moves", c._film_looks == null)
+	var slow := SmeltingFacilityChamber.new()
+	slow._room_ready = true
+	for i in 30:
+		slow._warm_looks_behind_film(0.085, film_s)
+	slow._warm_looks_behind_film(0.016, c.FILM_QUIET[1].x)
+	_check("slow playback reserves the renderer for the film and the real room", slow._film_direct_draw and slow._film_looks == null)
+	slow.free()
 	var long_quiet: Vector2 = c.FILM_QUIET[1]
 	film_s = long_quiet.x + 0.05
 	c._warm_looks_behind_film(0.016, film_s)
@@ -127,6 +134,7 @@ func _ready() -> void:
 	c._warm_looks_behind_film(0.5, long_quiet.x)
 	c._warm_looks_behind_film(0.016, long_quiet.x)
 	_check("one look that outlasted the quiet is the film's last", c._film_looks.waiting() == remaining)
+	_check("a costly hidden draw prevents another warm-up at the cut", c._film_direct_draw)
 	var speech := true
 	for q in c.FILM_QUIET:
 		speech = speech and c.quiet_left(q.x - 0.01) == 0.0 and c.quiet_left(q.y) == 0.0 and q.y - q.x < 1.5

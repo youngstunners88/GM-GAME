@@ -153,6 +153,12 @@ var _film_looks_done: bool = false
 var _film_looks_landing: bool = false    # the looks queued now are those he lands on (then the rest of the room)
 var _film_look_cost: float = FILM_LOOK_GUESS
 var _film_look_left: float = 0.0         # quiet that was left when the last frame drew a look; 0 when it drew none
+# The decoder runs without a 3D pass. If even that cannot sustain 20 fps
+# for a full sample, avoid competing with it and draw only the actual room.
+var _film_sample_frames := 0
+var _film_sample_seconds := 0.0
+var _film_direct_draw := false
+const FILM_WARM_BUDGET_US := 750000
 var _film_frame: int = -1
 var _film_frame_us: int = 0
 var _film_played: bool = false
@@ -489,11 +495,22 @@ func _on_video_film_finished() -> void:
 ## on, then the rest. Nothing starts that the last look's cost says would outlast the quiet, and one that did is the film's last.
 ## `frame_s`: wall-clock seconds the last drawn frame took (a physics delta never shows a slow frame).
 func _warm_looks_behind_film(frame_s: float, film_s: float) -> void:
-	if not _room_ready or _film_looks_done or not Ep2LookWarm.wanted():
+	if not _room_ready or _film_looks_done or _film_direct_draw or not Ep2LookWarm.wanted():
 		return
+	if _film_looks == null:
+		_film_sample_seconds += minf(frame_s, 0.15)
+		_film_sample_frames += 1
+		if _film_sample_frames >= 30:
+			_film_direct_draw = _film_sample_seconds / _film_sample_frames > 0.05
+			_film_sample_frames = 0
+			_film_sample_seconds = 0.0
+			if _film_direct_draw:
+				return
 	var left: float = quiet_left(film_s)
 	if _film_look_left > 0.0:
-		if frame_s > _film_look_left:
+		if frame_s > 0.4:
+			_film_direct_draw = true
+		if _film_direct_draw or frame_s > _film_look_left:
 			_film_looks_done = true
 			return
 		_film_look_left = 0.0
@@ -560,33 +577,47 @@ func _drop_film_looks_view() -> void:
 ## Draw what he will see when the film's held picture lifts, a few looks at a time under it, so the dissolve starts on a room
 ## that already runs. The film's quiet moments have done their share (_warm_looks_behind_film).
 func _draw_room_behind_film() -> void:
-	_open_film_looks_view()
-	var looks: Ep2LookWarm = _film_looks
-	if looks == null:
-		looks = Ep2LookWarm.new()
-		looks.begin(self)
-	_film_looks = null
-	_aim_film_looks_cam()
-	looks.aim(_camera)
-	var total: int = looks.waiting()
-	# Present the cover before the first cold shader. Each reveal consumes
-	# one finite queue entry. A slow draw must shrink the next batch, never
-	# force the entire remaining queue into the first full-size frame.
-	if total > 0:
-		_vfilm.show_wait(0.3, true)
+	if not _film_direct_draw:
+		await _prepare_landing_view()
+	if not is_inside_tree():
+		return
+	if _film_looks != null:
+		_film_looks.finish()
+		_film_looks = null
+	if _film_direct_draw:
+		_vfilm.show_wait(0.9, true)
 		await RenderingServer.frame_post_draw
-	while looks.waiting() > 0 and is_inside_tree():
-		for i in looks.next_batch():
-			looks.reveal()
-		_film_looks_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-		_vfilm.show_wait(0.9 - 0.6 * float(looks.waiting()) / float(total))
-		await get_tree().process_frame
-	looks.finish()
 	_drop_film_looks_view()
 	_restore_3d_after_film()
 	# A process tick can precede the draw. Keep the cover through a real room frame.
 	if is_inside_tree():
 		await RenderingServer.frame_post_draw
+
+
+## The preview is optional. Every draw also redraws previously revealed
+## meshes. Bound the entire preview, including skips before the first sample.
+func _prepare_landing_view() -> void:
+	_open_film_looks_view()
+	if _film_looks == null:
+		_film_looks = Ep2LookWarm.new()
+		_film_looks.begin(self)
+	_aim_film_looks_cam()
+	_film_looks.aim(_camera)
+	var total := _film_looks.waiting()
+	if total == 0:
+		return
+	_vfilm.show_wait(0.3, true)
+	await RenderingServer.frame_post_draw
+	var started := Time.get_ticks_usec()
+	while is_inside_tree() and _film_looks.waiting() > 0:
+		for i in _film_looks.next_batch():
+			_film_looks.reveal()
+		_film_looks_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		_vfilm.show_wait(0.9 - 0.6 * float(_film_looks.waiting()) / float(total))
+		await RenderingServer.frame_post_draw
+		if Time.get_ticks_usec() - started >= FILM_WARM_BUDGET_US:
+			_film_direct_draw = true
+			break
 
 
 ## The film is a child far away from the room; the room's sun is off while it plays (a directional light
@@ -1675,6 +1706,12 @@ func _build_visuals() -> void:
 	for gp in [Vector3(7.2, 0.0, 9.5), Vector3(-7.6, 0.0, 1.0), Vector3(4.6, 0.0, 12.6)]:
 		_prop(GOLD_PILE_MODEL, gp, 1.3)
 		if _build_slice: await get_tree().process_frame
+	if _build_slice and Ep2KitProps.available("Kit_Crate") and Ep2Pbr.available():
+		var maps := Ep2Slice.new()
+		for tone in HideoutDressing.CRATE_TONE.values():
+			var read_maps := Ep2Pbr.warm_set.bind(str(tone[0]))
+			while not maps.advance(read_maps, 2.0):
+				await get_tree().process_frame
 	for k in 3:
 		var cp: Vector3 = [Vector3(-7.0, 0.0, -4.5), Vector3(7.4, 0.0, -2.8), Vector3(-6.2, 0.0, 12.8)][k]
 		Ep2KitProps.place(_visuals, "Kit_Crate", Transform3D(Basis(Vector3.UP, 0.35 * float(k) - 0.2), cp),
