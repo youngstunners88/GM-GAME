@@ -6,7 +6,6 @@
   - **Stockpile:** every shot nearby stopped all the men again, and from far off they were switched off. Now they glance round and work on; only shots into the yard stop them, for about 4 seconds. They work as far as 260 m away. Also fixed: the foreman and the barrow man could block each other for ever by the gate.
   - **Cows:** a second neck joint, so her lips reach the grass and her chest no longer folds.
   - **Tested:** three new checks, and the Sharps check is stricter. Not checked: a browser, a phone, the sounds by ear.
-- 2026-12-28 (newest): **The ride to the auction no longer freezes while the auction house is built** (ready, ships on the next train). Same road, same hall, same people.
 - 2026-12-29 (newest): **Real vulture sounds, and both films cut in clean** (ready, ships on the next train).
   - **Vultures:** the old calls and wings were computer-made noise. The calls are now a real condor, the American vulture, hissing and grunting at its nest. The wings are a real raven passing close overhead, slowed to a vulture's size. Both are free to use (`docs/audio_credits_doc.md`).
   - **Mine cart to Inferno, cause:** while the film played, the game was preparing the hideout behind it, and the safety check meant to stop that never saw a slow frame. **Now:** it works only in the film's silent, still moments, and stops for good if one runs over.
