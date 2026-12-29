@@ -12,7 +12,7 @@ note:   The founder moved shipping to GitHub. The robot conducts from here; sess
 aboard: claude/epic-tesla-pv42hh
 HELD:   codex/dialogue-sharps (checks failed at ep2_playtest_dude_test, run 52311626360). Its builder fixes it, then runs ship-train.py ready
 landed: f27b1dcb claude/lucid-feynman-hxuhbl (deploy not proven yet)
-checks: last 15 checks: 0 failed, 3.3 min typical. Slowest: Checkout code (139s)
+checks: last 15 checks: 0 failed, 3.1 min typical. Slowest: Checkout code (139s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
 account: acct-unknown working; cannot be woken yet (ship.py setup)
