@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798530219.9625022,
   "lease_until": 1798534719.9625022,
-  "train": "claude/train-20261229-0715-97482410",
+  "train": "codex/film-lift-repair",
   "auto": {
     "held": {
       "codex/dialogue-sharps": {
@@ -18,7 +18,17 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "codex/film-lift-repair",
+      "sha": "ad391c774d5fcbaa90a8adeee7c5c2bbda1db0d1",
+      "aboard": [
+        [
+          "codex/film-lift-repair",
+          "ad391c774d5fcbaa90a8adeee7c5c2bbda1db0d1"
+        ]
+      ],
+      "own": true
+    },
     "landed": {
       "sha": "9748241090a75514d052fdb58cfa6f697f253522",
       "branches": [
