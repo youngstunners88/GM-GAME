@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798534041.4858139,
   "lease_until": 1798538541.4858139,
-  "train": "codex/film-lift-repair",
+  "train": "codex/film-draw-pacing",
   "auto": {
     "held": {
       "codex/dialogue-sharps": {
@@ -18,7 +18,17 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "codex/film-draw-pacing",
+      "sha": "1b29fa1aef049435c55d6e556cf1f771015a6787",
+      "aboard": [
+        [
+          "codex/film-draw-pacing",
+          "1b29fa1aef049435c55d6e556cf1f771015a6787"
+        ]
+      ],
+      "own": true
+    },
     "landed": {
       "sha": "ad391c774d5fcbaa90a8adeee7c5c2bbda1db0d1",
       "branches": [
