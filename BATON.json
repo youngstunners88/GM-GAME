@@ -1448,7 +1448,7 @@
       "since": 1798296450.5199106
     },
     "acct-dc90a8": {
-      "seen": 1798550341.7459161,
+      "seen": 1798550353.7588813,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -1492,6 +1492,13 @@
       "session": "fb1ccf7e-aaae-5488-a74e-4b18987bc37b",
       "state": "working",
       "at": 1798550341.7459185
+    },
+    "claude/gifted-keller-35dhyj": {
+      "brief": "Task: founder file 2026-12-29 day-88, four items: (1) Shipment lost -> back to the PREVIOUS barrack, crate not ahead of him; (2) raft and ridge men fight: standing, kneeling and prone snipers, no idle targets; (3) cowboy skateboard at the dock, 2 BTC from Rich, rides back to Logan's Lake (never built on master before); (4) the ride to the auction sticks at the AUCTION GROUNDS sign. Context: river_cover.gd (_package_lost, _retry_gate, _step_raider, _step_watchers, _tick_dock), lake_trail.gd (_wants_handoff ignores the fork, so an unbuilt road pins him at the sign), world_routes.gd. His image 1 circles the Sharps grip, already repaired by the 2026-12-29 Sharps work. Constraints: keep the death restore, gate order, kill payouts, retry of blocks; Rich and Utah stay at the dock, Logan at the lake; no new art budget beyond a small board. Done: one gate that fails on the old code for each item, related river/trail gates pass, pictures from the player's camera.",
+      "holder": "acct-dc90a8",
+      "session": "254e3440-5762-5d57-8d4f-fc49bb7ffb7e",
+      "state": "working",
+      "at": 1798550353.7588854
     }
   },
   "playtest": {
