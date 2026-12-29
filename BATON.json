@@ -23,7 +23,8 @@
       "sha": "096c1e79c83ae5502908d0bf74d34c30b2b6e2e4",
       "branches": [
         "codex/bound-film-redraw"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
