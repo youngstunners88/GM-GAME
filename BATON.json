@@ -1368,13 +1368,6 @@
       "session": "79ef007d-51f9-5c71-b616-15d9afbf16e7",
       "state": "working",
       "at": 1798403858.67323
-    },
-    "codex/film-draw-pacing": {
-      "brief": "Task: avoid large batches at the cliff film finish after measured renderer stall. Verify cover, slow frames and end timing.",
-      "holder": "acct-unknown",
-      "session": "film-draw-ad391c774",
-      "state": "working",
-      "at": 1798534185.634256
     }
   },
   "playtest": {
