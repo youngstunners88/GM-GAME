@@ -61,8 +61,7 @@ const BEAM_AT := Vector3(-0.24, 1.21, -0.66)
 const POISE_BARE := 0.02
 const POISE_BAR := 0.24
 const LIGHT_CHANCE := 0.16                    # a bar that weighs less than the book says
-const DANGER_HOLD := 7.0
-const SEEN := 95.0
+const SEEN := 260.0
 const SPARE_AT := Vector3(6.52, 0.02, 0.36)
 
 ## What the foreman may do next: name -> weight. Whatever he did lately counts for less.
@@ -1492,8 +1491,9 @@ func _route(from: String, to: String, shut: Array = []) -> Array:
 # ---------------------------------------------------------------- a shot
 func notify_danger(where: Vector3, radius: float = 40.0) -> void:
 	for h: Hand in hands:
-		if h.m.down == "" and h.m.global_position.distance_to(where) < radius:
-			h.alert_t = DANGER_HOLD
+		if h.m.down == "" and h.alert_t <= 0.0 and h.m.global_position.distance_to(where) < radius and crew.shots.stops(h.m, where):
+			h.alert_t = crew.SHOTS.ALARM
+			h.m.start(crew.SHOTS.ALARM)
 			h.danger = where
 			if h.talk != null:
 				h.talk.close()
