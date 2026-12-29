@@ -258,6 +258,13 @@ func _spare_box(parent: Node3D, size: Vector3, y: float, colour: Color) -> void:
 
 
 ## The look of each named surface in the model, shared by every train.
+## Load the Day 288 train's paint one surface per slice, ahead of make().
+static func warm_paint() -> void:
+	for surface in ["Iron", "Under", "Steel", "Brass", "Wood", "Sides", "Day288"]:
+		if Ep2Slice.due(): await Ep2Slice.next()
+		_material(surface)
+
+
 static func _material(surface: String) -> StandardMaterial3D:
 	if _materials.has(surface):
 		return _materials[surface]

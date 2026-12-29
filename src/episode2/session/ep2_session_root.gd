@@ -25,6 +25,8 @@ const TOUCH_JUMP := &"ep2_touch_jump"
 const TOUCH_ACTIONS: Array[StringName] = [TOUCH_SWIPE, TOUCH_RELOAD, TOUCH_AIM, TOUCH_JUMP]
 
 const RUNNER_SCENE := preload("res://src/episode2/runner/runner_graybox.tscn")
+const RETIRE_MS := 1.5          # of a frame goes to freeing a ride that is over
+var _retired: Array = []        # the pieces of a ride that is over, still to be freed
 const CHAMBER_SCENES := {
 	"smelting_facility": preload("res://src/episode2/chamber/smelting_facility.tscn"),
 	"miner_shaft": preload("res://src/episode2/chamber/miner_shaft.tscn"),
@@ -654,7 +656,10 @@ func _on_cliff_panic_music(level: int) -> void:
 func _teardown_active(keep_prebuild: bool = false) -> void:
 	if _active:
 		_persist_town()
-		_active.queue_free()
+		if _active is Ep2Interlude:
+			_active.queue_free()
+		else:
+			_retire(_active)
 		_active = null
 	if not keep_prebuild and _pb_node != null and is_instance_valid(_pb_node) and _chain_id == "":
 		_pb_node.queue_free()
@@ -663,6 +668,28 @@ func _teardown_active(keep_prebuild: bool = false) -> void:
 		if _pb_vp != null:
 			_pb_vp.queue_free()
 			_pb_vp = null
+
+## The mine ride is thousands of pieces and the next thing on screen may be a film: it stops and leaves the tree at the end of this
+## frame, and is freed a few pieces a frame.
+func _retire(ride: Node) -> void:
+	ride.process_mode = Node.PROCESS_MODE_DISABLED
+	(func() -> void:
+		if not is_instance_valid(ride):
+			return
+		if ride.get_parent() != null:
+			ride.get_parent().remove_child(ride)
+		_retired.append(ride)
+		_retired.append_array(ride.find_children("*", "", true, false))).call_deferred()
+
+
+## Parents come before their children in the list, so it is freed from the back.
+func _free_retired(budget_ms: float) -> void:
+	var until: int = Time.get_ticks_usec() + int(budget_ms * 1000.0)
+	while not _retired.is_empty() and Time.get_ticks_usec() < until:
+		var n: Variant = _retired.pop_back()
+		if is_instance_valid(n):
+			(n as Node).free()
+
 
 # --- Signal handlers ----------------------------------------------------------
 
@@ -998,6 +1025,7 @@ func _on_mode_changed_touch(_mode_now: int) -> void:
 
 
 func _process(_delta: float) -> void:
+	_free_retired(RETIRE_MS)
 	world_routes.tick(self,_delta)
 	if _mode==Mode.CHAMBER:farmer_trip.tick(self,_delta)
 	_town_save_due -= _delta
@@ -1388,6 +1416,8 @@ func _persist_armory() -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_free_retired(1.0e6)
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
 		_persist_armory()
 		var manager: Node = get_node_or_null("/root/GameManager")

@@ -1,14 +1,9 @@
 #!/usr/bin/env python3
-"""Synthesize the Episode 2 wildlife and stampede layers (founder residual 2026-11-05).
-
-The trail's vultures had no voice at all, and the buffalo herd reused one low-pitched horse-hoof loop. No wildlife recording ships
-in the repo and the ElevenLabs / text-to-audio keys are not on this box, so the layers are built here from first principles -
-license-clean, deterministic (fixed seeds), regenerated with one command:
+"""Synthesize the Episode 2 stampede and bison layers: license-clean, deterministic (fixed seeds), regenerated with one command.
+The vultures are real recordings: build_vultures.py.
 
     python3 tools/ep2_audio/synth_wildlife.py       # needs numpy + ffmpeg
 
-  vulture_wings.ogg       6.0 s seamless loop: air over a spread wing, a slow soft downbeat, no cartoon screech.
-  vulture_cry.ogg         1.4 s one-shot: the turkey vulture's hiss/rasp, low and breathy.
   stampede_rumble.ogg     8.0 s seamless loop: ground and chest, 30-70 Hz, with a growl above 100 Hz for small speakers.
   stampede_hooves.ogg     8.0 s seamless loop: twelve animals in the four-beat gallop, near and far bodies.
   stampede_pass.ogg       4.2 s one-shot: the herd arrives, passes close, and thins out behind.
@@ -80,42 +75,6 @@ def _loop_bed(n: int, make, seed: int) -> np.ndarray:
     w = np.linspace(0.0, 1.0, fade)
     out = x[:n].copy()
     out[:fade] = out[:fade] * w + x[n:] * (1.0 - w)
-    return out
-
-
-def vulture_wings() -> np.ndarray:
-    n = int(6.0 * SR)
-    rng = np.random.default_rng(1931)
-    t = np.arange(n) / SR
-    out = _loop_bed(n, lambda m, r: _onepole_lp(_biquad_bp(_noise(m, r), 640.0, 0.75), 1400.0), 13)
-    out /= np.max(np.abs(out)) + 1e-9
-    out *= 0.30 + 0.10 * np.sin(2.0 * np.pi * t / 6.0)
-    # Two soft downbeats in the loop: a vulture glides more than it flaps.
-    for k in (0.6, 3.5):
-        ln = int(0.75 * SR)
-        tt = np.arange(ln) / SR
-        flap = _noise(ln, rng)
-        flap = _biquad_bp(flap, 380.0, 0.8) + 0.45 * _biquad_bp(flap, 1150.0, 1.1)
-        env = np.sin(np.clip(tt / 0.75, 0.0, 1.0) * np.pi) ** 2
-        flap *= env * 0.55
-        _place(out, flap, k, 0.55)
-    return out
-
-
-def vulture_cry() -> np.ndarray:
-    rng = np.random.default_rng(1932)
-    n = int(1.4 * SR)
-    t = np.arange(n) / SR
-    out = np.zeros(n)
-    # A low, breathy hiss with a rough edge, falling at the end. No bright cartoon scream.
-    hiss = _noise(n, rng)
-    hiss = _biquad_bp(hiss, 1250.0, 0.9) + 0.55 * _biquad_bp(hiss, 2350.0, 1.4)
-    env = np.clip(t / 0.08, 0.0, 1.0) * np.exp(-np.clip(t - 0.18, 0.0, None) / 0.42)
-    out += hiss * env * 0.42
-    # The throat: a slow descending rasp under the breath.
-    f = 132.0 * np.exp(-t * 0.42)
-    rasp = np.sin(2 * np.pi * np.cumsum(f) / SR) * (0.55 + 0.45 * np.sin(2 * np.pi * 27.0 * t))
-    out += rasp * env * 0.14
     return out
 
 
@@ -303,8 +262,6 @@ def _write(name: str, x: np.ndarray, target_lufs: float, drive: float = 1.0) -> 
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     jobs = (
-        ("vulture_wings", vulture_wings, -24.0, 1.0),
-        ("vulture_cry", vulture_cry, -18.0, 1.0),
         ("stampede_rumble", stampede_rumble, -18.0, 1.0),
         ("stampede_hooves", stampede_hooves, -17.0, 1.6),
         ("stampede_pass", stampede_pass, -15.0, 1.2),
