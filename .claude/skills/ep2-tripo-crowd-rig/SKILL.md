@@ -48,8 +48,19 @@ Numbers alone do not pass this gate. A clean log has shipped broken movement bef
 ## 6. Pack and prove
 - `GLTFPACK_ANIM_HZ=10 tools/ep2_forge/gltfpack_safe.sh rt.glb game.glb <ratio>`, then `tools/ep2_forge/glb_compact_attrs.py`.
 - Keep the same file name, so ids, voices and marks do not change. Delete the old model's loose textures and their `.import`.
+- Mouths: add the new faces' lip lines to `tools/ep2_lips/cast.py` (read them with `face_view.py`, then `--zoom`), run
+  `tools/ep2_lips/mouth.py <name>` on the packed file and check `face_view.py --shape 1,0,0`. A rebuilt mesh has lip bones with
+  no skin and fails `tests/ep2_mouths_test`. (PIL: `~/.venvs/video/bin/python`.)
+- Look at Clap, Greet and Talk from the SIDE and BACK, in Godot too. A front view hid hands clapping behind the back and tearing
+  the dress open (2026-12-29). `retarget_donor_world.py` now authors Clap and Greet with a two-arm solve for that reason.
+- `extras/auction/crowd_life.gd` adds weight shift on planted feet and head turns at run time, so clips need no leg motion.
 - LAST step on the packed file: `python3 tools/ep2_forge/glb_double_sided.py <game.glb>`. Tripo shells are open, and a
   single-sided body fails `tests/ep2_m5_solid_bodies_test` and gets the branch HELD (it did on 2026-12-29).
 - Run `scripts/ci-gates-local.sh` before `ship.py ready`: the people tests alone did not cover that gate.
 - Godot 4.3 `--import`, then `tests/ep2_auction_new_people_test`, road and hall-people tests, extras pack size,
   `scripts/pack-gate-fresh.sh`, and in-hall captures. Then `python3 scripts/ship.py ready` and prove the itch time.
+
+## Gowns with a train: the skeleton must sit inside the body (2026-12-29)
+`rig_onto_town_skeleton.py` centres depth on the chest, never on the bounding box. Box centring left the women's joints up to 27 cm
+behind them: faces stretched when heads bowed and bodices tore on arm clips. Front views and every older check missed it. Look at
+a three-quarter close-up of the face during Talk, and run `ep2_auction_crowd_life_test` (Head joint inside the head).

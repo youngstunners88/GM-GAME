@@ -55,6 +55,70 @@ DRD = {n: rest_q(don, n) for n in order}
 # Target rest turned so its bone points where the donor's rest bone points.
 ALIGN = {n: rest_dir(tgt, n).rotation_difference(rest_dir(don, n)) @ TRD[n] for n in order}
 hip_k = tgt.data.bones['Hips'].head_local.z / don.data.bones['Hips'].head_local.z
+def head_at(n):
+    return tgt.matrix_world @ tgt.data.bones[n].head_local
+
+def chest_front(z):
+    """The most forward point (they face -Y) of the body's middle at height z, arms excluded."""
+    ys = [w.y for o in tobjs if o.type == 'MESH' for v in o.data.vertices
+          for w in (o.matrix_world @ v.co,) if abs(w.z - z) < 0.04 and abs(w.x) < 0.12]
+    return min(ys)
+
+def place(posed, at, n):
+    """Where bone n's head is once its parents are posed."""
+    p = parent_of[n]
+    if p is None:
+        return head_at(n)
+    if p not in at:
+        at[p] = place(posed, at, p)
+    return at[p] + posed[p] @ (TRD[p].inverted() @ (head_at(n) - head_at(p)))
+
+def reach_to(posed, s, sh, wrist, side, pole, hand):
+    """Two-bone solve in world space: point the upper arm and forearm so the wrist lands on `wrist`."""
+    a = (head_at(s + 'ForeArm') - head_at(s + 'Arm')).length
+    b = (head_at(s + 'Hand') - head_at(s + 'ForeArm')).length
+    reach = wrist - sh
+    d = max(abs(a - b) + 1e-4, min(a + b - 1e-4, reach.length))
+    u = reach.normalized()
+    pole = (pole - u * pole.dot(u)).normalized()
+    along = (a * a - b * b + d * d) / (2.0 * d)
+    elbow = sh + u * along + pole * math.sqrt(max(a * a - along * along, 0.0))
+    for n, way in ((s + 'Arm', elbow - sh), (s + 'ForeArm', wrist - elbow), (s + 'Hand', hand)):
+        if n in posed:
+            posed[n] = rest_dir(tgt, n).rotation_difference(way.normalized()) @ TRD[n]
+
+def raise_hand(posed, t, length):
+    """Greet is the hall's bid: the right hand goes up beside the head, holds, and comes down. The men's donor bowed instead."""
+    w = max(0.0, min(1.0, t / 0.45, (length - t) / 0.45))
+    w = w * w * (3.0 - 2.0 * w)
+    if w <= 0.0:
+        return
+    at = {}
+    sh = place(posed, at, 'RightArm')
+    now = place(posed, at, 'RightHand')
+    side = 1.0 if sh.x > place(posed, {}, 'LeftArm').x else -1.0
+    other = place(posed, at, 'LeftArm')          # the free arm hangs by the side; the donor's swung out behind the bow
+    length_l = (head_at('LeftForeArm') - head_at('LeftArm')).length + (head_at('LeftHand') - head_at('LeftForeArm')).length
+    hang = other + Vector((-side * length_l * 0.2, -length_l * 0.08, -length_l * 0.95))
+    reach_to(posed, 'Left', other, place(posed, at, 'LeftHand').lerp(hang, w), -side, Vector((-side, 0.4, 0.0)), Vector((0.0, -0.1, -1.0)))
+    arm = (head_at('RightForeArm') - head_at('RightArm')).length
+    top = sh + Vector((side * arm * 0.75, -arm * 0.65, arm * 1.25))
+    reach_to(posed, 'Right', sh, now.lerp(top, w), side, Vector((side, 0.0, -0.4)), Vector((side * 0.1, -0.15, 1.0)))
+
+def clap(posed, t):
+    """A clap authored for this body: both wrists solved to a point clear in front of the chest, so no arm can pass through it.
+    Copying the donor's arm directions put the gowned women's hands behind their backs and tore the bodice open."""
+    at = {}
+    shoulders = {s: place(posed, at, s + 'Arm') for s in ('Left', 'Right')}
+    chest = (shoulders['Left'] + shoulders['Right']) * 0.5
+    z = chest.z - 0.17
+    y = chest_front(z) - 0.11
+    gap = 0.035 + 0.075 * abs(math.sin(math.pi * 2.6 * t))
+    for s in ('Left', 'Right'):
+        sh = shoulders[s]
+        side = 1.0 if sh.x > chest.x else -1.0
+        reach_to(posed, s, sh, Vector((chest.x + side * gap, y, z)), side, Vector((side, -0.15, -0.55)), Vector((-side * 0.35, -0.55, 0.75)))
+
 made = []
 for name in names:
     # The donor's Rest is a full back-bend stretch, wrong for an auction floor; these rest the way they idle.
@@ -78,7 +142,6 @@ for name in names:
     for f, world, hips in frames:
         posed = {}
         for n in order:
-            pb = tgt.pose.bones[n]
             q = world[n] @ DRD[n].inverted() @ ALIGN[n]
             # Neck and head take the donor's motion on top of their own rest: aiming them like a limb lifts the chin and
             # stretches the neck on a sculpted person.
@@ -88,6 +151,8 @@ for name in names:
                 q = TRD[n].slerp(q, DAMP)
             if n.startswith('Spine') or n == 'neck':
                 q = TRD[n].slerp(q, SPINE)
+            if name.lower() == 'greet' and (n.startswith('Spine') or n in ('neck', 'Head')):
+                q = TRD[n].slerp(q, 0.2)        # stand up to bid: no bow
             if still and (n == 'Hips' or n.replace('Left', '').replace('Right', '') in PLANTED):
                 q = TRD[n]
                 # A skeleton fitted inside a gown can have a bent rest knee; a standing shin stays within 25 deg of its thigh.
@@ -101,6 +166,13 @@ for name in names:
             if n.endswith('Shoulder'):
                 q = posed[parent_of[n]] @ TRD[parent_of[n]].inverted() @ TRD[n]
             posed[n] = q
+        if name.lower() == 'clap':
+            clap(posed, (f - f0) / 30.0)
+        if name.lower() == 'greet':
+            raise_hand(posed, (f - f0) / 30.0, (f1 - f0) / 30.0)
+        for n in order:
+            pb = tgt.pose.bones[n]
+            q = posed[n]
             parent = pb.parent.name if pb.parent else None
             if parent in posed:
                 basis = (TRD[parent].inverted() @ TRD[n]).inverted() @ (posed[parent].inverted() @ q)
