@@ -18,7 +18,7 @@ account: acct-9e9d83 working
 account: acct-dc90a8 LIMITED until 2026-12-29 15:00 UTC
 account: acct-unknown working; cannot be woken yet (ship.py setup)
 build:  claude/fix-held-grip-0511 (acct-dc90a8, 2026-12-27 20:37 UTC): Task: Lil Blunt grips every weapon properly. Part 1 (own commit): the Borchardt sits in his hand as in design/ep2/lil_blunt/refs/founder_borchardt_glove_forearm
-build:  claude/inferno-gun-goes-off (acct-dc90a8, 2026-12-29 14:32 UTC): Task: when Inferno Bull kills a bear in the woods his rifle must visibly and audibly go off first, on foot and on the ride. Context: PR 308 added tracer, toast 
+PAUSED:  claude/inferno-gun-goes-off (acct-dc90a8, 2026-12-29 14:32 UTC): Task: when Inferno Bull kills a bear in the woods his rifle must visibly and audibly go off first, on foot and on the ride. Context: PR 308 added tracer, toast 
 build:  claude/gifted-edison-evc8t3 (acct-dc90a8, 2026-12-29 13:19 UTC): Task: founder 2026-12-29 auction notes: (1) remove the thing circled in WHORE.md (yellow streaks on the road to the auction grounds) and any yellow ! in the auc
 message from acct-dc90a8, 2026-12-29 13:39 UTC: claude/epic-tesla-pv42hh contains all of codex/dialogue-sharps (its leash and Sharps commits) with the leash finished; when it lands, codex/dialogue-sharps can be dropped.
 message from acct-dc90a8, 2026-12-29 07:00 UTC: To the owner of codex/dialogue-sharps: the Sharps grip part of your branch is taken into claude/jolly-meitner-q6utgf, refined and marked ready. On a conflict in ep2_armory_gun_view.gd, ep2_lil_blunt_arms.gd or ep2_sharps_grip_test.gd keep that version. The dialogue-movement part of your branch stays yours.

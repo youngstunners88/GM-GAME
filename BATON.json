@@ -1386,7 +1386,7 @@
       "since": 1798296450.5199106
     },
     "acct-dc90a8": {
-      "seen": 1798554401.3536062,
+      "seen": 1798554753.5657883,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0,
@@ -1409,8 +1409,9 @@
       "brief": "Task: when Inferno Bull kills a bear in the woods his rifle must visibly and audibly go off first, on foot and on the ride. Context: PR 308 added tracer, toast and cry but _tick_bull_defence can fire with the rifle still in the upright carry; flash lasts 0.05 s, no smoke. Constraints: front page untouched, no paid generation, keep the sight rule and INFERNO SHOT toast. Done: a gate run on the real woods with normal processing that fails on master 9b8ef971 (second bear while alarmed, ride), sound level measured, frame strip, web build checked, skill ep2-kills-are-seen updated.",
       "holder": "acct-dc90a8",
       "session": "cf8f7c5c-4fce-5683-9643-15b3ea245660",
-      "state": "working",
-      "at": 1798554750.1047053
+      "state": "paused",
+      "at": 1798554753.5658,
+      "resets": 1798556400.0
     },
     "claude/gifted-edison-evc8t3": {
       "brief": "Task: founder 2026-12-29 auction notes: (1) remove the thing circled in WHORE.md (yellow streaks on the road to the auction grounds) and any yellow ! in the auction hall (brief says one; the attached picture has none). (2) Auction film (film/ep2_heist_film.ogv) delayed, glitching, pixelated. Context: brief PROMPT_EPISODE2_AUCTION_REMOVE_WARNING_VIDEO_QUALITY_2026-12-29; smoke_lounge*.ogv untouched. Constraints: ep2-auction-heist-film skill, blotch rule, film/ is outside the packs. Done: before/after captures, heist film gates and web probe, ready.",
