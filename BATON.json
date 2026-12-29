@@ -1479,13 +1479,6 @@
       "state": "working",
       "at": 1798548346.95292
     },
-    "claude/lucid-feynman-hxuhbl": {
-      "brief": "Task: Continuity (founder note 2026-12-29). (1) Lil Blunt takes a Hammer outlaw's horse on the lake trail: he says a cheeky line, the horse keeps its wounds, and that same horse is under him at Logan's Lake, the ridge and the auction road (today it turns back into Dude's). (2) From the DAY-88 RIVER sign at the lake the Sharps must hit Hammer's men he sees on the ridge. (3) New skill for continuity, built from Tim Smith's paper on cinematic continuity, wired into ROUTING and src/episode2/CONTEXT.md. Context: lake room is prebuilt with the old coat; the ridge seen from the lake is a dead copy. Constraints: no comment poisoning, front page locked. Done: new gate ep2_continuity_test passes and fails on old code, ready marked.",
-      "holder": "acct-dc90a8",
-      "session": "c403fd85-e99c-58cc-adcb-f2e77beac41e",
-      "state": "working",
-      "at": 1798548417.443353
-    },
     "claude/gifted-edison-evc8t3": {
       "brief": "Task: founder 2026-12-29 auction notes: (1) remove the thing circled in WHORE.md (yellow streaks on the road to the auction grounds) and any yellow ! in the auction hall (brief says one; the attached picture has none). (2) Auction film (film/ep2_heist_film.ogv) delayed, glitching, pixelated. Context: brief PROMPT_EPISODE2_AUCTION_REMOVE_WARNING_VIDEO_QUALITY_2026-12-29; smoke_lounge*.ogv untouched. Constraints: ep2-auction-heist-film skill, blotch rule, film/ is outside the packs. Done: before/after captures, heist film gates and web probe, ready.",
       "holder": "acct-dc90a8",
