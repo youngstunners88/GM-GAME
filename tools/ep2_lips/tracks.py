@@ -27,6 +27,8 @@ SHAPES = {
     "aa": (1.00, 0.0, 12, 1.0, -.4, .1), "ae": (0.85, 0.4, 11, 1.0, -.3, .4), "ah": (0.62, 0.0, 8, .7, -.4, 0.0), "eh": (0.62, 0.4, 9, .8, -.3, .4),
     "ee": (0.36, 1.0, 10, .6, -.2, .7), "ih": (0.42, 0.55, 7, .6, -.2, .5), "oh": (0.72, -.75, 12, .9, -.5, -.6), "oo": (0.34, -1.0, 10, .5, -.5, -.7),
 }
+# part of an older take, cut to a file of its own
+EXCERPTS = {"vo_cart_man_room": ("src/episode2/extras/audio/town/vo_cart_man_room.ogg", "Mind the dust, and give my donkey some room!")}
 RULES = [
     ("tion", ["sh", "ah", "tdn"]), ("ough", ["oh"]), ("augh", ["oh"]), ("eigh", ["eh", "ee"]), ("igh", ["aa", "ee"]), ("tch", ["tdn", "sh"]), ("dge", ["tdn", "sh"]),
     ("sch", ["s", "kg"]), ("ch", ["tdn", "sh"]), ("sh", ["sh"]), ("th", ["th"]), ("ph", ["fv"]), ("wh", ["w"]), ("ck", ["kg"]), ("ng", ["tdn", "kg"]), ("qu", ["kg", "w"]),
@@ -191,6 +193,7 @@ def lines():
         k = f.rsplit(".", 1)[0]
         if f.endswith(".mp3") and re.match(r"vo_(bull|cart|opp|bar|sheriff|minister)", k) and k not in out:
             out[k] = (old + "/" + f, words.get(k, ""))
+    out.update(EXCERPTS)
     return out
 
 

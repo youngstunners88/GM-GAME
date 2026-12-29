@@ -5,7 +5,7 @@ extends RefCounted
 
 enum Leg { NONE, SAYS, OUT, WASH, BACK }
 
-const PACE := 1.12
+const PACE := 0.98
 const SAYS_MOST := 14.0                     # s: she leaves even if a voice never reports its end
 const WASH_S := 13.0
 const CLEAR := 0.8

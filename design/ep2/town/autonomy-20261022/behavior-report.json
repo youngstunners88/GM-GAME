@@ -25,7 +25,7 @@
 			"walked_m": 0
 		},
 		"bob_girl": {
-			"choices": 21,
+			"choices": 19,
 			"memories": {
 
 			},
@@ -40,19 +40,18 @@
 				"social": 0.45,
 				"temperament": "watchful"
 			},
-			"recoveries": 2,
+			"recoveries": 0,
 			"visits": {
-				"horses": 1,
-				"market": 1,
-				"notice": 3,
+				"horses": 3,
+				"market": 2,
+				"notice": 2,
 				"office": 1,
 				"rest_north": 1,
 				"rest_south": 3,
-				"saloon": 2,
 				"shop": 3,
 				"water": 3
 			},
-			"walked_m": 414.275007739663
+			"walked_m": 384.439981289208
 		},
 		"boy": {
 			"choices": 22,
@@ -72,20 +71,21 @@
 			},
 			"recoveries": 2,
 			"visits": {
-				"horses": 4,
-				"market": 2,
+				"horses": 1,
+				"market": 5,
 				"notice": 2,
-				"office": 1,
+				"office": 2,
 				"rest_north": 1,
-				"rest_south": 3,
-				"saloon": 2,
+				"rest_south": 1,
+				"saloon": 1,
+				"shop": 2,
 				"water": 3,
-				"yard": 2
+				"yard": 1
 			},
-			"walked_m": 470.664589427412
+			"walked_m": 465.175234004855
 		},
 		"braided_girl": {
-			"choices": 19,
+			"choices": 20,
 			"memories": {
 
 			},
@@ -100,21 +100,23 @@
 				"social": 0.58,
 				"temperament": "inquisitive"
 			},
-			"recoveries": 0,
+			"recoveries": 1,
 			"visits": {
-				"horses": 1,
-				"market": 3,
-				"notice": 3,
+				"horses": 2,
+				"market": 2,
+				"notice": 1,
+				"office": 1,
 				"rest_north": 2,
-				"rest_south": 1,
-				"shop": 5,
+				"rest_south": 2,
+				"saloon": 2,
+				"shop": 3,
 				"water": 1,
 				"yard": 2
 			},
-			"walked_m": 389.402717672288
+			"walked_m": 411.606714740396
 		},
 		"clerk": {
-			"choices": 13,
+			"choices": 15,
 			"memories": {
 
 			},
@@ -129,20 +131,18 @@
 				"social": 1,
 				"temperament": "observant"
 			},
-			"recoveries": 0,
+			"recoveries": 6,
 			"visits": {
-				"horses": 1,
-				"market": 1,
 				"notice": 2,
-				"office": 2,
-				"saloon": 3,
+				"rest_south": 2,
+				"saloon": 1,
 				"shop": 3,
-				"yard": 1
+				"water": 1
 			},
-			"walked_m": 252.35372184962
+			"walked_m": 190.670921906829
 		},
 		"dressmaker": {
-			"choices": 20,
+			"choices": 15,
 			"memories": {
 
 			},
@@ -157,19 +157,17 @@
 				"social": 0.67,
 				"temperament": "busy"
 			},
-			"recoveries": 1,
+			"recoveries": 0,
 			"visits": {
-				"horses": 1,
 				"market": 2,
 				"notice": 2,
-				"office": 5,
-				"rest_north": 1,
-				"rest_south": 1,
-				"saloon": 1,
+				"office": 2,
+				"saloon": 2,
 				"shop": 4,
+				"water": 1,
 				"yard": 1
 			},
-			"walked_m": 371.202185817063
+			"walked_m": 320.694884371012
 		},
 		"grandfather": {
 			"choices": 0,
@@ -194,7 +192,7 @@
 			"walked_m": 0
 		},
 		"grandma": {
-			"choices": 9,
+			"choices": 15,
 			"memories": {
 
 			},
@@ -212,14 +210,15 @@
 			"recoveries": 0,
 			"visits": {
 				"horses": 1,
-				"notice": 1,
-				"rest_north": 2,
-				"rest_south": 2,
+				"market": 1,
+				"notice": 2,
+				"office": 1,
+				"rest_north": 7,
+				"rest_south": 1,
 				"saloon": 1,
-				"shop": 1,
-				"yard": 1
+				"shop": 1
 			},
-			"walked_m": 301.716425035149
+			"walked_m": 243.479672864079
 		},
 		"grandmother": {
 			"choices": 0,
@@ -244,7 +243,7 @@
 			"walked_m": 0
 		},
 		"lady": {
-			"choices": 17,
+			"choices": 16,
 			"memories": {
 
 			},
@@ -259,18 +258,19 @@
 				"social": 0.78,
 				"temperament": "outgoing"
 			},
-			"recoveries": 0,
+			"recoveries": 1,
 			"visits": {
-				"horses": 1,
-				"market": 5,
-				"office": 1,
-				"rest_north": 2,
+				"horses": 2,
+				"market": 1,
+				"notice": 2,
+				"office": 2,
 				"rest_south": 1,
 				"saloon": 3,
 				"shop": 2,
-				"water": 2
+				"water": 1,
+				"yard": 1
 			},
-			"walked_m": 315.476330637932
+			"walked_m": 297.028738752007
 		},
 		"oldtimer": {
 			"choices": 0,
@@ -312,19 +312,19 @@
 			},
 			"recoveries": 2,
 			"visits": {
-				"horses": 3,
+				"horses": 4,
 				"market": 2,
+				"notice": 1,
 				"office": 2,
-				"rest_north": 2,
-				"saloon": 2,
+				"saloon": 3,
 				"shop": 2,
-				"water": 5,
+				"water": 3,
 				"yard": 2
 			},
-			"walked_m": 400.79188779369
+			"walked_m": 411.330866612494
 		},
 		"youth": {
-			"choices": 23,
+			"choices": 29,
 			"memories": {
 
 			},
@@ -339,19 +339,19 @@
 				"social": 0.61,
 				"temperament": "curious"
 			},
-			"recoveries": 2,
+			"recoveries": 5,
 			"visits": {
 				"horses": 2,
 				"market": 4,
-				"notice": 2,
-				"office": 2,
-				"rest_north": 2,
-				"rest_south": 2,
-				"shop": 3,
-				"water": 2,
-				"yard": 2
+				"notice": 4,
+				"rest_north": 3,
+				"rest_south": 1,
+				"saloon": 1,
+				"shop": 2,
+				"water": 3,
+				"yard": 3
 			},
-			"walked_m": 433.148377228528
+			"walked_m": 402.421934466809
 		}
 	}
 }

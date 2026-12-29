@@ -8,18 +8,19 @@ const SOLVE := preload("res://src/episode2/actors/ep2_ranch_pose.gd")
 
 ## Writes GroundedWalk and GroundedCarry for `speed` m/s, and with `step` (going, rise in metres) GroundedStairsUp and GroundedStairsDown.
 ## Folk meta "clip_speed" maps each to the ground speed it was built for.
-static func install(folk: Ep2TownFolk, speed: float, step: Vector2 = Vector2.ZERO) -> bool:
+## `gait` overrides config values for one person's way of walking; `stance` is the clip whose arms and back the walk is built on.
+static func install(folk: Ep2TownFolk, speed: float, step: Vector2 = Vector2.ZERO, gait: Dictionary = {}, stance: String = "Idle") -> bool:
 	var ap: AnimationPlayer = folk.anim_player()
 	if ap == null: return false
 	var found: Array = folk.model.find_children("*", "Skeleton3D", true, false)
 	if found.is_empty(): return false
 	var man: Dictionary = _measure(folk, found[0])
 	if man.is_empty(): return false
-	var cfg: Dictionary = config
+	var cfg: Dictionary = gait.merged(config)
 	var stride: float = float(cfg.stride_per_height_at_1_3) * folk.height_m * sqrt(speed / 1.3)
 	var level: Dictionary = {"stride": stride, "seconds": stride / speed, "rise": 0.0, "ahead": -1.0}
 	level.merge(cfg)
-	var clips: Array = [["GroundedWalk", "Idle", level, speed], ["GroundedCarry", "Carry", level, speed]]
+	var clips: Array = [["GroundedWalk", stance, level, speed], ["GroundedCarry", "Carry", level, speed]]
 	if step != Vector2.ZERO:
 		var stairs: Dictionary = cfg.stairs
 		for way in ["up", "down"]:
@@ -186,6 +187,10 @@ static func solve(man: Dictionary, pose: Dictionary, g: Dictionary, phase: float
 	var turn: float = deg_to_rad(float(g.pelvis_turn_deg)) * beat
 	var chest: float = deg_to_rad(float(g.chest_turn_deg)) * beat * (0.4 if carrying else 1.0)
 	SOLVE._rotate_global(sk, b.Hips, rot, G, up, -turn)
+	var roll: float = deg_to_rad(float(g.get("hip_roll_deg", 0.0))) * cos((phase - 0.8) * TAU)      # the hip over the standing foot rides up
+	if roll != 0.0:
+		SOLVE._rotate_global(sk, b.Hips, rot, G, fwd, -roll)
+		SOLVE._rotate_global(sk, b.Spine, rot, G, fwd, roll * 1.2)
 	SOLVE._rotate_global(sk, b.Spine, rot, G, up, chest)
 	SOLVE._tilt(sk, b.Spine, rot, G, right, deg_to_rad(float(g.lean_deg)))
 	SOLVE._rotate_global(sk, b.Head, rot, G, up, turn - chest)

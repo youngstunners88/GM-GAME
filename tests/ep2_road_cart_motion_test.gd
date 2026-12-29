@@ -67,12 +67,20 @@ func _ready() -> void:
 		for side in 2:
 			var verts: PackedVector3Array = cart._reins[side].mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 			var a: Vector3 = cart.to_global((verts[0] + verts[5]) * 0.5)
-			var b: Vector3 = cart.to_global((verts[15 * 12 + 1] + verts[15 * 12 + 2]) * 0.5)
-			max_rein_error = maxf(max_rein_error, maxf(a.distance_to(cart.hand_position()), b.distance_to(cart.bridle_position(side))))
+			var b: Vector3 = cart.to_global((verts[(cart.REIN_STEPS - 1) * 24 + 1] + verts[(cart.REIN_STEPS - 1) * 24 + 2]) * 0.5)
+			max_rein_error = maxf(max_rein_error, maxf(a.distance_to(cart.to_global(cart._rein_end(side))), b.distance_to(cart.bridle_position(side))))
 	print("GREETING_METRICS wave=", max_wave, " grip=", max_grip_error, " hip=", max_hip_error, " reins=", max_rein_error)
 	check("right hand waves while the independent left grip stays planted", max_wave > 0.35 and max_grip_error < 0.003)
 	check("farmer stays seated through the whole greeting", max_hip_error < 0.003)
-	check("rendered rein ribbon endpoints stay on hand and both bridle cheeks", max_rein_error < 0.003)
+	check("rendered rein ribbon endpoints stay on the hands and both bridle cheeks", max_rein_error < 0.003)
+	check("driving, each hand has its own rein", cart.to_global(cart._rein_end(0)).distance_to(cart._fist("RightHand")) < 0.003 and cart.to_global(cart._rein_end(1)).distance_to(cart.hand_position()) < 0.003
+		and cart._fist("RightHand").distance_to(cart.hand_position()) < 0.45)
+	var through := 0
+	for side in 2:
+		for i in 41:
+			var on: Vector3 = cart._donkey_skeleton.global_transform.affine_inverse() * cart.to_global(cart._rein_point(cart._rein_end(side), cart.to_local(cart._donkey_skeleton.global_transform * Vector3(-cart.RING.x if side == 0 else cart.RING.x, cart.RING.y, cart.RING.z)), cart.to_local(cart.bridle_position(side)), i / 40.0, 0.0))
+			if on.z > -0.95 and on.z < -0.1 and on.y < 1.40: through += 1
+	check("the reins lie over her rump, never through her", through == 0)
 	check("wave returns to seated driving after greeting", cart.greeting_time < 0.0)
 	cart.reset_motion()
 	check("retry resets gait, wheels and greeting", cart.distance_m == 0.0 and cart.greeting_time < 0.0 and absf(cart._wheels[0].rotation.x) < 0.001)
