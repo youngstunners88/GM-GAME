@@ -1381,7 +1381,7 @@
       "since": 1798296450.5199106
     },
     "acct-dc90a8": {
-      "seen": 1798628786.8394675,
+      "seen": 1798628848.1309457,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0,
@@ -1405,6 +1405,13 @@
       "session": "14502dd2-5bfc-58d9-bb70-39f69b1f6f3c",
       "state": "working",
       "at": 1798628786.8394706
+    },
+    "claude/quirky-gates-l0symu": {
+      "brief": "Task: fix the founder's three Episode 2 intro stutters (doc 'Episode 2 intro issues.M', 2026-12-30): (1) stop/start glitch when the smelting facility starts, (2) stop/pause when walking up to Inferno Bull, (3) elevator glitching on the ride up to the bears. Context: known prebuild stalls (mine_lift built soon after the facility appears, woods_quad built during the ride); earlier fixes only reduced them and were never measured on the founder's kind of machine. Constraints: browser web build is what counts; do not change story, content or locked front page. Done: no visible hitch at the three spots, measured before/after in a web build, gated, shipped.",
+      "holder": "acct-dc90a8",
+      "session": "d970ad93-3332-57c9-975e-70d23eb88f8b",
+      "state": "working",
+      "at": 1798628848.130949
     }
   },
   "playtest": {
