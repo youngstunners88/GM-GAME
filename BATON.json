@@ -9,24 +9,12 @@
   "auto": {
     "held": {},
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261230-0528-5ab9ac20",
-      "sha": "5ab9ac20e9cc4bd7f138e325af8f95884ada74c9",
-      "aboard": [
-        [
-          "claude/heist-film-native",
-          "a1cf03fa288f37d5efa7ab7045feb1f6c2f5d40c"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "7872061c08d05d8011cbf2e46a98409dae661313",
+      "sha": "5ab9ac20e9cc4bd7f138e325af8f95884ada74c9",
       "branches": [
-        "claude/gifted-edison-evc8t3",
-        "claude/rich-board-voice-1230",
         "claude/heist-film-native"
-      ],
-      "live": true
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
