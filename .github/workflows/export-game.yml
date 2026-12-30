@@ -2234,3 +2234,17 @@ jobs:
         with:
           path: import.tar.zst
           key: ${{ needs.prepare.outputs.key }}-${{ github.sha }}
+
+  # GitHub tells nobody when a run that the robot itself started is finished, so this run says so.
+  wake:
+    needs: [verdict, ship, cache]
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    timeout-minutes: 5
+    steps:
+      - name: Start the ship robot's next step
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/ship-train.yml/dispatches" -f ref=master -f "inputs[after]=$GITHUB_RUN_ID"
