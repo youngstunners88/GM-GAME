@@ -266,5 +266,19 @@ ok "a held branch is announced" notice
 (cd "$T/b" && git checkout -q claude/c2 && python3 scripts/ship-train.py hold >/dev/null); settle
 ok "and no longer once its builder takes it back" '! notice'
 
+# --- a clone without file contents: git asks GitHub for a file its own merge just wrote, once
+real=$(command -v git)
+cat > "$T/bin/git" <<EOF
+#!/usr/bin/env bash
+if [ "\$1 \$2" = "merge-tree --write-tree" ] && [ -e "$T/trip" ]; then
+  rm "$T/trip"; echo "fatal: could not fetch 1234 from promisor remote" >&2; exit 128
+fi
+exec "$real" "\$@"
+EOF
+chmod +x "$T/bin/git"; hash -r
+settle; build claude/lazy src/lazy.txt lazy; ready claude/lazy; touch "$T/trip"; out=$(session tick)
+ok "a merge that trips over its own new file is tried again" '[ ! -e "$T/trip" ] && grep -q "NEW TRAIN.*claude/lazy" <<<"$out"'
+rm "$T/bin/git"; hash -r
+
 ok "no working tree was touched" '[ -z "$(git -C "$T/a" status --porcelain)$(git -C "$T/night" status --porcelain)" ]'
 echo "$((N-BAD))/$N passed"; [ "$BAD" = 0 ]

@@ -643,7 +643,7 @@ func _fresh_lines() -> void:
 
 func _parlour() -> void:
 	var a: Ep2ArmoryState = c.armory
-	check("all five women speak with arms laid out by Ep2TalkArms", (h.girls + h.women).size() == 5 and (h.girls + h.women).all(func(w): return (w.folk as Node).has_meta("talk_arms")))
+	check("all five women have their own moves (Ep2LadyMoves)", (h.girls + h.women).size() == 5 and (h.girls + h.women).all(func(w): return (w.folk as Node).has_meta("lady_way")))
 	check("Scarlett and Daisy are in the parlour (Room 1), rigged and animated", h.girls.size() == 2 and h.girls.all(func(g): return (g.folk as Ep2TownFolk).has_clips()),
 		str(h.girls.map(func(g): return g.name)))
 	var inside_r1: bool = h.girls.all(func(g):
@@ -755,7 +755,7 @@ func _parlour_motion() -> void:
 				var moved: float = flat.distance_to(was[g.name][0])
 				worst_step = maxf(worst_step, moved)
 				worst_turn = maxf(worst_turn, absf(rad_to_deg(wrapf(f.rotation.y - float(was[g.name][1]), -PI, PI))) / dt)
-				if moved > 0.002 and f.current_clip() != "walk":
+				if moved > 0.002 and f.current_clip() != "groundedwalk":
 					slides += 1
 			was[g.name] = [flat, f.rotation.y]
 			if flat.x > -0.3 or flat.x < -Ep2GrandHotel.IW or flat.y > Ep2GrandHotel.PARTITION_Z:
@@ -767,7 +767,7 @@ func _parlour_motion() -> void:
 		var b2: Vector3 = (h.girls[1].folk as Node3D).position
 		closest = minf(closest, Vector2(a2.x - b2.x, a2.z - b2.z).length())
 	c._player_pos = stood
-	check("...both stroll and vary their stand", seen.values().all(func(s): return s.has("walk") and s.has("shift") and s.has("idle")), str(seen))
+	check("...both stroll and vary their stand", seen.values().all(func(s): return s.has("groundedwalk") and s.has("shift") and s.has("idle")), str(seen))
 	check("...they never glide: every move is a walk, at a walking pace", slides == 0 and worst_step < 0.05, "%d slides, %.3f m a frame" % [slides, worst_step])
 	check("...no snapping round (under 110 degrees a second standing)", worst_turn < 110.0, "%.0f" % worst_turn)
 	check("...they stay in the room and never walk through each other", out == 0 and closest > 0.55, "%d out, %.2f m" % [out, closest])

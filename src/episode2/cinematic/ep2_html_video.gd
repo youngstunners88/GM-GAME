@@ -1,0 +1,22 @@
+class_name Ep2HtmlVideo
+extends RefCounted
+## A film drawn by the browser over the game canvas: the device's own video decoder, so the engine spends nothing on it.
+## Keys and touches go through to the game; only the overlay's SKIP button takes a touch.
+
+const SKIP_OFF := 0
+const SKIP_HINT := 1          # "HOLD SPACE TO SKIP"
+const SKIP_BUTTON := 2        # touch: a button to hold
+
+# Pure literal (security-sentinel INJ-003 form (a)): every value arrives as a method argument, never interpolated.
+const _JS := "(function(){if(window.__ep2film){return;}var F={box:null,v:null,hint:null,btn:null,held:false,failed:false,tries:0,src:'',on:[]};function css(e,s){e.style.cssText=s;return e;}function listen(t,n,f){t.addEventListener(n,f);F.on.push([t,n,f]);}function top_(){var b=F.box;if(!b){return;}if(b.showPopover){try{if(b.matches(':popover-open')){b.hidePopover();}b.showPopover();}catch(_){}}else if(document.fullscreenElement&&document.fullscreenElement.tagName==='CANVAS'){try{document.exitFullscreen();}catch(_){}}}function start(){var v=F.v;if(!v){return;}var p=v.play();if(p&&p.catch){p.catch(function(){if(!F.v){return;}v.muted=true;v.play().catch(function(){});var again=function(){if(F.v===v){v.muted=false;v.play().catch(function(){});}};listen(window,'pointerdown',again);listen(window,'keydown',again);});}}F.open=function(src){F.close();F.failed=false;F.held=false;F.tries=0;F.src=src;var b=css(document.createElement('div'),'position:fixed;left:0;top:0;right:auto;bottom:auto;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#000;z-index:2147483000;pointer-events:none;');b.id='ep2-film';if(b.showPopover){b.setAttribute('popover','manual');}var v=css(document.createElement('video'),'position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;background:#000;');v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.disablePictureInPicture=true;v.onerror=function(){if(F.v!==v){return;}if(++F.tries>5){F.failed=true;return;}setTimeout(function(){if(F.v!==v){return;}var t=v.currentTime;v.src=F.src+(F.src.indexOf('blob:')===0?'':'&r='+F.tries);v.currentTime=t;start();},1000);};v.src=src;F.hint=css(document.createElement('div'),'position:absolute;right:16px;bottom:14px;font:14px sans-serif;color:rgba(255,255,255,0.55);display:none;');F.hint.textContent='HOLD SPACE TO SKIP';F.btn=css(document.createElement('div'),'position:absolute;right:4vw;bottom:6vh;width:76px;height:76px;border-radius:50%;border:2px solid rgba(255,255,255,0.7);background:rgba(0,0,0,0.45);color:#fff;font:bold 15px sans-serif;display:none;align-items:center;justify-content:center;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;');F.btn.textContent='SKIP';var down=function(e){e.preventDefault();F.held=true;F.btn.style.background='rgba(255,184,64,0.7)';};var up=function(){F.held=false;if(F.btn){F.btn.style.background='rgba(0,0,0,0.45)';}};F.btn.addEventListener('pointerdown',down);F.btn.addEventListener('pointerup',up);F.btn.addEventListener('pointercancel',up);F.btn.addEventListener('pointerleave',up);b.appendChild(v);b.appendChild(F.hint);b.appendChild(F.btn);document.body.appendChild(b);F.box=b;F.v=v;top_();listen(document,'fullscreenchange',top_);listen(document,'visibilitychange',function(){if(!F.v){return;}if(document.hidden){F.v.pause();}else if(!F.v.ended){start();}});};F.play=start;F.position=function(){return F.v?F.v.currentTime:0;};F.ended=function(){return !!(F.v&&F.v.ended);};F.broken=function(){return F.failed;};F.volume=function(x){if(F.v){F.v.volume=Math.max(0,Math.min(1,x));}};F.skip=function(mode){if(F.hint){F.hint.style.display=mode===1?'block':'none';F.btn.style.display=mode===2?'flex':'none';}};F.skipHeld=function(){return F.held;};F.close=function(){F.on.forEach(function(o){o[0].removeEventListener(o[1],o[2]);});F.on=[];if(F.v){var v=F.v;F.v=null;v.onerror=null;v.pause();v.removeAttribute('src');v.load();}if(F.box){F.box.remove();F.box=null;}F.hint=null;F.btn=null;F.held=false;};window.__ep2film=F;})();"
+
+
+static func supported() -> bool:
+	if not OS.has_feature("web"):
+		return false
+	return bool(JavaScriptBridge.eval("(function(){return document.createElement('video').canPlayType('video/mp4; codecs=\"avc1.64001f, mp4a.40.2\"')!=='';})();", true))
+
+
+static func api() -> JavaScriptObject:
+	JavaScriptBridge.eval(_JS, true)
+	return JavaScriptBridge.get_interface("__ep2film")

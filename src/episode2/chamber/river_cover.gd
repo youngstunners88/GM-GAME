@@ -50,6 +50,17 @@ const JAM_HALF := Vector3(8.0, 0.75, 1.3)     # the jam's hit volume: across (ba
 const PINNED_SWAY := 0.22                     # rad: how far the pinned crate swings round in the current
 const ARCHERS := [1, 2, 2]                   # bow bears on the far bank per gate: they have the reach to hit the ridge
 const RAFT_CREWS := [[2, 1], [2, 1, 2], [2, 2, 1]]   # the first two of a gate hook the crate; the rest hang back and shoot
+## What each man of those crews does: "gunman" fires from his feet and from one knee and ducks between shots, "rifle" keeps a long gun
+## shouldered, "prone" snipes from his belly, "kneel" snipes from one knee.
+const RAFT_ROLES := [[["gunman", "prone"], ["rifle"]], [["rifle", "prone"], ["rifle"], ["gunman", "prone"]],
+	[["gunman", "prone"], ["gunman", "kneel"], ["rifle"]]]
+const RAFT_SHOOTERS := [2, 2, 3]            # raft men who may draw at once whatever the ridge is doing
+const SNIPER_TELL := 1.9                    # a raft sniper's long, steady aim (his glint)
+const SNIPER_RELOAD := 4.6
+const SNIPER_HIT_CHANCE := 0.38
+const SNIPER_RANGE := 130.0
+## The ridge posts whose man lies on his belly with a Sharps instead of standing.
+const PRONE_POSTS := [2, 4, 9, 11]
 const RAFT_RANK := 7.5                        # m the second rank keeps behind the first
 const RAFT_MEN := 2                          # the most men one raft carries
 const RIFLEMAN_MODEL := "res://src/episode2/extras/river_assets/hammer_rifleman.glb"
@@ -66,6 +77,8 @@ const HAMMER_LOOKS: Array = [
 	{"body": "pistol", "coat": 1, "height": 1.75, "build": 1.13, "tint": Color(0.86, 0.80, 0.74)},
 	{"body": "rifle", "height": 1.89, "build": 1.10, "tint": Color(0.70, 0.72, 0.78)},
 	{"body": "pistol", "coat": 2, "height": 1.90, "build": 0.96, "tint": Color(0.84, 0.88, 0.80)},
+	{"body": "pistol", "coat": 0, "height": 1.84, "build": 1.00, "tint": Color(0.90, 0.86, 0.80)},
+	{"body": "pistol", "coat": 1, "height": 1.80, "build": 1.06, "tint": Color(0.82, 0.80, 0.86)},
 ]
 const ARCHER_DRAW := Ep2BearKit.LOOSE_AT     # the visible draw is the warning: step aside and the arrow misses
 const ARCHER_POST := 7.9                     # m from the river's centre line: he shoots from in front of the brush, in plain view
@@ -92,6 +105,7 @@ const RIVER_AUDIO := "res://src/episode2/extras/audio/river/"   # tools/ep2_audi
 const RAFT_DRAIN := 0.45                     # a raft's hook on the crate counts this many bears aboard while his men live
 const ROPE := preload("res://src/episode2/actors/ep2_river_rope.gd")
 const GUNMAN := preload("res://src/episode2/actors/ep2_gunman_pose.gd")
+const STANCE := preload("res://src/episode2/actors/ep2_rifle_stance.gd")
 const BOARD_TIME := 18.0                     # bear-seconds from mid-river to the trees: one bear 18 s, three together 6 s
 const HAUL_CREW := 3.0                       # more hands than this get in each other's way
 const HAUL_M := 15.0                         # from mid-river to the tree line on the far bank
@@ -182,6 +196,8 @@ var _shot_mercy: float = 0.0                  # after a round lands, the next on
 var _losses: int = 0
 var _downs: int = 0
 var _gate_ammo: Dictionary = {}
+var _gate_marks: Dictionary = {}              # gate -> what he had when it first opened (rounds, crate scratches, purse, music)
+var _falling_back: bool = false               # the Shipment was lost: the one time the gate index may go down
 var _gate_cleared: bool = false               # this gate's wave is down: the crate's place in the eddy is banked, a fall never undoes it
 var _tip_warned: bool = false
 var _utah: Ep2TownFolk
@@ -270,7 +286,7 @@ func _gun_in_the_sun() -> bool:
 
 ## Each step stays short (ep2-no-blackouts: a step over ~100 ms is a visible hitch in the room he is walking through), so the ridge's
 ## overlooks and dressing are steps of their own.
-func _build_steps() -> Array: return [_light, _build_land, _build_river, _build_ridge, _build_overlooks, _dress_ridge, _build_far_wood, _build_near_wood, _build_marker, _build_dock,
+func _build_steps() -> Array: return [_light, _build_land, _build_river, _build_ridge, _build_overlooks, _dress_ridge, _build_far_wood, _build_near_wood, _build_marker, _build_dock, _build_dock_ride,
 	_step_utah, _step_rich, Ep2HammerLoadout.warm_sharps, Ep2HammerLoadout.warm_winchester, Ep2HammerLoadout.warm_rifleman_cut, Ep2LilBluntArms.warm_bare_fist.bind(true), Ep2LilBluntArms.warm_bare_fist.bind(false), _prepare_archer, _prepare_bow, _prepare_raft_crew,
 	Ep2HammerLoadout.warm_bend.bind(10), Ep2HammerLoadout.warm_bend.bind(20), Ep2HammerLoadout.warm_bend.bind(30), Ep2HammerLoadout.warm_bend.bind(40),
 	_man_the_ridge, _man_the_wood]     # G10: the ridge Sharps paid off-frame
@@ -1039,6 +1055,37 @@ func _build_marker() -> void:
 	Ep2Signpost.board(plank, Vector3(1.9, 0.8, 0.2), Vector3(0.0, 2.2, 0.0), wood, "DAY 88\nRIVER RUN", Color(0.97, 0.86, 0.60))
 
 const WAREHOUSE_AT := Vector3(-10.8, -0.05, 2.3)     # from DOCK_DECK: its ramp meets the deck, its doorway frames Utah's start
+var _ride: Ep2DockRide = null
+
+func _build_dock_ride() -> void:
+	_ride = Ep2DockRide.new()
+	_visuals.add_child(_ride)
+	_ride.build(self)
+
+## The boards or the earth he walks on at `p`: the ridge, and once the Shipment is in the ramp and the dock too.
+func floor_at(p: Vector3) -> float:
+	var ridge: Array = ridge_nearest(p)
+	if _ride != null and _ride.is_open():
+		var on: Vector3 = _ride.stand(p)
+		if _flat(on).distance_to(_flat(p)) < _off_ridge(p, ridge) - 0.0005:
+			return on.y
+	return (ridge[0] as Vector3).y
+
+## How far `p` lies outside the ridge's walk (0 on it).
+func _off_ridge(p: Vector3, near: Array) -> float:
+	var c: Vector3 = near[0]
+	var right: Vector3 = near[2]
+	return _flat(p).distance_to(_flat(c + right * clampf((p - c).dot(right), -RIDGE_HALF, RIDGE_HALF)))
+
+func _current_speed() -> float:
+	return maxf(_ride.v, 0.6) * hit_reaction.speed_scale() if _ride != null and _ride.mounted else super._current_speed()
+
+func _on_foot() -> bool:
+	return not (_ride != null and _ride.mounted)
+
+func _foot_surface() -> String:
+	return "wood" if _ride != null and _ride.is_open() and _off_ridge(_player_pos, ridge_nearest(_player_pos)) > 0.01 else "dirt"
+
 func _build_dock() -> void:
 	if not Ep2Pbr.available():
 		_build_dock_plain()
@@ -1312,13 +1359,21 @@ func _tick_rich(delta: float) -> void:
 				return
 		"talk":
 			_tick_lines(delta)
+		"sell":
+			if (_way["rich"] as Array).is_empty() or _folk_route(_rich, "rich"):
+				_way["rich"] = []
+				_rich.face_point(_player_pos)
 	Ep2DockGait.step_round(_rich)
 	_rich.step(delta)
+
+func _kept_by() -> Vector3:
+	return _rich.global_position if _rich != null and _rich_state == "talk" else super()
 
 func _rich_says() -> void:
 	if _hud == null:
 		return
 	var id: String = Ep2TownVoiceBank.id_for("rich", RICH_LINE)
+	_listen_until = _elapsed + Ep2Speech.pace(id, RICH_LINE)
 	_hud.speech("RICH: " + RICH_LINE, 3.4, Ep2Speech.voiced(id))
 	if id != "":
 		_speak(id)
@@ -1331,7 +1386,7 @@ func _shipment_at() -> Vector3:
 
 func is_rich_collecting() -> bool: return _rich_state in ["to_crate", "lift", "carry", "set"]
 func rich_state() -> String: return _rich_state
-func crate_collected() -> bool: return _rich_state == "gone"
+func crate_collected() -> bool: return _rich_state in ["gone", "sell"]
 func get_rich() -> Ep2TownFolk: return _rich
 
 func lend_lake(lake: Node3D) -> void:
@@ -1591,6 +1646,10 @@ func _on_ridge(p: Vector3) -> Vector3:
 	var off: float = clampf((p - c).dot(right), -RIDGE_HALF, RIDGE_HALF)
 	var out: Vector3 = c + right * off
 	out.y = p.y
+	if _ride != null and _ride.is_open():
+		var on: Vector3 = _ride.stand(p)
+		if _flat(on).distance_to(_flat(p)) < _flat(out).distance_to(_flat(p)) - 0.0005:
+			return Vector3(on.x, p.y, on.z)
 	return _barrack_push(out) if not _barracks.is_empty() else out
 
 # --- setup ---------------------------------------------------------------------------------------------------------------------
@@ -1608,6 +1667,8 @@ func _on_setup() -> void:
 	_player_pos.y = _ground_y
 	_apply_handoff_gaze(0.0, -0.02, PI)                   # yaw 0 = +z = up the ridge; both rooms share the convention, so the view is unbroken
 	_health = 3
+	if _ride != null:
+		_ride.reset()
 	_gun_light()
 	if _hud != null:
 		_hud.show_health = true
@@ -1673,8 +1734,10 @@ func _tick(delta: float) -> void:
 	_invuln = maxf(0.0, _invuln - delta)
 	_shot_mercy = maxf(0.0, _shot_mercy - delta)
 	eye_height = move_toward(eye_height, FPS_EYE_HEIGHT, delta * 0.8)
-	var near: Array = ridge_nearest(_player_pos)
-	_ground_y = (near[0] as Vector3).y
+	if _ride != null and (_ride.mounted or (_ride.is_open() and _off_ridge(_player_pos, ridge_nearest(_player_pos)) > 0.01)):
+		_set_ground(floor_at(_player_pos))              # his boots and her wheels keep to the slope of the ramp
+	else:
+		_ground_y = floor_at(_player_pos)
 	match _beat:
 		Beat.APPROACH:
 			if ridge_s(_player_pos) >= ridge_s(MARKER):
@@ -1695,6 +1758,8 @@ func _tick(delta: float) -> void:
 	if _beat != Beat.DOCK:
 		_tick_utah(delta)                             # out with Rich since the last gate began (_tick_dock ticks him on the dock beat)
 	_tick_rich(delta)
+	if _ride != null:
+		_ride.tick(delta)
 	if _dock_view:
 		_tick_dock_view()
 	if _crate != null:
@@ -1741,7 +1806,7 @@ func _launch() -> void:
 	_begin_gate(0)
 
 func _begin_gate(g: int) -> void:
-	assert(g >= _gate, "day-88 gates only advance")
+	assert(g >= _gate or _falling_back, "day-88 gates go back only when the Shipment is lost")
 	_gate = g
 	_gate_cleared = false
 	_tip_warned = false
@@ -1760,6 +1825,8 @@ func _begin_gate(g: int) -> void:
 	_gate_ammo = armory.snapshot()
 	_gate_wear = _wear.snapshot() if _wear != null else {}
 	_checkpoint_take()                       # each gate is a checkpoint: purse, tallies and the bed as the gate opens
+	if not _falling_back:
+		_gate_marks[g] = {"ammo": _gate_ammo, "wear": _gate_wear, "ledger": _cp_ledger, "music": _cp_music}
 	_launch_delay = 1.0
 	if _hud != null:
 		_hud.objective = "DAY-88 RUN · GATE %d/3 · %s · cover the shipment from the ridge." % [g + 1, GATE_NAMES[g]]
@@ -2023,7 +2090,7 @@ func _prepare_raft_crew() -> void:
 		var probe := Ep2TownFolk.new()
 		add_child(probe)
 		if probe.setup(RAFT_GUNMAN, 1.8):
-			GUNMAN.install(probe, true)                    # solves the crew's clips once, here
+			STANCE.install(probe, GUNMAN.install(probe, true))   # solves the crew's clips once, here
 			for c in Ep2HammerLoadout.OUTLAW_COATS.size():
 				Ep2HammerLoadout.wear_coat(probe, c)
 		probe.free()
@@ -2060,26 +2127,33 @@ func _spawn_raft(g: int, i: int, start: float) -> void:
 	var crew: int = int(RAFT_CREWS[g][i])
 	raft["crew"] = crew
 	for k in crew:
-		var look: Dictionary = _next_hammer_look(crew == 1)
-		var rifle: bool = str(look["body"]) == "rifle"
+		var role: String = RAFT_ROLES[g][i][k]
+		var rifle: bool = role == "rifle"
+		var look: Dictionary = _next_hammer_look("rifle" if rifle else "pistol")
 		var height: float = float(look["height"])
 		var folk := Ep2TownFolk.new()
 		root.add_child(folk)
 		var rig: Dictionary = {}
 		if not rifle and Ep2Extras.has(RAFT_GUNMAN) and folk.setup(RAFT_GUNMAN, height, Color(0.22, 0.16, 0.11), false):
 			rig = GUNMAN.install(folk, true)
+			STANCE.install(folk, rig)
+		var sniper: bool = role in ["prone", "kneel"] and not rig.is_empty()
 		if rig.is_empty():
 			folk.setup(RIFLEMAN_MODEL if rifle else GoldTownChamber.COWBOY_MODEL, height, Color(0.22, 0.16, 0.11), false)
 			folk.set_pose("idle")
-		folk.position = Vector3(0.0, 0.18, 0.0) if crew == 1 else Vector3(-0.55 + 1.1 * float(k), 0.18, -0.9 + 1.5 * float(k))
+		folk.position = Vector3(0.0, 0.18, 0.0) if crew == 1 else Vector3(0.0 if role == "prone" else -0.55 + 1.1 * float(k), 0.18, -0.9 + 1.8 * float(k))
 		_dress_hammer_man(folk, look)
 		folk.set_meta("hammer_body", look["body"])
 		var gun: Node3D = null
 		if not rig.is_empty():
 			folk.clip_blend = 0.16
-			gun = _borchardt()
-			GUNMAN.hold_gun(folk, rig, gun)
-			folk.hold_clip("Idle")
+			if sniper:
+				gun = Ep2HammerLoadout.long_gun_in_hand(Ep2ArmoryState.BUFF)
+				STANCE.hold(folk, rig, gun)
+			else:
+				gun = _borchardt()
+				STANCE.hold(folk, rig, gun, STANCE.PISTOL_PALM)
+			folk.hold_clip(STANCE.clip_for(role.capitalize(), 0.0) if sniper else STANCE.PISTOL_DUCK)
 		elif not rifle:
 			var band := _box(Vector3(0.38, 0.05, 0.36), Vector3(0.0, 1.71, 0.0), _mat(Color(0.24, 0.035, 0.025)), folk)   # Hammer's red hatband, as on the trail
 			band.name = "HammerBand"
@@ -2097,7 +2171,7 @@ func _spawn_raft(g: int, i: int, start: float) -> void:
 		glint.visible = false
 		glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if gun != null:
-			glint.position = Vector3(0.0, 0.0, PISTOL_MUZZLE_Z)
+			glint.position = Vector3(0.0, STANCE.UNDER_BORE if sniper else 0.0, float(gun.get_meta("muzzle", PISTOL_MUZZLE_Z)))
 			gun.add_child(glint)
 		else:
 			folk.add_child(glint)
@@ -2105,10 +2179,30 @@ func _spawn_raft(g: int, i: int, start: float) -> void:
 				var tip: Vector3 = Ep2HammerLoadout.arm_long_gun(folk, Ep2ArmoryState.WIN)
 				if tip != Vector3.INF:
 					glint.position = tip
-		var man: Dictionary = {"folk": folk, "raft": raft, "held": gun, "rigged": not rig.is_empty(), "state": "ride", "tell": 0.0, "cool": 1.6 + 1.3 * float(k) + float(i), "aim": Vector3.ZERO, "hp": 1, "glint": glint, "gun": "rifle" if rifle else "pistol"}
+		var man: Dictionary = {"folk": folk, "raft": raft, "held": gun, "rigged": not rig.is_empty(), "state": "ride", "tell": 0.0, "cool": 1.6 + 1.3 * float(k) + float(i), "aim": Vector3.ZERO, "hp": 1, "glint": glint, "gun": "rifle" if rifle else ("sniper" if sniper else "pistol"),
+			"role": role, "stance": "Prone" if role == "prone" and sniper else ("Kneel" if not rifle and not rig.is_empty() else "Stand")}
+		if role == "prone" and sniper:
+			_lay_bedroll(root, folk.position)
 		(raft["men"] as Array).append(man)
 		_raiders.append(man)
 	_rafts.append(raft)
+
+## Two tied bedrolls on the logs at the ridge-side edge (-x: the river runs +z with the ridge on its -x bank): what a man on his belly rests his barrel over.
+func _lay_bedroll(raft: Node3D, at: Vector3) -> void:
+	for k in 2:
+		var roll := MeshInstance3D.new()
+		roll.name = "Bedroll%d" % k
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.11
+		mesh.bottom_radius = 0.11
+		mesh.height = 0.62
+		mesh.radial_segments = 12
+		mesh.rings = 1
+		roll.mesh = mesh
+		roll.material_override = _mat(Color(0.42, 0.34, 0.24) if k == 0 else Color(0.30, 0.27, 0.22))
+		roll.position = Vector3(-1.08, 0.27, at.z - 0.34 + 0.66 * float(k))
+		roll.rotation.x = PI * 0.5
+		raft.add_child(roll)
 
 const RAFT_GUNMAN := Ep2HammerLoadout.OUTLAW_MODEL
 const PISTOL_MUZZLE_Z := 0.23
@@ -2132,15 +2226,14 @@ func _crew_total(g: int) -> int:
 	return n
 
 var _hammer_used: Array = []
-func _next_hammer_look(solo: bool) -> Dictionary:
-	if _hammer_used.size() >= HAMMER_LOOKS.size():
-		_hammer_used.clear()
-	for i in HAMMER_LOOKS.size():
-		if i in _hammer_used or (solo and str(HAMMER_LOOKS[i]["body"]) != "rifle"):
-			continue
-		_hammer_used.append(i)
-		return HAMMER_LOOKS[i]
-	_hammer_used.clear()
+func _next_hammer_look(body: String) -> Dictionary:
+	for again in 2:
+		for i in HAMMER_LOOKS.size():
+			if i in _hammer_used or str(HAMMER_LOOKS[i]["body"]) != body:
+				continue
+			_hammer_used.append(i)
+			return HAMMER_LOOKS[i]
+		_hammer_used = _hammer_used.filter(func(i: int) -> bool: return str(HAMMER_LOOKS[i]["body"]) != body)
 	return HAMMER_LOOKS[0]
 
 const WATCH_POSTS: Array = [Vector3(-36.0, 21.7, 60.0), Vector3(-31.0, 15.0, 168.0), Vector3(-29.0, 14.0, 203.0),
@@ -2200,6 +2293,11 @@ func _man_the_ridge() -> void:
 			continue                                      # killed on an earlier visit
 		var near: Array = ridge_nearest(WATCH_POSTS[i])
 		var river: Vector3 = -(near[2] as Vector3)
+		if i in PRONE_POSTS:
+			var prone: Dictionary = _prone_gunman(root, i, id, (near[0] as Vector3) + river * 1.4, river)
+			if not prone.is_empty():
+				_watchers.append(prone)
+				continue
 		_watchers.append(_post_gunman(root, "Watcher%d" % i, id, Ep2HammerLoadout.gun_for(Ep2HammerLoadout.RIDGE, i), i,
 			(near[0] as Vector3) + river * 1.9, river, ground_at))      # J9: shot, he lies on the ridge skin under him
 
@@ -2233,6 +2331,35 @@ func _on_far_bank(s: float, off: float) -> Vector3:
 func _wood_ground(p: Vector3) -> float:
 	return _bank_y(p)
 
+## A Sharps man on his belly at his post: the rigged outlaw with the rifle in his own hands.
+func _prone_gunman(root: Node3D, i: int, id: String, at: Vector3, river: Vector3) -> Dictionary:
+	var look: Dictionary = HAMMER_LOOKS[[1, 3, 5, 10][PRONE_POSTS.find(i) % 4]]
+	var folk := Ep2TownFolk.new()
+	folk.name = "Watcher%d" % i
+	root.add_child(folk)
+	var rig: Dictionary = {}
+	if Ep2Extras.has(RAFT_GUNMAN) and folk.setup(RAFT_GUNMAN, float(look["height"]), Color(0.22, 0.16, 0.11), false):
+		rig = GUNMAN.install(folk, true)
+	if not STANCE.install(folk, rig):
+		folk.free()
+		return {}
+	folk.use_height = true
+	folk.corpse_ground_fn = ground_at
+	folk.place(at)
+	_dress_hammer_man(folk, look)
+	folk.clip_blend = 0.2
+	var gun: Node3D = Ep2HammerLoadout.long_gun_in_hand(Ep2ArmoryState.BUFF)
+	STANCE.hold(folk, rig, gun)
+	folk.hold_clip(STANCE.clip_for("Prone", 0.0))
+	folk.face_yaw(atan2(river.x, river.z))
+	folk.rotation.y = folk.facing
+	var glint: MeshInstance3D = _aim_glint()
+	glint.position = Vector3(0.0, STANCE.UNDER_BORE, float(gun.get_meta("muzzle")))
+	gun.add_child(glint)
+	return {"folk": folk, "id": id, "gun": Ep2ArmoryState.BUFF, "state": "watch", "tell": 0.0, "cool": 0.8 + 0.6 * float(i), "glint": glint,
+		"aim": Vector3.ZERO, "height": float(look["height"]), "river": river, "muzzle": Vector3.ZERO, "sees": false, "look_t": 0.02 * float(i),
+		"held": gun, "stance": "Prone"}
+
 func _post_gunman(root: Node3D, label: String, id: String, gun: String, i: int, at: Vector3, river: Vector3, corpse_ground: Callable) -> Dictionary:
 	var look: Dictionary = HAMMER_LOOKS[[0, 2, 4][i % 3]]
 	var height: float = float(look["height"])
@@ -2247,6 +2374,18 @@ func _post_gunman(root: Node3D, label: String, id: String, gun: String, i: int, 
 	_dress_hammer_man(folk, look)
 	folk.face_yaw(atan2(river.x, river.z))
 	folk.rotation.y = folk.facing
+	var glint: MeshInstance3D = _aim_glint()
+	glint.position = Ep2HammerLoadout.muzzle_local(height)
+	# G10 + H13: a Sharps man holds the Sharps, a Winchester man the real 1886 (the baked stick read as a pistol at 20 m)
+	var muzzle: Vector3 = Ep2HammerLoadout.arm_long_gun(folk, gun)
+	if muzzle != Vector3.INF:
+		glint.position = muzzle
+	folk.add_child(glint)
+	return {"folk": folk, "id": id, "gun": gun, "state": "watch", "tell": 0.0, "cool": 0.8 + 0.6 * float(i), "glint": glint,
+		"aim": Vector3.ZERO, "height": height, "river": river, "muzzle": Vector3.ZERO, "sees": false, "look_t": 0.02 * float(i)}
+
+## The spark on a barrel's end while a man aims.
+func _aim_glint() -> MeshInstance3D:
 	var glint := MeshInstance3D.new()
 	var ball := SphereMesh.new()
 	ball.radius = 0.06
@@ -2257,16 +2396,9 @@ func _post_gunman(root: Node3D, label: String, id: String, gun: String, i: int, 
 	glow.emission = Color(1.0, 0.91, 0.60)
 	glow.emission_energy_multiplier = 5.0
 	glint.material_override = glow
-	glint.position = Ep2HammerLoadout.muzzle_local(height)
-	# G10 + H13: a Sharps man holds the Sharps, a Winchester man the real 1886 (the baked stick read as a pistol at 20 m)
-	var muzzle: Vector3 = Ep2HammerLoadout.arm_long_gun(folk, gun)
-	if muzzle != Vector3.INF:
-		glint.position = muzzle
 	glint.visible = false
 	glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	folk.add_child(glint)
-	return {"folk": folk, "id": id, "gun": gun, "state": "watch", "tell": 0.0, "cool": 0.8 + 0.6 * float(i), "glint": glint,
-		"aim": Vector3.ZERO, "height": height, "river": river, "muzzle": Vector3.ZERO, "sees": false, "look_t": 0.02 * float(i)}
+	return glint
 
 ## Every man of Hammer's on foot: on the ridge and in the wood across the river.
 func _gunmen() -> Array:
@@ -2279,7 +2411,7 @@ func _has_line_on_him(w: Dictionary, delta: float) -> bool:
 	w["look_t"] = float(w.get("look_t", 0.0)) - delta
 	if float(w["look_t"]) <= 0.0:
 		w["look_t"] = SIGHT_EVERY
-		var from: Vector3 = (w["folk"] as Node3D).global_position + Vector3(0.0, float(w["height"]) * 0.9, 0.0)
+		var from: Vector3 = (w["folk"] as Node3D).global_position + Vector3(0.0, 0.45 if w.has("held") else float(w["height"]) * 0.9, 0.0)
 		var to: Vector3 = _player_pos + Vector3(0.0, eye_height - 0.3, 0.0) - from
 		w["sees"] = shot_line.first_solid(from, to.normalized(), to.length()) == INF
 	return bool(w["sees"])
@@ -2310,7 +2442,7 @@ func _step_watchers(delta: float) -> void:
 		w["near"] = near
 		if not near:
 			if str(w["state"]) == "tell":
-				folk.set_pose("idle")
+				_watcher_pose(w, false)
 				(w["glint"] as Node3D).visible = false
 			w["state"] = "watch"
 			if w.has("wood"):
@@ -2330,7 +2462,7 @@ func _step_watchers(delta: float) -> void:
 			if folk.is_walking():
 				w["cool"] = maxf(0.0, float(w["cool"]) - delta)
 				continue
-		folk.face_yaw(atan2(_player_pos.x - at.x, _player_pos.z - at.z) + (Ep2HammerLoadout.aim_yaw_offset() if str(w["state"]) == "tell" else 0.0))
+		folk.face_yaw(atan2(_player_pos.x - at.x, _player_pos.z - at.z) + (Ep2HammerLoadout.aim_yaw_offset() if str(w["state"]) == "tell" and not w.has("held") else 0.0))
 		match str(w["state"]):
 			"watch", "cool":
 				w["cool"] = float(w["cool"]) - delta
@@ -2341,21 +2473,22 @@ func _step_watchers(delta: float) -> void:
 					next_up = {}
 					w["tell"] = 0.0
 					w["aim"] = _player_pos
-					folk.set_pose("draw")
+					_watcher_pose(w, true)
 					var glint: Node3D = w["glint"]
 					glint.visible = true
 					_glint_to_muzzle(w)
 					glint.scale = Vector3.ONE * glint_size(d, 6.0)
 			"tell":
 				w["tell"] = float(w["tell"]) + delta
+				if w.has("held"): _watcher_pose(w, true)
 				_glint_to_muzzle(w)
 				(w["glint"] as Node3D).scale = Vector3.ONE * glint_size(d, 6.0)
 				if float(w["tell"]) >= watcher_tell(d, gun):
-					var held: Vector3 = Ep2HammerLoadout.held_muzzle(folk)
+					var held: Vector3 = _raider_muzzle(w) if w.has("held") else Ep2HammerLoadout.held_muzzle(folk)
 					w["muzzle"] = held if held != Vector3.INF else (folk.global_transform if folk.is_inside_tree() else folk.transform) * Ep2HammerLoadout.muzzle_local(float(w["height"]))
 					w["state"] = "cool"
 					w["cool"] = WIN_RELOAD if gun == Ep2ArmoryState.WIN else WATCH_RELOAD + WATCH_RELOAD_FAR * clampf((d - WATCH_RANGE) / (WATCH_SPOT - WATCH_RANGE), 0.0, 1.0)
-					folk.set_pose("idle")
+					_watcher_pose(w, false)
 					folk.kick()
 					if w.has("wood"): w["back_t"] = WOOD_BACK_S
 					(w["glint"] as Node3D).visible = false
@@ -2371,6 +2504,16 @@ func _step_watchers(delta: float) -> void:
 					w["expected_hits"] = float(w.get("expected_hits", 0.0)) + watcher_hit_chance(d, gun)
 					_watcher_shot_fx(w, not (w["last_hit"] as bool))
 	_tick_ridge_drops()
+
+## A standing man brings his rifle up or down; a man on his belly keeps it on Lil Blunt, raised to him.
+func _watcher_pose(w: Dictionary, up: bool) -> void:
+	var folk: Ep2TownFolk = w["folk"]
+	if not w.has("held"):
+		folk.set_pose("draw" if up else "idle")
+		return
+	var from: Vector3 = (folk.global_position if folk.is_inside_tree() else folk.position) + Vector3(0.0, float(CHEST["Prone"]), 0.0)
+	var to: Vector3 = _player_pos + Vector3(0.0, eye_height - 0.35, 0.0) - from
+	folk.hold_clip(STANCE.clip_for("Prone", atan2(to.y, Vector2(to.x, to.z).length()) if up else 0.0))
 
 ## Between the brush and the open bank on his own feet, the brush moving as he goes through it.
 func _go_to_post(w: Dictionary, folk: Ep2TownFolk, to: Vector3) -> void:
@@ -2433,7 +2576,7 @@ func _watcher_shot_fx(w: Dictionary, missed: bool) -> void:
 	sound.unit_size = 30.0
 	sound.max_distance = 400.0
 	sound.volume_db = 2.0
-	if str(w.get("gun", "")) == Ep2ArmoryState.BUFF:
+	if str(w.get("gun", "")) in [Ep2ArmoryState.BUFF, "sniper"]:
 		sound.pitch_scale = 0.78                     # the Sharps' heavier .45-70 boom (it shares the lever rifle's recordings)
 		sound.volume_db = 4.0
 	_fx_at(sound, muzzle, 3.0)
@@ -2521,12 +2664,37 @@ func _watcher_on_ray(eye: Vector3, dir: Vector3) -> Dictionary:
 		if str(w["state"]) == "dead" or not is_instance_valid(w["folk"]):
 			continue
 		var at: Vector3 = (w["folk"] as Node3D).global_position
-		var t: float = WoodsQuadChamber._ray_capsule(eye, dir, at + Vector3(0, 0.3, 0), at + Vector3(0, float(w["height"]) - 0.15, 0), 0.42)
+		var body: Array = stance_capsule(w["folk"], "Prone") if w.has("held") else [at + Vector3(0, 0.3, 0), at + Vector3(0, float(w["height"]) - 0.15, 0), 0.42]
+		var t: float = WoodsQuadChamber._ray_capsule(eye, dir, body[0], body[1], float(body[2]))
 		if t >= 0.0 and t < best_t:
 			best_t = t
 			best = w
 	_ray_t = best_t if not best.is_empty() else INF
 	return best
+
+## The man on this ridge a round from the lake finds first (`eye` in this room's axes): {"man", "t"}, or empty when rock or ground is in
+## the way. `lake_ground` is the lake's own ground height, which this room does not hold.
+func man_seen_from_lake(eye: Vector3, dir: Vector3, lake_ground: Callable) -> Dictionary:
+	var man: Dictionary = _watcher_on_ray(eye, dir)
+	if man.is_empty():
+		return {}
+	var t: float = _ray_t
+	if shot_line.first_solid(eye, dir, t) < t:
+		return {}
+	for i in range(2, int(t)):
+		var p: Vector3 = eye + dir * float(i)
+		var here: float = ground_at(p)
+		if p.y < float(lake_ground.call(p)) or (not is_nan(here) and p.y < here):
+			return {}
+	return {"man": man, "t": t}
+
+## The kill is recorded in the armory he carries: this room may still hold the copy it was built with.
+func take_round_from_lake(man: Dictionary, carried: Ep2ArmoryState, at: Vector3, dir: Vector3) -> void:
+	Ep2BloodFx.stain(man["folk"], at, -dir, 1.6)
+	var own: Ep2ArmoryState = armory
+	armory = carried
+	damage_watcher(man)
+	armory = own
 
 ## One round drops a watcher: he falls back from the lip, his rifle leaves his hands and lies on the path with his rounds.
 func damage_watcher(w: Dictionary, player_caused: bool = false) -> void:
@@ -2537,8 +2705,11 @@ func damage_watcher(w: Dictionary, player_caused: bool = false) -> void:
 	if player_caused:
 		_pay_combat_kill(false, folk.global_position + Vector3.UP)
 	(w["glint"] as Node3D).visible = false
-	folk.set_pose("idle")
-	folk.fall_dead()
+	if w.has("held"):
+		folk.fall_prone(STANCE.SLUMP)
+	else:
+		folk.set_pose("idle")
+		folk.fall_dead()
 	var rifle: Node3D = Ep2HammerLoadout.split_rifle(folk)
 	var river: Vector3 = w["river"]
 	var at: Vector3 = (folk.global_position if folk.is_inside_tree() else folk.position) - river * 1.0
@@ -3740,14 +3911,18 @@ func _step_raider(m: Dictionary, delta: float) -> void:
 	folk.step(delta)
 	var rifle: bool = str(m["gun"]) == "rifle"
 	var at: Vector3 = folk.global_position if folk.is_inside_tree() else folk.position
+	var sniper: bool = str(m["gun"]) == "sniper"
+	var reach: float = SNIPER_RANGE if sniper else MAN_RANGE
+	var gun_up: bool = str(m["state"]) == "tell" or (_beat == Beat.RUN and not debug_no_ranged and at.distance_to(_player_pos) <= reach)
 	var bearing: float = atan2(_player_pos.x - at.x, _player_pos.z - at.z) - ((m["raft"] as Dictionary)["node"] as Node3D).rotation.y
-	folk.face_yaw(bearing + (Ep2HammerLoadout.aim_yaw_offset() if rifle and str(m["state"]) == "tell" else 0.0))
+	folk.face_yaw(bearing + (Ep2HammerLoadout.aim_yaw_offset() if rifle and gun_up else 0.0))
 	if _beat != Beat.RUN or debug_no_ranged:
 		return
 	match str(m["state"]):
 		"ride":
 			m["cool"] = float(m["cool"]) - delta
-			if float(m["cool"]) <= 0.0 and at.distance_to(_player_pos) <= MAN_RANGE and _shooters_drawing() < shooters_at_once(_gate):
+			_between_shots(m, gun_up)
+			if float(m["cool"]) <= 0.0 and at.distance_to(_player_pos) <= reach and (_shooters_drawing() < shooters_at_once(_gate) or _raft_men_drawing() < RAFT_SHOOTERS[maxi(_gate, 0)]):
 				m["state"] = "tell"
 				m["tell"] = 0.0
 				m["aim"] = _player_pos
@@ -3758,9 +3933,9 @@ func _step_raider(m: Dictionary, delta: float) -> void:
 			m["tell"] = float(m["tell"]) + delta
 			_raider_aim(m, true)
 			(m["glint"] as Node3D).scale = Vector3.ONE * glint_size(at.distance_to(_player_pos), 1.0)
-			if float(m["tell"]) >= (MAN_TELL if rifle else PISTOL_TELL):
+			if float(m["tell"]) >= (SNIPER_TELL if sniper else (MAN_TELL if rifle else PISTOL_TELL)):
 				m["state"] = "ride"
-				m["cool"] = MAN_RELOAD if rifle else PISTOL_RELOAD
+				m["cool"] = SNIPER_RELOAD if sniper else (MAN_RELOAD if rifle else PISTOL_RELOAD)
 				m["muzzle"] = _raider_muzzle(m)
 				m["shots"] = int(m.get("shots", 0)) + 1
 				m["shot_d"] = at.distance_to(_player_pos)
@@ -3769,7 +3944,7 @@ func _step_raider(m: Dictionary, delta: float) -> void:
 				(m["glint"] as Node3D).visible = false
 				_note_attack()
 				var health_was: int = _health
-				if _flat(_player_pos).distance_to(_flat(m["aim"])) <= 1.1 and _rng.randf() < (MAN_HIT_CHANCE if rifle else PISTOL_HIT_CHANCE):
+				if _flat(_player_pos).distance_to(_flat(m["aim"])) <= 1.1 and _rng.randf() < (SNIPER_HIT_CHANCE if sniper else (MAN_HIT_CHANCE if rifle else PISTOL_HIT_CHANCE)):
 					_hurt_player(m["muzzle"], "bullet")
 				_watcher_shot_fx(m, _health == health_was)
 				m["lower"] = 0.35                           # the gun stays up a beat after the shot
@@ -3777,18 +3952,48 @@ func _step_raider(m: Dictionary, delta: float) -> void:
 		m["lower"] = float(m["lower"]) - delta
 		if float(m["lower"]) <= 0.0:
 			m.erase("lower")
-			if str(m["state"]) != "tell":
+			if str(m["state"]) != "tell" and not gun_up:
 				_raider_aim(m, false)
+
+## What a raft man does while he is not aiming a shot: a long gun follows Lil Blunt, a gunman gets down behind his knee and comes up on
+## his feet or his knee by turns. A sniper too close under the ridge to raise his barrel from his belly gets up on one knee.
+func _between_shots(m: Dictionary, gun_up: bool) -> void:
+	if not bool(m.get("rigged", false)):
+		if gun_up != (str((m["folk"] as Ep2TownFolk).pose_name) == "draw") or gun_up:
+			_raider_aim(m, gun_up)
+		return
+	if str(m["gun"]) == "sniper":
+		_raider_aim(m, true)
+		if str(m["role"]) == "prone":
+			var steep: bool = float(m["pitch"]) > deg_to_rad(PRONE_PITCH_MAX if str(m["stance"]) == "Prone" else PRONE_PITCH_MAX - 5.0)
+			m["stance"] = "Kneel" if steep else "Prone"
+		return
+	if m.has("lower"):
+		return
+	m["stance"] = "Kneel" if int(m.get("shots", 0)) % 2 == 1 else "Stand"
+	(m["folk"] as Ep2TownFolk).pose_name = "idle"
+	(m["folk"] as Ep2TownFolk).hold_clip(STANCE.PISTOL_DUCK)
+
+const PRONE_PITCH_MAX := 42.0               # degrees: past this his chest cannot come off the logs far enough
+const CHEST: Dictionary = {"Stand": 1.35, "Kneel": 0.95, "Prone": 0.32}
+
+func _raft_men_drawing() -> int:
+	return _raiders.filter(func(m: Dictionary) -> bool: return str(m["state"]) == "tell").size()
 
 ## His gun up along the real line to Lil Blunt's chest, or down.
 func _raider_aim(m: Dictionary, up: bool) -> void:
 	var folk: Ep2TownFolk = m["folk"]
-	var chest: Vector3 = folk.global_position + Vector3(0.0, 1.35, 0.0) if folk.is_inside_tree() else folk.position
+	var chest: Vector3 = folk.global_position + Vector3(0.0, float(CHEST[m.get("stance", "Stand")]), 0.0) if folk.is_inside_tree() else folk.position
 	var to: Vector3 = _player_pos + Vector3(0.0, eye_height - 0.35, 0.0) - chest
 	m["pitch"] = atan2(to.y, Vector2(to.x, to.z).length()) if up else 0.0
 	if bool(m.get("rigged", false)):
 		folk.pose_name = "draw" if up else "idle"
-		folk.hold_clip(GUNMAN.aim_clip(float(m["pitch"])) if up else "Idle")
+		if str(m["gun"]) == "sniper":
+			folk.hold_clip(STANCE.clip_for(str(m["stance"]), float(m["pitch"])))
+		elif not up:
+			folk.hold_clip(STANCE.PISTOL_DUCK)
+		else:
+			folk.hold_clip(STANCE.pistol_aim(str(m["stance"]), float(m["pitch"])))
 		return
 	folk.set_pose("draw" if up else "idle")
 	if up:
@@ -3797,6 +4002,8 @@ func _raider_aim(m: Dictionary, up: bool) -> void:
 
 ## The aiming glint sits on the real end of the barrel in his hands.
 func _glint_to_muzzle(m: Dictionary) -> void:
+	if m.get("held", null) != null:
+		return                                            # it rides on the gun itself
 	var glint: Node3D = m["glint"]
 	var tip: Vector3 = Ep2HammerLoadout.held_muzzle(m["folk"])
 	if tip != Vector3.INF and glint.is_inside_tree():
@@ -3805,7 +4012,7 @@ func _glint_to_muzzle(m: Dictionary) -> void:
 func _raider_muzzle(m: Dictionary) -> Vector3:
 	var held: Node3D = m.get("held", null)
 	if is_instance_valid(held) and held.is_inside_tree():
-		return held.to_global(Vector3(0.0, 0.0, PISTOL_MUZZLE_Z))
+		return held.to_global(Vector3(0.0, STANCE.UNDER_BORE if held.has_meta("muzzle") else 0.0, float(held.get_meta("muzzle", PISTOL_MUZZLE_Z))))
 	var tip: Vector3 = Ep2HammerLoadout.held_muzzle(m["folk"])
 	return tip if tip != Vector3.INF else (m["glint"] as Node3D).global_position
 
@@ -3852,13 +4059,19 @@ func _raider_on_ray(eye: Vector3, dir: Vector3) -> Dictionary:
 	for m in _raiders:
 		if str(m["state"]) == "dead" or not is_instance_valid(m["folk"]):
 			continue
-		var at: Vector3 = (m["folk"] as Node3D).global_position
-		var t: float = WoodsQuadChamber._ray_capsule(eye, dir, at + Vector3(0, 0.3, 0), at + Vector3(0, 1.6, 0), 0.5)
+		var body: Array = stance_capsule(m["folk"], str(m.get("stance", "Stand")))
+		var t: float = WoodsQuadChamber._ray_capsule(eye, dir, body[0], body[1], float(body[2]))
 		if t >= 0.0 and t < best_t:
 			best_t = t
 			best = m
 	_ray_t = best_t if not best.is_empty() else INF
 	return best
+
+## A man's body for a bullet in the stance he is in: [one end, other end, radius] in the world.
+static func stance_capsule(folk: Node3D, stance: String) -> Array:
+	var b: Array = STANCE.BODY[stance]
+	var along: Vector3 = folk.global_basis.z.normalized()
+	return [folk.global_position + along * float(b[0]) + Vector3(0, float(b[2]), 0), folk.global_position + along * float(b[1]) + Vector3(0, float(b[3]), 0), float(b[4])]
 
 ## The raft a bullet meets first (its lashed logs as one box in the raft's frame), or {}. Sets _ray_t; a broken raft is driftwood.
 func _raft_on_ray(eye: Vector3, dir: Vector3) -> Dictionary:
@@ -4208,9 +4421,15 @@ func _overboard(m: Dictionary, kick: float) -> void:
 	node.remove_child(folk)
 	_visuals.add_child(folk)
 	folk.transform = world_xf
-	folk.rotation = Vector3(0.0, atan2(-out.x, -out.z), 0.0)       # he goes over backwards, falling away from the logs
-	folk.facing = folk.rotation.y
-	folk.fall_dead()
+	if str(m.get("stance", "Stand")) == "Prone":
+		folk.rotation = Vector3(0.0, folk.rotation.y, 0.0)          # shot on his belly: he slumps and slides off as he lies
+		folk.facing = folk.rotation.y
+		folk.fall_prone(STANCE.SLUMP)
+	else:
+		folk.rotation = Vector3(0.0, atan2(-out.x, -out.z), 0.0)   # he goes over backwards, falling away from the logs
+		folk.facing = folk.rotation.y
+		if bool(m.get("rigged", false)): folk.hold_clip("Idle")
+		folk.fall_dead()
 	var current: Vector3 = river_dir(float(raft["s"])) * (RAFT_SPEED if _raft_has_men(raft) else 1.4)
 	m["fall"] = {"p": world_xf.origin, "v": out * (1.6 + 0.8 * kick) + Vector3(0.0, 1.5 + 0.6 * kick, 0.0) + current * 0.6,
 		"wet": false, "t": 0.0}
@@ -4422,12 +4641,36 @@ func _hurt_player(from: Vector3 = Vector3.INF, cause: String = "bullet") -> void
 
 # --- failure: back to the current gate -----------------------------------------------------------------------------------------
 
+## The barrack he is put back at when the Shipment is lost in gate `g`: the one before it, or the first.
+static func barrack_before(g: int) -> int:
+	return maxi(g - 1, 0)
+
+## Where the crate waits for him at that barrack: abreast of the overlook or just past it, so he never stands downstream of it.
+func fallback_crate_s(g: int) -> float:
+	var o: Vector3 = OVERLOOKS[g]
+	return maxf(_gate_start_s(g), river_s_of(Vector2(_river_x(o.z + CRATE_PAST_BARRACK), o.z + CRATE_PAST_BARRACK)))
+
+const CRATE_PAST_BARRACK := 4.0
+const BARRACK_NAMES := ["FIRST", "SECOND", "THIRD"]
+
 func _package_lost() -> void:
 	_log_rewind("hauled off board=%.2f aboard=%d rafts=%d" % [_crate_board, _bears_aboard(), _hooked_rafts()])
 	_losses += 1
+	var back: int = barrack_before(_gate)
 	if _hud != null:
-		_hud.toast("THEY GOT THE SHIPMENT AWAY · BACK TO THE %s OVERLOOK" % GATE_NAMES[_gate], 2.6)
-	_retry_gate()
+		_hud.toast("THEY TOOK THE SHIPMENT · BACK TO THE %s BARRACK" % BARRACK_NAMES[back], 3.0)
+	_falling_back = true
+	if _gate_marks.has(back):
+		var mark: Dictionary = _gate_marks[back]
+		_gate_ammo = mark["ammo"]
+		_gate_wear = mark["wear"]
+		_cp_ledger = mark["ledger"]
+		_cp_music = mark["music"]
+	for g in range(back, _ridge_scrapes.size()):
+		_ridge_scrapes[g] = false                      # the ledge bears past that barrack come again too
+	_gate = back
+	_retry_gate(fallback_crate_s(back))
+	_falling_back = false
 
 func _downed() -> void:
 	_log_rewind("downed")
@@ -4479,7 +4722,7 @@ func _ready_guns() -> void:
 
 ## The one retry rule: the current gate again - the crate back where the gate began, its wave again, him on its overlook with full
 ## hearts and the ammunition he had then. The Shipment stays his; nothing is bought again.
-func _retry_gate() -> void:
+func _retry_gate(crate_from: float = -1.0) -> void:
 	_checkpoint_restore()
 	for b in _bears:
 		var a: Ep2Actor = b["actor"]
@@ -4498,7 +4741,7 @@ func _retry_gate() -> void:
 		if is_instance_valid(ar["node"]):
 			(ar["node"] as Node).queue_free()
 	_arrows.clear()
-	_crate_s = _gate_start_s(_gate)
+	_crate_s = crate_from if crate_from >= 0.0 else _gate_start_s(_gate)
 	_rope_done("")
 	_restore_obstacles_after(_crate_s)              # J10: a retry replays the gate: the blocks below where it began stand again
 	_crate_board = 0.0
@@ -4550,7 +4793,7 @@ func _tick_dock(delta: float) -> void:
 		_advance_to(Beat.DONE)
 		prebuild_requested.emit("logans_lake")          # built off screen during the walk: the lake's first frame never waits on a build
 		if _hud != null:
-			_hud.objective = "Utah has the Shipment. Walk back up the ridge to Logan's Lake: your horse is at the water."
+			_hud.objective = "Rich has a ride for you down on the dock. Or walk back up the ridge to Logan's Lake: your horse is at the water."
 
 ## The Shipment's ironwork: the lifting eye the hook takes, and two carrying bars out of each end. Rich's end is +z, Utah's -z.
 func _fit_crate() -> void:
@@ -5060,6 +5303,8 @@ func start_rig(_payment: String = "") -> bool:
 	if _beat == Beat.BLOCKED and _blocked_reason != "staging" and _flat(_player_pos).distance_to(_flat(MARKER)) < 8.0:
 		_resolve({"end_session": true, "river_blocked": _blocked_reason, "companion": ""})
 		return true
+	if _ride != null and _ride.interact():
+		return true
 	return use_rope()
 
 # --- read-outs (tests, the HUD, capture tools) --------------------------------------------------------------------------------
@@ -5212,6 +5457,8 @@ func _sync_cover_prompt() -> void:
 			text = "THROW [E]"
 		elif can_throw_rope():
 			text = "TAKE THE ROPE [E]"
+	if _ride != null and _ride.prompt() != "":
+		text = _ride.prompt()
 	if text != "" or _cover_prompt_on:
 		_hud.set_search_prompt(text)
 	_cover_prompt_on = text != ""
@@ -5224,4 +5471,7 @@ func get_handoff() -> Dictionary:
 		result["lake_player"] = Vector3(_player_pos.x - LAKE_OFFSET.x, _player_pos.y - LAKE_OFFSET.y, _player_pos.z - LAKE_OFFSET.z)
 		result["lake_yaw"] = _look_yaw
 		result["lake_pitch"] = _look_pitch
+		if _ride != null and armory.trail_board_owned and _flat(_ride.board.position).distance_to(_flat(_player_pos)) < 6.0:
+			result["trail_board"] = _ride.board.position - LAKE_OFFSET          # where she rolled to a stop, in the lake's ground
+			result["trail_board_yaw"] = _ride.board.rotation.y
 	return result

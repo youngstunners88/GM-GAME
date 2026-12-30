@@ -25,17 +25,21 @@ func _ready() -> void:
 	town.setup(0, [], 0)
 	var crew: Node = town._stockpile
 	crew.set_process(false)
-	var vista := town._visuals.get_node("AuctionVista") as Node3D
+	var vista := town._visuals.get_node(Ep2AuctionFar.NAME) as Node3D
 	var hall := vista.get_node("AuctionHouse") as Node3D
 	var road := AuctionRoadChamber.new()
 	var expected := Ep2LakeRoad.ORIGIN + AuctionRoadChamber.to_trail(road.at(AuctionRoadChamber.PORCH_S))
 	check(hall.global_position.distance_to(expected) < 0.001, "porch agrees with road %s" % expected)
 	road.free()
 	check(hall.find_children("*", "CollisionObject3D", true, false).is_empty(), "no distant collision")
-	Ep2LakeRoad.show_branch(town._visuals, false)
+	# Exercise actual root ownership without starting another room.
+	var trail := LakeTrailChamber.new()
+	add_child(trail)
+	town._visuals.reparent(trail, false)
 	check(not vista.visible, "trail owns the view")
-	Ep2LakeRoad.show_branch(town._visuals, true)
+	town._visuals.reparent(town, false)
 	check(vista.visible, "town regains the view")
+	trail.free()
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.make_current()

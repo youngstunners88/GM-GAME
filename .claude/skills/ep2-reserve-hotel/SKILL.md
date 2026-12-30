@@ -67,5 +67,8 @@ plays without subtitles per `ep2-speech-no-subtitles`.
 ## Proof
 Captures from the street (his angle), the door, the lobby, the stairs, the room; a gate that walks in, climbs, pays (with and
 without 2 BTC), and asserts purse arithmetic and that nothing is forced on him.
-</content>
-</invoke>
+
+## How the women stand and walk (2026-12-29)
+`Ep2LadyMoves` holds each woman's manner (`WAYS`): stand, shift, talk, greet, beckon, kiss, step round, walk. The game loads baked clips
+(`extras/people/clips/lady_moves_<way>.res`), so after any change to it, to `Ep2StrideWalk` or to a model run `tools/ep2_shots/bake_ladies.tscn`, then look at
+`ladies_motion_sheet.tscn`. Never give them a man's clip. Gate: `tests/ep2_lady_moves_test`.

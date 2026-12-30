@@ -54,5 +54,15 @@ The web build cannot analyse sound while it plays, so everything is worked out b
 - A mouth that moves can still be invisible: look at it from the player's eye. The web renderer lights an object with eight lamps at most, so another
   lamp may do nothing; `Ep2BullHero.fill_light` lights Inferno in his own shader.
 
+
 ## Every new speaking role
 Record the worker ID, exact model, voice-bank speaker and line, player parent and animation library in docs/repository-intelligence/CHARACTER-REGISTRY.md. Check weighted lip bones or supported facial shapes on the shipped mesh. Pass the line key to Ep2Speech.play_3d for streamed takes and verify that only the intended actor responds, including when two workers share a skin. Use the existing dialogue priority gate. Exercise the real player during body clips, pauses, interruption, repetition, exit and handoff. Check neutral reset and listener stillness. Compare rendered silence and speech at playing distance and close up in the target engine. Run ep2_mouths_test and ep2_repair_test. Track activity alone cannot prove visible deformation.
+
+## Every speaking character: the permanent rules (GM-003, 2026-12-29)
+1. He is in `Ep2Mouth.CAST` with the model that is really loaded.
+2. A line's event names its speaker; a 3D take hangs on him or within 3 m of him.
+3. His rig has the four lip bones and skin on them, and body code leaves bones named `Lip*` alone.
+4. The mouth follows the player of the take, never a timer beside it. Part of an old take cut to its own file gets a row in `EXCERPTS` (`tracks.py`).
+5. When the line ends or is cut, the mouth shuts.
+6. Nobody starts while another voice plays (`AudioManager.is_voice_playing()`, `Ep2LbSays.busy()`): he waits, or lets it go.
+7. Look at him speaking in the running game before calling it done.

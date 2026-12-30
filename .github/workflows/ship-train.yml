@@ -9,6 +9,10 @@ on:
     workflows: ['Export Godot Game to Web']
     types: [completed]
   workflow_dispatch:
+    inputs:
+      after:
+        description: Wait until this run is finished, then take the step
+        default: ''
 
 concurrency:
   group: ship-train
@@ -39,6 +43,16 @@ jobs:
             ops
           # A deploy key may push changes to .github/workflows, which the built-in token may not. Empty: the token is used.
           ssh-key: ${{ secrets.SHIP_DEPLOY_KEY }}
+      - name: Wait for the run that woke this one to close
+        if: inputs.after != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AFTER: ${{ inputs.after }}
+        run: |
+          for _ in $(seq 24); do
+            [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${AFTER//[^0-9]/}" --jq .status || true)" = completed ] && break
+            sleep 5
+          done
       - name: One conductor step
         shell: bash
         env:

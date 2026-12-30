@@ -466,6 +466,11 @@ func hit_marker(kill: bool) -> void:
 	_hit_kill = kill
 
 
+## A pickaxe has no rounds: with it in his hands no number, reserve, pips or reload prompt is drawn, whatever gun he put down.
+func shows_rounds() -> bool:
+	return show_ammo and (mounted_gun or armory == null or (armory.equipped != Ep2ArmoryState.PICK and armory.can_select(armory.equipped)))
+
+
 func set_ammo(r: int, res: int, m: int) -> void:
 	rounds = r
 	reserve = res
@@ -544,7 +549,7 @@ func _draw() -> void:
 	# --- ammo (bottom right) ------------------------------------------------------------------------------
 	if show_ammo and _font and not mounted_gun and armory != null and armory.equipped == Ep2ArmoryState.PICK:
 		_draw_pick(Vector2(size.x - 40.0, size.y - 42.0), h, wordless)
-	elif show_ammo and _font and (mounted_gun or armory == null or armory.can_select(armory.equipped)):
+	elif shows_rounds() and _font:
 		var base := Vector2(size.x - 40.0, size.y - 42.0)
 		if not mounted_gun and armory != null and armory.owns(armory.equipped) and scope < 0.5:
 			var bow_drawing: bool = armory.active_gun() is Ep2Bow and (armory.active_gun() as Ep2Bow).drawing

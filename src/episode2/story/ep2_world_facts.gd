@@ -5,6 +5,9 @@ extends RefCounted
 const LINE_NEEDS: Dictionary = {
 	"jh_bandit_1": {"on_horse": true},                                # "That is the rider! Get him off that horse!"
 	"jh_bandit_3": {"on_horse": true, "horse_sound": true},           # "Shoot the horse if you cannot hit the man!" - not once they have shot it
+	"trail_lb_start": {"horse_from": Ep2ArmoryState.FROM_DUDE},       # "Dude's horse needs water in this heat."
+	"trail_lb_take_horse": {"horse_from": Ep2ArmoryState.FROM_HAMMER, "horse_sound": true},
+	"trail_lb_take_horse_hurt": {"horse_from": Ep2ArmoryState.FROM_HAMMER, "horse_wounded": true},     # "Sorry about the bullet, girl."
 	"trail_lb_unhorse": {"horse_down": true},                         # "The horse is down. I will finish it on foot."
 }
 
@@ -16,6 +19,7 @@ static func now(armory: Ep2ArmoryState, on_horse: bool = false, sun: Directional
 		"horse_sound": wounds == 0,
 		"horse_wounded": wounds > 0 and wounds < Ep2ArmoryState.HORSE_WOUNDS_MAX,
 		"horse_down": wounds >= Ep2ArmoryState.HORSE_WOUNDS_MAX,
+		"horse_from": armory.horse_from if armory != null else Ep2ArmoryState.FROM_DUDE,
 		"on_horse": on_horse,
 		"night": is_night(sun),
 		"player_hostile": player_hostile,

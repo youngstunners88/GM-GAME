@@ -104,6 +104,8 @@ const LB_LINES: Dictionary = {
 	"trail_lb_start": "Logan's Lake first. Dude's horse needs water in this heat.",
 	"trail_lb_ambush": "Hammer's men on the ridge! Keep moving.",
 	"trail_lb_unhorse": "She's down! Easy, girl... I'll finish this on foot.",
+	"trail_lb_take_horse": "One of Hammer's horses, huh? Finders keepers, Jack. Come on, girl, you ride with the chill side now.",
+	"trail_lb_take_horse_hurt": "Hammer's horse, my ride. Thanks, Jack! Sorry about the bullet, girl. Let's get you to Logan.",
 	"trail_lb_lake": "Logan's Lake. Easy, girl - drink up. Then I'll go find Logan.",
 	"trail_lb_lake_foot": "Logan's Lake. Made it here on foot. Now I go see Logan.",
 	"trail_lb_lake_hurt": "Logan's Lake. Easy, girl, you're hurt. Let's go find Logan.",
@@ -144,6 +146,9 @@ var _fork_prebuild_asked: bool = false
 ## The auction grounds and the men who bar the road, until the road room itself is in the world. `_on_branch`: he has turned off to them.
 var early: Ep2AuctionEarly = null
 var _on_branch: bool = false
+## True once the auction road itself is built. Unset (a room run alone), the ordinary hand-over check answers.
+var road_ready: Callable = Callable()
+var _bar_told: bool = false
 var _branch_half: float = Ep2AuctionEarly.LANE_HALF
 var _objective_before: String = ""
 const BRANCH_OFF := 3.2                    # back within this of the trail's centre, he is on the trail again (FORK_TAKE takes him off it)
@@ -240,7 +245,7 @@ func _build_steps() -> Array:
 		steps.append(_spawn_foot_bandit.bind(i))
 	for spec in RIDER_SPECS:
 		steps.append(_spawn_rider.bind(spec))
-	steps.append_array([_build_vultures, _step_warm_music])
+	steps.append_array([_warm_vultures, _build_vultures, _step_warm_music])
 	return steps
 
 func _step_warm_music() -> void:
@@ -321,10 +326,7 @@ func _mark_ridden_in_copy(index: int) -> void:
 			_ridden_solid = entry
 
 func _ride_handoff_horse() -> void:
-	if handoff.has("horse_coat"):
-		Ep2HorseCoat.ridden = str(handoff["horse_coat"])
-	if _horse != null:
-		Ep2HorseCoat.apply(_horse, Ep2HorseCoat.ridden)
+	Ep2HorseCoat.wear_his(_horse, armory)
 	if handoff.has("horse_index"):
 		_mark_ridden_in_copy(int(handoff["horse_index"]))
 
@@ -379,7 +381,7 @@ func _step_grass() -> void:
 	ecotone.set_shader_parameter("lake_inverse",lake_transform().affine_inverse())
 	ecotone.set_shader_parameter("sand",load("res://src/episode2/assets/town/tex_desert.jpg"))
 	ecotone.set_shader_parameter("forest",load(Ep2LakeLandscape.FLOOR))
-	var field: MeshInstance3D = _ribbon(_route_pts,190.0,ecotone,0.006)
+	var field: MeshInstance3D = await Ep2LakeRoad.band(_visuals,_route_pts,190.0,ecotone,0.006)
 	field.name="GradualGrassApproach"
 	ecotone.set_shader_parameter("node_to_trail",Projection(field.transform))          # L5: the lake test in the trail's own frame
 
@@ -548,12 +550,16 @@ func _route_sample(distance: float) -> Array:
 # --- the horse -------------------------------------------------------------------------------------------------------
 
 func _step_horse() -> void:
+	await Ep2Slice.warm(HORSE_MODEL)
 	_horse = _horse_instance(_visuals)
 	_horse.name = "DudesHorse"
+	if Ep2Slice.due(): await Ep2Slice.next()
 	Ep2HorseCoat.ridden = str(handoff.get("horse_coat", Ep2HorseCoat.ridden))     # the horse Lil Blunt picked at Dude's yard
 	Ep2HorseCoat.apply(_horse, Ep2HorseCoat.ridden)
 	_horse_anim = _find_horse_anim(_horse)
 	_set_horse_clip("horse_stand", 1.0)
+	await Ep2HorseWound.cut_ahead(_horse)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	Ep2HorseWound.of(_horse)                    # built with the room, not at the first shot
 
 func _horse_instance(parent: Node3D) -> Node3D:
@@ -694,7 +700,7 @@ func _spawn_foot_bandit(i: int) -> void:
 	var role: String = "rush" if is_rusher(i) else "hold"
 	if gun_id == Ep2ArmoryState.WIN and not Ep2HammerLoadout.rifle_available():
 		gun_id = BANDIT_GUN
-	var parts: Dictionary = _make_bandit(root, height, BANDIT_TINTS[i % BANDIT_TINTS.size()], gun_id, i)
+	var parts: Dictionary = await _make_bandit(root, height, BANDIT_TINTS[i % BANDIT_TINTS.size()], gun_id, i)
 	var folk: Ep2TownFolk = parts["folk"]
 	folk.face_yaw(atan2((sample[0] as Vector3).x - home.x, (sample[0] as Vector3).z - home.z))
 	_bandits.append({"root": root, "home": home, "s": float(spec["s"]), "ambush": int(spec["ambush"]),
@@ -706,7 +712,7 @@ func _spawn_foot_bandit(i: int) -> void:
 func _make_bandit(root: Node3D, height: float, tint: Color, gun_id: String = BANDIT_GUN, coat: int = 0) -> Dictionary:
 	if gun_id == Ep2ArmoryState.WIN:
 		return _make_rifleman(root, height, tint)
-	var charger: Dictionary = _make_charger(root, height, tint, coat)
+	var charger: Dictionary = await _make_charger(root, height, tint, coat)
 	if not charger.is_empty():
 		return charger
 	var folk := Ep2TownFolk.new()
@@ -736,10 +742,16 @@ func _make_charger(root: Node3D, height: float, tint: Color, coat: int = 0) -> D
 		return {}
 	var folk := Ep2TownFolk.new()
 	root.add_child(folk)
-	var rig: Dictionary = GUNMAN.install(folk) if folk.setup(path, height) else {}
+	var stands: bool = folk.setup(path, height)
+	if Ep2Slice.due(): await Ep2Slice.next()
+	var rig: Dictionary = GUNMAN.install(folk, false, 1) if stands else {}
+	while rig.has("more"):
+		if Ep2Slice.due(): await Ep2Slice.next()
+		rig = GUNMAN.install(folk, false, 1)
 	if rig.is_empty():
 		folk.free()
 		return {}
+	if Ep2Slice.due(): await Ep2Slice.next()
 	folk.walk_clip = GUNMAN.RUN
 	folk.walk_clip_speed = GUNMAN.RUN_SPEED
 	folk.clip_blend = 0.14
@@ -749,6 +761,7 @@ func _make_charger(root: Node3D, height: float, tint: Color, coat: int = 0) -> D
 	var gun := Node3D.new()
 	gun.name = "BanditRevolver"
 	_arm_bandit(gun)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	GUNMAN.hold_gun(folk, rig, gun)
 	folk.hold_clip("Idle")
 	return {"folk": folk, "gun": gun, "glint": _gun_glint(gun), "accents": [], "rigged": true}
@@ -808,12 +821,13 @@ func _spawn_rider(spec: Dictionary) -> void:
 	root.visible = false
 	var horse: Node3D = _horse_instance(root)
 	horse.name = "BanditHorse"
+	if Ep2Slice.due(): await Ep2Slice.next()
 	Ep2CreatureHealth.attach(horse, Ep2ArmoryState.HORSE_WOUNDS_MAX - 1)
 	var anim: AnimationPlayer = _find_horse_anim(horse)
 	var height: float = 1.86
 	var parts: Dictionary = _make_rider(root, Color(0.24, 0.035, 0.025), RIDER_SPECS.find(spec))
 	if parts.is_empty():
-		parts = _make_bandit(root, height, Color(0.24, 0.035, 0.025))
+		parts = await _make_bandit(root, height, Color(0.24, 0.035, 0.025))
 		parts["seat_y"] = SADDLE_HEIGHT
 	var folk: Ep2TownFolk = parts["folk"]
 	folk.position.y = float(parts["seat_y"])
@@ -1317,6 +1331,8 @@ func _on_setup() -> void:
 	_trail_music = true
 	_lake_music = false
 	Ep2DrawMusic.begin_trail(self)
+	if handoff.has("horse_coat") and not bool(handoff.get("lake_end", false)):     # straight from Dude's yard: that horse is his
+		armory.take_horse(str(handoff["horse_coat"]), Ep2ArmoryState.FROM_DUDE, armory.horse_wounds)
 	_armory_snapshot = armory.snapshot()
 	_checkpoint_take(Ep2DrawMusic.TRACK)     # the purse and tallies at the trail start, and the trail's own song
 	_beat = Beat.RIDE
@@ -1357,7 +1373,8 @@ func _on_setup() -> void:
 	auction_fork_open = river_done
 	_lake_in_world = from_lake_end
 	if not from_lake_end:
-		_say_trail_line("trail_lb_start")
+		if Ep2WorldFacts.allows("trail_lb_start", Ep2WorldFacts.now(armory, _mounted, _sun)):
+			_say_trail_line("trail_lb_start")
 		# The next room starts building now, not when the horse reaches the shore.
 		prebuild_requested.emit("auction_road" if river_done else "logans_lake")
 		if river_done:
@@ -1457,14 +1474,15 @@ func _turn_off_to_auction() -> void:
 		_hud.objective = "The road to the auction grounds."
 
 func _move_branch(delta: float) -> void:
-	if early.turns_him():
+	var barred: bool = is_instance_valid(early)
+	if barred and early.turns_him():
 		var lead: Array = early.lead_back(delta, _travel_yaw)
 		_look_yaw = lerp_angle(_look_yaw, float(lead[0]), clampf(2.5 * delta, 0.0, 1.0))
 		_travel_yaw = float(lead[0])
 		_speed = move_toward(_speed, float(lead[1]), RIDE_ACCEL * delta)
 	else:
 		var wish: Vector3 = Vector3(sin(_look_yaw), 0, cos(_look_yaw)) * _move_input.y + Vector3(-cos(_look_yaw), 0, sin(_look_yaw)) * _move_input.x
-		if early.holds_him():
+		if barred and early.holds_him():
 			wish = Vector3.ZERO
 		var top: float = (_ride_top_speed() if _mounted else FOOT_SPEED) * minf(1.0, wish.length())
 		_speed = move_toward(absf(_speed), top, (RIDE_BRAKE if top < _speed else RIDE_ACCEL) * delta)
@@ -1475,8 +1493,11 @@ func _move_branch(delta: float) -> void:
 	var at: Vector2 = Ep2AuctionEarly.on_road(_player_pos + Vector3(sin(_travel_yaw), 0, cos(_travel_yaw)) * _speed * delta)
 	_branch_half = move_toward(_branch_half, Ep2AuctionEarly.LANE_HALF, 2.0 * delta)
 	var held := Vector2(clampf(at.x, -6.0, Ep2AuctionEarly.STOP_S), clampf(at.y, -_branch_half, _branch_half))
-	if at.x > held.x and not early.turns_him():
+	if at.x > held.x and not (barred and early.turns_him()):
 		_speed = 0.0
+		if auction_fork_open and not _bar_told and _hud != null:
+			_bar_told = true
+			_hud.toast("THE CLAIM MEN ARE OPENING THE ROAD", 2.6)
 	_player_pos = Ep2AuctionEarly.to_trail(held)
 	_player_yaw = _travel_yaw
 	_moving = _speed > 0.05
@@ -1648,7 +1669,7 @@ func hold_music() -> void:
 func _tick(delta: float) -> void:
 	_tick_fork()
 	if is_instance_valid(early):
-		early.step(delta, branch_s(), _player_pos, _hud)
+		early.step(delta, -1.0 if auction_fork_open else branch_s(), _player_pos, _hud)   # nobody is sent back once the auction is open
 	_blend_lake_light()
 	_clear_lake_water()
 	if _route_s < _route_total - LAKE_REVEAL_DISTANCE - LAKE_SONG_REARM:
@@ -1847,7 +1868,15 @@ func _tick_shore(delta: float) -> void:
 		"trail_seconds": _trail_time, "bandits_down": _bandits_down, "companion": ""})
 
 func _wants_handoff() -> bool:
-	return _ending
+	return _ending or held_at_the_bar()
+
+## The auction is open and he has ridden as far as this room can take him: the road's build gets the whole frame.
+func held_at_the_bar() -> bool:
+	return _on_branch and auction_fork_open and branch_s() > Ep2AuctionEarly.STOP_S - 3.0
+
+## He is on the open auction road while its own room is still building: he rides on, and the build does not rest.
+func riding_to_auction() -> bool:
+	return _on_branch and auction_fork_open
 
 ## The lake this trail was walked out of, still parked in the world (Ep2WorldRoutes keeps visited rooms; Ep2SessionRoot is our parent).
 func _lake_still_parked() -> bool:
@@ -2027,6 +2056,8 @@ func _hit_creature(hit: Dictionary, eye: Vector3, dir: Vector3) -> void:
 			var at: Vector3 = eye + dir * float(hit["t"])
 			killed = Ep2CreatureHealth.of(bandit_horse).take_hit(2 if buffalo_gun else 1, at)
 			_blood(at, dir, bandit_horse)
+			var shot: Ep2HorseWound = Ep2HorseWound.of(bandit_horse)
+			if shot != null: shot.show_wounds(Ep2CreatureHealth.of(bandit_horse).max_hp - Ep2CreatureHealth.of(bandit_horse).hp)
 			if killed:
 				_bandit_horse_down(bandit_horse, true)
 		"town_horse":
@@ -2290,10 +2321,9 @@ func _take_bandit_horse(index: int) -> bool:
 	_horse = horse
 	_horse_anim = b.get("horse_anim", null) as AnimationPlayer
 	b["horse_anim"] = null
-	Ep2HorseCoat.ridden = "brown"                   # Hammer's horses wear the plain brown coat: the lake and the road show the same horse
 	if _hud != null:
 		_hud.set_search_prompt("")
-		_hud.toast("You take the outlaw's horse.", 1.8)
+		_hud.toast("Hammer's horse. Yours now.", 1.8)
 	return true
 
 func _tick_take_horse(delta: float) -> void:
@@ -2310,9 +2340,14 @@ func _tick_take_horse(delta: float) -> void:
 		_taking_horse = -1
 		_mounted = true
 		_horse_left = false
-		_horse_hp = HORSE_HP_MAX
-		armory.treat_horse()                        # a fresh, sound horse under him
+		var health: Ep2CreatureHealth = Ep2CreatureHealth.of(_horse)
+		var wounds: int = health.max_hp - health.hp if health != null else 0
+		armory.take_horse(Ep2HorseCoat.coat_of(_horse), Ep2ArmoryState.FROM_HAMMER, wounds)     # shot under the outlaw, it is still shot
+		_horse_hp = HORSE_HP_MAX - armory.horse_wounds
+		_show_horse_blood()
 		eye_height = MOUNTED_EYE
+		for line in Ep2WorldFacts.fitting(["trail_lb_take_horse", "trail_lb_take_horse_hurt"], Ep2WorldFacts.now(armory, true, _sun)):
+			_say_trail_line(line)
 		if _hud != null:
 			_hud.objective = "Mounted again. Ride on to Logan's Lake."
 
@@ -2438,9 +2473,11 @@ func _retry_trail() -> void:
 		_bandits_root.queue_free()
 	_bandits_root = null
 	_bandits.clear()
-	# K7: a retry starts on Dude's horse again; an outlaw horse he took goes with the failed attempt
+	# a retry starts on the horse this attempt started on (the snapshot's); one he took during it goes with the failed attempt
 	_taking_horse = -1
-	if not _fallen_horses.is_empty():
+	if armory.horse_from == Ep2ArmoryState.FROM_HAMMER:
+		_fallen_horses.clear()
+	elif not _fallen_horses.is_empty():
 		var own: Node3D = _fallen_horses[0]
 		_fallen_horses.clear()
 		if _horse != null and is_instance_valid(_horse) and _horse != own:
@@ -2451,7 +2488,6 @@ func _retry_trail() -> void:
 			_horse.rotation = Vector3.ZERO
 			_horse.position.y = 0.0
 			_horse_anim = _find_horse_anim(_horse)
-			Ep2HorseCoat.ridden = str(handoff.get("horse_coat", "brown"))
 	if _carrion != null:
 		_carrion.clear()
 	if _vultures != null:
@@ -2466,7 +2502,7 @@ func _retry_trail() -> void:
 	_spawn_bandits()
 	_health = HEALTH_MAX
 	_horse_hp = HORSE_HP_MAX
-	_show_horse_blood()
+	Ep2HorseCoat.wear_his(_horse, armory)
 	_mounted = true
 	_horse_left = false
 	_unhorse_active = false
@@ -2615,7 +2651,7 @@ func say_errand(lake_text: String = "") -> void:
 
 ## True once he has steered out onto the branch (world_routes hands him to the road, or takes_fork() resolves onto it the first time).
 func on_auction_fork() -> bool:
-	return auction_fork_open and _at_fork() and _lane * _fork_side() > FORK_TAKE and has_player_control()
+	return auction_fork_open and has_player_control() and (_on_branch or (_at_fork() and _lane * _fork_side() > FORK_TAKE))
 
 var _fork_ask_t: float = 0.0
 var _fork_told: bool = false
@@ -2631,7 +2667,7 @@ func _tick_fork() -> void:
 		_fork_ask_t = 1.0
 		prebuild_requested.emit("logans_lake")       # a loaded run riding on past the fork: the lake is the next room, not the road
 		return
-	if auction_fork_open and _fork_ask_t <= 0.0 and _route_s < Ep2LakeRoad.FORK_S + (260.0 if _lake_still_parked() else LAKE_ASK_PAST - 20.0):
+	if auction_fork_open and _fork_ask_t <= 0.0 and (_on_branch or _route_s < Ep2LakeRoad.FORK_S + (260.0 if _lake_still_parked() else LAKE_ASK_PAST - 20.0)):
 		_fork_ask_t = 1.0
 		_fork_prebuild_asked = true
 		prebuild_requested.emit("auction_road")
@@ -2693,8 +2729,15 @@ func from_auction_fork(p: Vector3) -> void:
 	_in_departure_area = false
 	say_errand()
 
+## The auction road takes over where he is. Until it is built he turns off and rides on down it in this room, never held at the sign.
 func take_fork() -> void:
-	if _resolved or not _handoff_ok():
+	if _resolved:
+		return
+	if not (bool(road_ready.call()) if road_ready.is_valid() else _handoff_ok()):
+		if not _on_branch:
+			_bar_told = false
+			_turn_off_to_auction()
+			_fork_ask_t = 0.0
 		return
 	_resolve({"next_chamber": "auction_road", "road_mounted": _mounted and _horse_hp > 0, "trail_fork": true, "companion": ""})
 
@@ -3038,6 +3081,12 @@ func _blend_lake_light() -> void:
 	_sun.basis=Basis.from_euler(Vector3(deg_to_rad(-16),deg_to_rad(160),0)).slerp(target_basis,blend)
 	_sun.light_color=Color(1,.80,.56).lerp(_lake_reference._sun.light_color,blend)
 	_sun.light_energy=lerpf(2.3,_lake_reference._sun.light_energy,blend)
+
+## Their model and recordings, one a slice, ahead of the flock.
+func _warm_vultures() -> void:
+	await Ep2VultureMesh.ready_ahead()
+	for path in [Ep2TrailVultures.WINGS, Ep2TrailVultures.CRY]:
+		await Ep2Slice.warm(path)
 
 func _build_vultures() -> void:
 	var flock := Ep2TrailVultures.new()

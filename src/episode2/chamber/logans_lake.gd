@@ -328,6 +328,20 @@ func _build_skiff() -> void:
 		_fish_gag.landed.connect(_skiff.rock)
 
 ## Moored at the dock for the first visit; already out fishing when he comes back from the ridge after day-88 (never reset to rowing).
+var _trail_board: Ep2TrailBoard = null
+
+## The board he rode in on stands where it stopped.
+func _park_trail_board() -> void:
+	var at: Variant = handoff.get("trail_board")
+	if _trail_board != null:
+		_trail_board.queue_free()
+		_trail_board = null
+	if at is Vector3:
+		_trail_board = Ep2TrailBoard.new()
+		_visuals.add_child(_trail_board)
+		_trail_board.position = at
+		_trail_board.rotation.y = float(handoff.get("trail_board_yaw", 0.0))
+
 func _reset_skiff() -> void:
 	if _skiff == null: return
 	if after_day88 and armory.horse_is_sound(): _skiff.start_fishing_now()
@@ -387,6 +401,7 @@ func _on_setup() -> void:
 	if not _hud.search_requested.is_connected(start_rig):
 		_hud.search_requested.connect(start_rig)
 	_build_dialogue()
+	Ep2HorseCoat.wear_his(_horse, armory)
 	if _patch != null: _patch.cancel()
 	_foot_speed = walk_speed
 	_riding = false
@@ -438,6 +453,7 @@ func _on_setup() -> void:
 		_place_horse(HORSE_DRINK, HORSE_DRINK_YAW)
 		_horse_state = "drink"
 	_clear_water()
+	_park_trail_board()
 	if after_day88:
 		_advance_to(Beat.ROAD)
 	elif armory.river_gear and armory.day88_outflow_started:
@@ -488,6 +504,8 @@ func _say(text: String, seconds: float) -> void:
 			seconds = stream.get_length()+Ep2Speech.GAP
 			voiced = true
 	_dialogue_panel.visible = not voiced and Ep2Speech.captions_for_missing_takes   # F2: no subtitle box, ever (dev switch only)
+	if text.begins_with("LOGAN:"):
+		_listen_until = _elapsed + seconds
 	if _hud != null: _hud.speech(text, seconds, voiced)
 	_talk_t = seconds
 	_talk_voiced = voiced
@@ -963,6 +981,7 @@ func _tick(delta: float) -> void:
 					_advance_to(Beat.STAGE)
 			else: _dialogue_panel.hide()
 	_tick_push(delta)
+	_tick_ridge_men(delta)
 	var prompt := ""
 	if pushing():
 		prompt = PUSH_HINT
@@ -1144,9 +1163,103 @@ func _on_player_shot() -> void:
 	if _horse != null and _horse.visible and _horse_state != "dead" and _bullet_hits_horse():
 		_wound_lake_horse()
 		return
+	if _round_at_ridge():
+		return
 	if _beat != Beat.ROAD and _player_pos.distance_to(LOGAN_MARK) < 35:
 		if _talk_t <= 0.0:
 			_say("LOGAN: Easy. Keep the staging bank secure.", 2.5)
+
+
+## The men he sees on the ridge from here are copies of the ridge room's own. A round that finds one kills the real man, so he is dead in
+## both places and still dead when Lil Blunt climbs up; the others turn to face the shot.
+const RIDGE_ALARM_M := 45.0
+const RIDGE_ALARM_S := 1.6
+var _ridge_room: RiverCoverChamber = null
+var _ridge_moving: Array = []                    # [the real man, seconds left]
+
+func _round_at_ridge() -> bool:
+	if not is_instance_valid(_ridge_room) or not is_instance_valid(_ridge_ahead) or not _ridge_ahead.is_inside_tree():
+		return false
+	var cp: float = cos(_look_pitch)
+	var dir := Vector3(sin(_look_yaw) * cp, sin(_look_pitch), cos(_look_yaw) * cp)
+	var eye: Vector3 = _player_pos + Vector3(0, eye_height, 0) + RiverCoverChamber.LAKE_OFFSET
+	var hit: Dictionary = _ridge_room.man_seen_from_lake(eye, dir, _lake_ground_there)
+	if hit.is_empty() or _ridge_copy_of(hit["man"]["folk"]) == null:
+		return false
+	var folk: Ep2TownFolk = hit["man"]["folk"]
+	_ridge_room.take_round_from_lake(hit["man"], armory, eye + dir * float(hit["t"]), dir)
+	var at: Vector3 = eye + dir * float(hit["t"]) - RiverCoverChamber.LAKE_OFFSET
+	Ep2BloodFx.spurt(_visuals, at, dir, 1.6)
+	folk.step(0.001)                             # his body is laid out on the first step: copied with it
+	_recopy_ridge(folk)
+	for drops in _ridge_room._visuals.find_children("RidgeDrops", "Node3D", false, false):
+		_recopy_ridge(drops)
+	_ridge_moving = _ridge_moving.filter(func(e: Array) -> bool: return e[0] != folk)
+	_ridge_moving.append([folk, RIDGE_ALARM_S])
+	for man in _ridge_room._gunmen():
+		var other: Ep2TownFolk = man["folk"]
+		if str(man["state"]) == "dead" or not is_instance_valid(other) or _flat_gap(other.global_position, folk.global_position) > RIDGE_ALARM_M:
+			continue
+		other.face_yaw(atan2(eye.x - other.global_position.x, eye.z - other.global_position.z))
+		_ridge_moving = _ridge_moving.filter(func(e: Array) -> bool: return e[0] != other)
+		_ridge_moving.append([other, RIDGE_ALARM_S])
+	_hud.hit_marker(true)
+	_pay_combat_kill(false, at + Vector3.UP * 0.6)
+	return true
+
+
+## The lake's own ground at a point of the ridge room's axes, as far as it is drawn (the ridge's valley begins past it).
+func _lake_ground_there(p: Vector3) -> float:
+	var here: Vector3 = p - RiverCoverChamber.LAKE_OFFSET
+	return terrain_height(here.x, here.z) + RiverCoverChamber.LAKE_OFFSET.y if here.z < RiverCoverChamber.LAKE_CLIP_Z else -INF
+
+
+## The copy here of a node of the ridge room's visuals, or null while it is not drawn.
+func _ridge_copy_of(node: Node) -> Node3D:
+	if not is_instance_valid(_ridge_room) or not is_instance_valid(_ridge_ahead) or not is_instance_valid(node):
+		return null
+	var top: Node = node
+	while top != null and top.get_parent() != _ridge_room._visuals:
+		top = top.get_parent()
+	var copy: Variant = _ridge_copied.get(top.get_instance_id()) if top != null else null
+	if not is_instance_valid(copy):
+		return null
+	return (copy as Node3D) if top == node else (copy as Node).get_node_or_null(top.get_path_to(node)) as Node3D
+
+
+func _recopy_ridge(node: Node) -> void:
+	var old: Node3D = _ridge_copy_of(node)
+	if old == null:
+		return
+	var parent: Node = old.get_parent()
+	parent.remove_child(old)
+	old.queue_free()
+	var copy: Node = node.duplicate(0)
+	copy.process_mode = Node.PROCESS_MODE_DISABLED
+	parent.add_child(copy)
+	copy.name = node.name
+	if _ridge_copied.has(node.get_instance_id()):
+		_ridge_copied[node.get_instance_id()] = copy
+
+
+## A man falling or turning up there: the real one moves and his copy shows it.
+func _tick_ridge_men(delta: float) -> void:
+	for i in range(_ridge_moving.size() - 1, -1, -1):
+		var e: Array = _ridge_moving[i]
+		var copy: Node3D = _ridge_copy_of(e[0]) if is_instance_valid(e[0]) else null
+		if copy == null:
+			_ridge_moving.remove_at(i)
+			continue
+		var folk: Ep2TownFolk = e[0]
+		folk.step(delta)
+		e[1] = float(e[1]) - delta
+		copy.transform = folk.transform
+		var body: Node3D = copy.get_node_or_null(folk.get_path_to(folk.model)) as Node3D if folk.model != null else null
+		if body != null:
+			body.transform = folk.model.transform
+		if float(e[1]) <= 0.0:
+			_ridge_moving.remove_at(i)
+			_recopy_ridge(folk)
 
 
 func _bullet_hits_horse() -> bool:
@@ -1630,6 +1743,7 @@ func arrive_from_trail(mounted: bool) -> void:
 		_hud.objective = "Logan's Lake · Meet Logan at the shore."
 	if _horse == null:
 		return
+	Ep2HorseCoat.wear_his(_horse, armory)
 	if _horse_state == "led":
 		_drop_reins()                           # it stands where he left it when he walked away
 	if armory.horse_is_sound() and _horse_state in ["hurt", "gone"]:     # Dude has seen to it since
@@ -1637,6 +1751,7 @@ func arrive_from_trail(mounted: bool) -> void:
 		_horse_state = "lead"                   # F6: it walks to the water and drinks there, not where it stood
 	_dismount_t = -1.0
 	if mounted:
+		_horse.visible = true                    # he may ride in on another horse than the one shot here
 		_riding = true
 		_horse_state = "ridden"
 		_mount_t = -1.0
@@ -1761,6 +1876,7 @@ func preview_ridge(room: Node) -> void:
 	var visuals: Node3D = room.get("_visuals")
 	if visuals == null or not (room is RiverCoverChamber):
 		return
+	_ridge_room = room
 	if not is_instance_valid(_ridge_ahead) or _ridge_ahead.get_parent() != _visuals:
 		_ridge_ahead = Node3D.new()
 		_ridge_ahead.name = "RidgeAhead"

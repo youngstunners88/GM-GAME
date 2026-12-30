@@ -55,7 +55,10 @@ if flip:
     for v in body.data.vertices:
         v.co.x, v.co.y = -v.co.x, -v.co.y
     vs = [v.co.copy() for v in body.data.vertices]
-cy = (min(v.y for v in vs) + max(v.y for v in vs)) / 2
+# Depth is centred on the chest, not on the bounding box: a gown's train reaches far back, and centring on it left the whole skeleton
+# up to 27 cm behind the body (auction_heiress, 2026-12-29: face stretched and bodice tore as the bones turned about a point behind her).
+chest = [v.y for v in vs if 0.68 * H < v.z < 0.78 * H and abs(v.x) < 0.09 * H]
+cy = (min(chest) + max(chest)) / 2
 for v in body.data.vertices:
     v.co.y -= cy
 vs = [v.co.copy() for v in body.data.vertices]

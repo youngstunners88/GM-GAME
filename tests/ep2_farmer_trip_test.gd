@@ -191,7 +191,7 @@ func _one_farmer(session: Ep2SessionRoot,town: GoldTownChamber,woods: WoodsQuadC
 	var trip: Ep2FarmerTrip=session.farmer_trip
 	for old in town._visuals.find_children("*","Node3D",true,false):
 		if old is Ep2RoadCart and old!=trip.cart:old.free()
-	var circles: int=town._town_col.props.size()
+	var circles: int=town._town_col.props.size()-trip._collision.size()-(0 if trip._his_circle.is_empty() else 1)
 	var his_cart: Ep2RoadCart=trip.cart
 	var his_rig: Node3D=his_cart._farmer
 	check("before the auction road he is in town",his_cart.get_parent()==town._visuals and _carts(session).size()==1)
@@ -202,7 +202,7 @@ func _one_farmer(session: Ep2SessionRoot,town: GoldTownChamber,woods: WoodsQuadC
 		road.prebuild_step(50.0)
 	check("the claim office checkpoint is built with his very cart, donkey and driver",road._cart==his_cart and road._cart._farmer==his_rig and road._cart.get_parent()==road._visuals)
 	check("back in town by Rich's there is no cart, donkey or farmer",town._visuals.get_node_or_null("DonkeyCart")==null and town._visuals.find_children("*","Node3D",true,false).all(func(n):return not n is Ep2RoadCart))
-	check("...and nothing invisible left standing at the trough",town._town_col.props.size()==circles-3)
+	check("...and nothing invisible left standing at the trough",town._town_col.props.size()==circles)
 	check("...nor on the woods road",woods.get_cart_node()==null)
 	check("one farmer in the whole world",_carts(session)==[his_cart])
 	check("no borrowed worker is left behind",town.get_people().people.all(func(p):return p.external_owner==""))

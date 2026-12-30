@@ -1,6 +1,6 @@
 ---
 name: route-horses-lake-road
-description: "Router for 38 project skills. Use for horses, saddles, quad, carts, donkey, the lake, the skiff, fishing, Logan, the auction road, rides and ziplines."
+description: "Router for 39 project skills. Use for horses, saddles, quad, carts, donkey, the lake, the skiff, fishing, Logan, the auction road, rides and ziplines."
 ---
 
 # Horses, vehicles, lake, rides and the road

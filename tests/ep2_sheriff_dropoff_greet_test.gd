@@ -117,7 +117,7 @@ func _ready() -> void:
 			break
 	check("in the town room the Sheriff's first line starts within 0.5 s of the doorway", door_t >= 0.0 and voice_t >= 0.0 and voice_t - door_t <= 0.5,
 		"door %.2f s, voice %.2f s" % [door_t, voice_t])
-	check("he keeps walking: control is never taken while the Sheriff talks", not lost_control)
+	check("look control stays active while the Sheriff talks", not lost_control)
 	check("the eye is turned for a glance only, never held through the talk (< 3 s held of 8 s)", look_held < 3.0, "%.1f s" % look_held)
 	check("meanwhile Bull rode on up the road", tq != null and (not tq.visible or tq.position.distance_to(quad0) > 20.0))
 	town.queue_free()

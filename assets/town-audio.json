@@ -294,6 +294,16 @@
    "text": "The horse is down. I will finish it on foot."
   },
   {
+   "id": "trail_lb_take_horse",
+   "speaker": "lil_blunt",
+   "text": "One of Hammer's horses, huh? Finders keepers, Jack. Come on, girl, you ride with the chill side now."
+  },
+  {
+   "id": "trail_lb_take_horse_hurt",
+   "speaker": "lil_blunt",
+   "text": "Hammer's horse, my ride. Thanks, Jack! Sorry about the bullet, girl. Let's get you to Logan."
+  },
+  {
    "id": "trail_lb_lake",
    "speaker": "lil_blunt",
    "text": "Logan's Lake. Easy now. Drink, then I go see Logan."
@@ -1451,6 +1461,24 @@
    "id": "river_rich_dock",
    "speaker": "rich",
    "text": "I'll take it from here, Lil Blunt. Fine shooting up there."
+  },
+  {
+   "id": "river_rich_board",
+   "speaker": "rich",
+   "text": "This one's for you, Lil Blunt. Wheels like a 4x4, she'll climb that ridge and have you at Logan's Lake in no time. Two BTC and she's yours."
+  },
+  {
+   "id": "river_rich_board_short",
+   "speaker": "rich",
+   "text": "Two BTC, Lil Blunt. She'll be right here when you've got it.",
+   "encode": {
+    "lufs": -21
+   }
+  },
+  {
+   "id": "river_rich_board_sold",
+   "speaker": "rich",
+   "text": "She's all yours. Mind the bends."
   },
   {
    "id": "auction_renegade_1",
@@ -4713,6 +4741,13 @@
   }
  ],
  "lines_pending_rerecord": [
+  {
+   "id": "town_farmer_remembers",
+   "speaker": "farmer",
+   "voice_id": "2EiwWnXFnvU5JabPnv8n",
+   "text": "Well now, I know you! Inferno's little friend, from the road. Pull up a minute. The old girl's just having herself a drink.",
+   "note": "The farmer brushing his donkey at the trough, when Lil Blunt walks up (Ep2FarmerTrip.REMEMBERS). Same voice as vo_cart_man."
+  },
   {
    "id": "town_rich_hotel_favour",
    "speaker": "rich",

@@ -46,7 +46,7 @@ const SONG_FADE_IN := 2.5
 const SONG_FADE_OUT := 2.4
 const SONG_END_S := 365.0                          # = PORCH_S - 30: the hall's lamps and voices begin to take over here
 const ARRIVE_S := 345.0                            # the auction grounds' gate
-const PORCH_S := 395.0                             # the auction house's porch edge (Ep2AuctionHouse's origin)
+const PORCH_S := Ep2SharedFacts.AUCTION_PORCH_S                             # the auction house's porch edge (Ep2AuctionHouse's origin)
 const DISMOUNT_S := PORCH_S - 26.0                 # level with the hitching rail: he gets down and walks the last stretch
 const MOUNTED_SPEED := 7.0
 ## Mounting up to go after the gang ends the episode, this long after he is in the saddle.
@@ -813,13 +813,15 @@ func _build_shade_trees() -> void:
 	for row in SHADE_TREES:
 		if Ep2Slice.due(): await Ep2Slice.next()
 		var spot: Vector3 = at(float(row[0]), float(row[1]))
-		var tree: Node3D = load(Ep2AuctionHouse.OAK).new()
+		var kind: GDScript = load(Ep2AuctionHouse.OAK)
+		if Ep2Slice.due(): await Ep2Slice.next()
+		var tree: Node3D = kind.new()
 		tree.name = "ShadeTree%d" % shade_trees.size()
 		tree.set("with_apples", false)
 		_visuals.add_child(tree)
 		tree.position = spot
 		tree.rotation.y = float(int(row[2]) % 628) / 100.0
-		tree.call("build", int(row[2]), SHADE_TREE_SIZE)
+		await tree.call("build", int(row[2]), SHADE_TREE_SIZE)
 		var bed := MeshInstance3D.new()
 		bed.name = "Bed"
 		var tm := TorusMesh.new()
@@ -1120,7 +1122,7 @@ func _tick_film(delta: float) -> void:
 		return
 	var f := Ep2VideoFilm.new()
 	f.name = "HeistFilm"
-	if not f.prepare_file(fp, Ep2HeistFilm.SECONDS):
+	if not Ep2HeistFilm.prepare(f, fp):
 		f.free()
 		return
 	if Ep2Extras.has(HEIST_SONG):
@@ -1552,8 +1554,7 @@ func _build_horse() -> void:
 
 func _on_setup() -> void:
 	print("[EP2] auction road started")
-	var blood: Ep2HorseWound = Ep2HorseWound.of(_horse) if _horse != null and armory != null and armory.horse_wounds > 0 else null
-	if blood != null: blood.show_wounds(armory.horse_wounds)
+	Ep2HorseCoat.wear_his(_horse, armory)
 	Ep2HeistFilm.start_fetch(self)                     # a no-op when Episode 2's entry already began it
 	_mounted = bool(handoff.get("road_mounted", true))
 	_player_pos = at(START_S)
