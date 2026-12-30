@@ -92,3 +92,6 @@ When a finding is real and numeric, add it to
 `tests/ep2_art_direction_test.gd` so it is locked. That gate now holds the
 anti-blowout bounds and the camera-framing checks precisely because earlier
 reviews found those problems by eye.
+
+## Adjacent regions and distant views
+Before placing a feature, read docs/repository-intelligence/WORLD-LANDMARKS.md and trace the room transforms in both directions. Derive the exterior, signs and markers from the playable landmark's transform. Keep a single owner during prebuild, adoption, return and late pack mount. Reuse a shell with no actors or collision. Preserve the region's sun, haze, depth testing, navigation, scale and ground contact. Check real eye heights from neighboring regions, looking both ways, in motion and across each handoff. Compare frame time, draw calls and loading on the same device before extending any draw range. Record the views and any honest terrain occlusion. Run ep2_auction_fork_test and ep2_repair_test for the town road.

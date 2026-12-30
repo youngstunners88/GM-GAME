@@ -53,3 +53,6 @@ The web build cannot analyse sound while it plays, so everything is worked out b
 - A new room's copy of a man takes over his whole motion: `Ep2Actor.capture_motion()` / `take_motion()`. Gate: `tests/ep2_lift_talk_test.tscn`.
 - A mouth that moves can still be invisible: look at it from the player's eye. The web renderer lights an object with eight lamps at most, so another
   lamp may do nothing; `Ep2BullHero.fill_light` lights Inferno in his own shader.
+
+## Every new speaking role
+Record the worker ID, exact model, voice-bank speaker and line, player parent and animation library in docs/repository-intelligence/CHARACTER-REGISTRY.md. Check weighted lip bones or supported facial shapes on the shipped mesh. Pass the line key to Ep2Speech.play_3d for streamed takes and verify that only the intended actor responds, including when two workers share a skin. Use the existing dialogue priority gate. Exercise the real player during body clips, pauses, interruption, repetition, exit and handoff. Check neutral reset and listener stillness. Compare rendered silence and speech at playing distance and close up in the target engine. Run ep2_mouths_test and ep2_repair_test. Track activity alone cannot prove visible deformation.

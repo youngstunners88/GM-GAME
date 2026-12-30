@@ -1,0 +1,6 @@
+# GM-GAME | Episode 2
+Lil Blunt Adventure is a Godot 4.3 GDScript game with a web export and optional streamed extras. Start at root AGENTS.md. Run `python3 scripts/repo_locator.py axe` or use hud, auction-house, world-building, lip-sync, npc-dialogue or skills. The curated [system map](SYSTEM-MAP.md) is the index. Edit it when paths change, then run `python3 scripts/repo_locator.py --refresh` to check against the current checkout. Each query rebuilds its inventory locally. Filename candidates are unverified.
+
+Use a checkout with src and tests present. From root with Godot 4.3 on PATH, run `godot --headless --editor --import`, then `godot` for src/ui/main_menu.tscn or `godot src/episode2/ep2_entry.tscn`. Run `godot --headless tests/ep2_repair_test.tscn`. For visual checks see [verification](VERIFICATION.md). Review EXPORT.md and `bash scripts/export-web.sh` for local web export with matching templates. Keep generated web/game, .godot, dependencies and imported caches out of source searches.
+
+Follow [geography](WORLD-LANDMARKS.md), [characters](CHARACTER-REGISTRY.md), [assets](ASSET-INDEX.md), [skills](SKILL-REGISTRY.md) and [issues](ISSUE-REGISTRY.md). This index covers the affected Episode 2 systems. Room coordinates are local, borrowed visuals can outlive a room's active turn, and optional resources can arrive after setup.
