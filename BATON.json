@@ -23,7 +23,8 @@
       "sha": "63d168899d40694c885439de1ba07ad315282bb6",
       "branches": [
         "claude/vibrant-shannon-xh2obe"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
