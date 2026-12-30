@@ -1,5 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-30: **Level 3's opening no longer freezes** (ready, ships on the next train; not founder-verified).
+  - **Cause:** since 28 December, Episode 2 was loaded while you played Level 3. In a browser each piece froze the picture, up to about 0.6 s, for the first 20 seconds or so.
+  - **Now:** nothing loads while you play. It all loads behind the progress bar after the boss dies.
+  - **Measured** (browser on a slow cloud computer, 2 to 30 s into the level): frames over 0.1 s went from 18 to 1; time frozen from 7.2 s to 0.6 s.
+  - **The cost:** after the boss there is a longer wait with the bar, about 9 s on that computer. Boss to film to mine cart checked in the same browser. Not checked: a phone.
 - **Shipping repaired (2026-12-30).** The ship robot crashed on every step from 11:04 to 13:33 KST, and later left a passed train waiting for two hours (14:43 to 16:43 KST). It now retries a merge that trips over its own new file, and checks the robot starts itself wake it when they finish. Nothing in the game changed.
 - 2026-12-30 (newest): **The auction film, in full quality** (LIVE on itch, BUILD 2026-12-30-7872061; not founder-verified). The web game now plays your film with the browser's own video player at 1280x720, not the game's 854x480 copy with square blocks in the smoke. It no longer waits for the download: whatever has not arrived is streamed. Tested in Chrome on the laptop: the whole film played with 2 of 1552 frames dropped, it started in about 1 second, and fullscreen, skip by key and by touch, and return to the hall all work. The live itch build was also played in Chrome. Not checked: a real phone, Safari, Firefox, your ears. The film adds about 34 MB to the download.
 - 2026-12-30 (newest): **Day-88, the skateboard, the auction ride, the Sharps** (ready, ships on the next train). Pictures: `docs/founder-feedback/2026-12-29_day88_board_sharps/`.
