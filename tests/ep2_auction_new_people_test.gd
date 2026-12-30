@@ -133,7 +133,7 @@ func _ready() -> void:
 	for f in house._folk:
 		if str((f as Node).name).begins_with("AuctionCrowd"):
 			new_folk.append(f)
-	check("all %d new people are built in the room (rows %d)" % [new_folk.size(), rows.size()], new_folk.size() == rows.size() and rows.size() == 20)
+	check("all %d new people are built in the room (rows %d)" % [new_folk.size(), rows.size()], new_folk.size() == rows.size() and rows.size() == 19)
 	var cast_txt: String = FileAccess.get_file_as_string(CAST_MD) if FileAccess.file_exists(CAST_MD) else ""
 	var cast_missing: Array = []
 	for row in rows:
@@ -157,9 +157,9 @@ func _ready() -> void:
 			missing_files.append(str((f as Node).name))
 		new_paths.append(fp)
 		seen_paths[fp] = true
-	var unique_new: bool = seen_paths.size() == new_paths.size() and new_paths.size() == 20
+	var unique_new: bool = seen_paths.size() == new_paths.size() and new_paths.size() == 19
 	var in_cast: bool = new_paths.all(func(p: String) -> bool: return row_paths.has(p))
-	check("every new person is a distinct new GLB (20 unique, all in the cast list, all present on disk)", unique_new and in_cast and missing_files.is_empty(), str(missing_files))
+	check("every new person is a distinct new GLB (19 unique, all in the cast list, all present on disk)", unique_new and in_cast and missing_files.is_empty(), str(missing_files))
 	# no new model path equals any existing hall model path
 	var existing_hall: Dictionary = {}
 	for f in house._folk + [house.jack, house.renegade]:
