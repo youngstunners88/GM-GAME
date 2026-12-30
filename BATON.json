@@ -1405,13 +1405,6 @@
       "session": "79ef007d-51f9-5c71-b616-15d9afbf16e7",
       "state": "working",
       "at": 1798403858.67323
-    },
-    "claude/rich-board-voice-1230": {
-      "brief": "Task: record Rich's three trail board lines (river_rich_board, river_rich_board_short, river_rich_board_sold) in his existing voice and put them in the game. Context: text and voice id are in assets/town-audio.json; ep2_dock_ride.gd _say plays them once the bank has them; commit 0d2bac82 is the same job. Constraints: change no other voice, line or feature; never print or commit a key. Done: three takes in extras/audio/town with receipts and bank, lip tracks if needed, ep2_trail_board_test checks them, voice count gate raised, STATUS and skill updated, ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "3310fe12-05ae-56b5-8375-21eed06240af",
-      "state": "working",
-      "at": 1798601458.2087414
     }
   },
   "playtest": {
