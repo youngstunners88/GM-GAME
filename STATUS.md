@@ -5,7 +5,7 @@
   - **Now:** nothing loads while you play. It all loads behind the progress bar after the boss dies.
   - **Measured** (browser on a slow cloud computer, 2 to 30 s into the level): frames over 0.1 s went from 18 to 1; time frozen from 7.2 s to 0.6 s.
   - **The cost:** after the boss there is a longer wait with the bar, about 9 s on that computer. Boss to film to mine cart checked in the same browser. Not checked: a phone.
-- 2026-12-30 (newest): **The stop/start stutter in the smelting facility and on the elevator** (ready, ships on the next train; not founder-verified, not live yet).
+- 2026-12-30 (newest): **The stop/start stutter in the smelting facility and on the elevator** (LIVE on itch since 22:58 KST; not founder-verified).
   - **Why:** the game was still building the elevator, the woods and the town while you walked and rode. The elevator also drew the whole forest's shadows while you were still underground.
   - **Now:** all of that is built while the loading picture after the film is up, and the underground forest casts no shadows.
   - **Cost:** the loading picture after the film stays up longer.
