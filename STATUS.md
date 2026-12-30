@@ -1,6 +1,6 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
-- 2026-12-30: **Level 3's opening no longer freezes** (ready, ships on the next train; not founder-verified).
+- 2026-12-30: **Level 3's opening no longer freezes** (LIVE on itch since 22:43 KST; not founder-verified).
   - **Cause:** since 28 December, Episode 2 was loaded while you played Level 3. In a browser each piece froze the picture, up to about 0.6 s, for the first 20 seconds or so.
   - **Now:** nothing loads while you play. It all loads behind the progress bar after the boss dies.
   - **Measured** (browser on a slow cloud computer, 2 to 30 s into the level): frames over 0.1 s went from 18 to 1; time frozen from 7.2 s to 0.6 s.
