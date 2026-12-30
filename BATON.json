@@ -5,11 +5,20 @@
   "session": "github-robot",
   "seen": 1798607043.468963,
   "lease_until": 1798611543.468963,
-  "train": "claude/train-20261230-0505-7872061c",
+  "train": "claude/train-20261230-0528-5ab9ac20",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261230-0528-5ab9ac20",
+      "sha": "5ab9ac20e9cc4bd7f138e325af8f95884ada74c9",
+      "aboard": [
+        [
+          "claude/heist-film-native",
+          "a1cf03fa288f37d5efa7ab7045feb1f6c2f5d40c"
+        ]
+      ]
+    },
     "landed": {
       "sha": "7872061c08d05d8011cbf2e46a98409dae661313",
       "branches": [
