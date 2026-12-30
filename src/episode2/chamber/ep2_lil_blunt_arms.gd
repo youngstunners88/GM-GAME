@@ -833,6 +833,7 @@ static func _cut_at_bracer(hand: Node3D, from: Vector3, out: Vector3) -> void:
 			a[Mesh.ARRAY_INDEX] = kept
 			trimmed.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 			trimmed.surface_set_material(s, mi.mesh.surface_get_material(s))
+		trimmed.set_meta("glove", mi.mesh)                          # the whole glove this one is cut from
 		_cuts[mi.mesh] = trimmed
 		mi.mesh = trimmed
 

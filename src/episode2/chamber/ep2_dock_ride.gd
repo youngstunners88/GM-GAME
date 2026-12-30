@@ -138,7 +138,7 @@ func _say(id: String) -> void:
 	if room._hud != null:
 		room._hud.speech(line, Ep2Speech.pace(id, line), Ep2Speech.voiced(id))
 	if Ep2Speech.voiced(id):
-		AudioManager.play_voice(id, Ep2TownVoiceBank.stream(id), true)
+		room._speak(id)
 	if room._rich != null and room._rich_state in ["sell", "gone"]:
 		room._rich.play_clip("Talk")
 
