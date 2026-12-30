@@ -11,7 +11,7 @@ const check = (label, ok, note = '') => { if (!ok) failed++; console.log(`[${ok 
 const browser = await launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage({ viewport: { width: 480, height: 270 } });
 let requests = 0, picture = -1, cue = '';
-await page.route('**/ep2_heist_film.ogv*', (r) => (++requests <= refuse ? r.fulfill({ status: 503, body: '' }) : r.continue()));
+await page.route('**/ep2_heist_film.{mp4,ogv}*', (r) => (++requests <= refuse ? r.fulfill({ status: 503, body: '' }) : r.continue()));
 for (const [name, file] of Object.entries(files)) await page.route(`**/${name}`, (r) => r.fulfill({ body: readFileSync(new URL(file, driver)) }));
 await page.route(url, async (r) => {
   const html = await (await r.fetch()).text();
@@ -41,6 +41,8 @@ const colours = await page.evaluate(async (b64) => {
   for (let i = 0; i < d.length; i += 4) seen.add(`${d[i] >> 4},${d[i + 1] >> 4},${d[i + 2] >> 4}`);
   return seen.size;
 }, shot.toString('base64'));
+const video = await page.evaluate(() => { const v = document.querySelector('#ep2-film video'); return v ? `${v.videoWidth}x${v.videoHeight}` : ''; });
+check('the browser plays it itself, at 720p', video === '1280x720', video || 'no <video>');
 check('there is a picture on the screen, not black', colours > 40, `${colours} colours`);
 await browser.close();
 console.log(failed ? `HEIST_FILM_WEB: ${failed} FAIL` : `HEIST_FILM_WEB: ALL PASS (${((Date.now() - start) / 1000).toFixed(0)} s)`);
