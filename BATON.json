@@ -23,7 +23,8 @@
       "sha": "942ff5040b86d67d0278bb384703f8fefbee5972",
       "branches": [
         "claude/determined-meitner-a0vm0c"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
