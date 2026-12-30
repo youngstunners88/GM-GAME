@@ -332,10 +332,17 @@ def union_keys(ours, theirs, path):
     return subprocess.run(["git", "hash-object", "-w", "--stdin"], input=text.encode(), capture_output=True, check=True).stdout.decode().strip()
 
 
+MERGE_TRIES = 4
+
+
 def merge(ours, theirs, message):
     """(commit, []) or (None, conflicting files). KEEP_BOTH and KEEP_KEYS files keep both sides; web/game keeps ours."""
-    r = subprocess.run(["git", "merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", ours, theirs],
-                       capture_output=True, text=True)
+    for _ in range(MERGE_TRIES):
+        r = subprocess.run(["git", "merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", ours, theirs],
+                           capture_output=True, text=True)
+        # In a clone without file contents git can ask GitHub for a file this very merge wrote. The next try finds it on disk.
+        if r.returncode in (0, 1) or "promisor remote" not in r.stderr:
+            break
     if r.returncode not in (0, 1):
         raise RuntimeError(f"merge-tree: {r.stderr.strip()[:300]}")
     parts = [p for p in r.stdout.split("\0") if p]
