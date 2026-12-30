@@ -5,11 +5,21 @@
   "session": "github-robot",
   "seen": 1798628172.8670392,
   "lease_until": 1798632672.8670392,
-  "train": "claude/train-20261230-0750-63853864",
+  "train": "codex/dialogue-still",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "codex/dialogue-still",
+      "sha": "0e0b46f7ac788b3430c3b2c87dd1a223cbd1b1ba",
+      "aboard": [
+        [
+          "codex/dialogue-still",
+          "0e0b46f7ac788b3430c3b2c87dd1a223cbd1b1ba"
+        ]
+      ],
+      "own": true
+    },
     "landed": {
       "sha": "6385386403de9de028bce7d223e999c87c8cc93b",
       "branches": [
