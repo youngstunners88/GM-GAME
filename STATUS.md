@@ -5,6 +5,11 @@
   - **Now:** nothing loads while you play. It all loads behind the progress bar after the boss dies.
   - **Measured** (browser on a slow cloud computer, 2 to 30 s into the level): frames over 0.1 s went from 18 to 1; time frozen from 7.2 s to 0.6 s.
   - **The cost:** after the boss there is a longer wait with the bar, about 9 s on that computer. Boss to film to mine cart checked in the same browser. Not checked: a phone.
+- 2026-12-30 (newest): **The stop/start stutter in the smelting facility and on the elevator** (ready, ships on the next train; not founder-verified, not live yet).
+  - **Why:** the game was still building the elevator, the woods and the town while you walked and rode. The elevator also drew the whole forest's shadows while you were still underground.
+  - **Now:** all of that is built while the loading picture after the film is up, and the underground forest casts no shadows.
+  - **Cost:** the loading picture after the film stays up longer.
+  - **Measured** in a browser on a slow cloud computer with no graphics card: walking in the facility still had two or three stops of about 3 seconds in its first seconds, and none after that; the elevator ride's typical frame went from about 2.1 to 0.5 seconds. **Two one-off pauses remain on the ride**, one where daylight starts and one near the top. These times are far slower than on your machine and are only good for before/after. Not checked: a real computer with graphics, a phone.
 - **2026-12-30 Pickaxe, skyline and Stockpile voices** (pushed / deploying). The tool shows swing recovery, the town shares the auction porch and smoke, and the scale workers reset their lips between turns. See docs/repository-intelligence/VERIFICATION.md.
 
 - **2026-12-30 Dialogue movement.** Players can look around but cannot walk, run or jump during lines from the Sheriff, Mike Dean, Rich, Dude, Logan or Inferno at the bar. The cargo and horse routes now test the walk after Logan finishes speaking. The local cargo walk passed the movement checks but exceeded the frame budget during asset import. Release verification pending.
