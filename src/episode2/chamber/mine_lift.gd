@@ -188,16 +188,21 @@ func _warm_views() -> Array:
 		{"eye": Vector3(0.0, 1.55, -2.0), "yaw": 0.0, "pitch": 0.5}, {"eye": Vector3(0.0, 1.55, 2.0), "yaw": 0.4, "pitch": 0.0}]
 
 
-## Daylight switches on part way up and changes the shaders: draw the half and full light before he gets there.
+## Each light the ride passes through, seen all round, then the start again: daylight changes the shaders part way up.
 func _warm_states() -> Array:
-	return [_warm_at.bind(TOP_Y - SURFACE_BLEND_M * 0.5), _warm_at.bind(TOP_Y - 1.6), _warm_at.bind(TOP_Y), _warm_at.bind(0.0)]
+	var states: Array = []
+	for y in [TOP_Y - SURFACE_BLEND_M * 0.5, TOP_Y - 1.3, TOP_Y]:
+		for yaw in [0.0, PI * 0.5, PI, -PI * 0.5]:
+			states.append(_warm_at.bind(y, yaw))
+	states.append(_warm_at.bind(0.0, 0.0))
+	return states
 
 
-func _warm_at(y: float) -> void:
+func _warm_at(y: float, yaw: float) -> void:
 	_cage_y = y
 	_cage.position.y = y
 	_surface_light()
-	_apply_warm_view({"eye": Vector3(0.0, y + 1.6, -0.6), "yaw": 0.0, "pitch": 0.2})
+	_apply_warm_view({"eye": Vector3(0.0, y + 1.6, -0.6), "yaw": yaw, "pitch": -0.1})
 
 
 func _step_bull() -> void:

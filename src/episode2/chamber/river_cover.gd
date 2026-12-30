@@ -1373,6 +1373,7 @@ func _rich_says() -> void:
 	if _hud == null:
 		return
 	var id: String = Ep2TownVoiceBank.id_for("rich", RICH_LINE)
+	_listen_until = _elapsed + Ep2Speech.pace(id, RICH_LINE)
 	_hud.speech("RICH: " + RICH_LINE, 3.4, Ep2Speech.voiced(id))
 	if id != "":
 		_speak(id)

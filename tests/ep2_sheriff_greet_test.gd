@@ -2,7 +2,7 @@ extends Node
 ## FIX THE SHIT 4 J3 (founder 2026-12-14: "Meeting the Sheriff in his office is delayed. It takes long for the Sheriff to ACKNOWLEDGE Lil
 ## Blunt"). Measured on the real session path (tools/ep2_shots/sheriff_greet_probe.gd): the greeting waited until he was 1.4 m inside the
 ## CERTIFICATES office, so stopping in the doorway got no reaction at all. This gate walks him in from the street, at the town's own
-## walking pace, two ways - straight in to the counter, and stopping just over the sill - and checks, from the frame he crosses the door:
+## walking pace, two ways - straight in to the counter, and stopping just over the sill - and checks, from the frame he reaches the greeting radius:
 ##   - the Sheriff faces him (within 20 deg) within 0.5 s - he looks up as Lil Blunt fills the doorway, before he is through it;
 ##   - the office beat and the Sheriff's first line start within 0.5 s;
 ##   - standing on the doorstep (outside, in the door) the Sheriff is already turned to him.
@@ -66,11 +66,11 @@ func _run(stop_z: float) -> Dictionary:
 		var fwd := Vector3(sin(sh.global_rotation.y), 0, cos(sh.global_rotation.y))
 		var to_me: Vector3 = (town.get_player_position() - sh.global_position) * Vector3(1, 0, 1)
 		var ang: float = rad_to_deg(fwd.angle_to(to_me.normalized()))
-		if lz > 0.05 and lz < 0.45:
+		if lz > 0.05 and lz < GoldTownChamber.OFFICE_LOOK_Z:
 			out.doorstep_angle = ang
 		if lz > 0.0 and not said.is_empty():
 			out.spoke_outside = true                 # K4: he speaks as Lil Blunt fills the doorway, before the sill
-		if door_t < 0.0 and lz < 0.0:
+		if door_t < 0.0 and lz < GoldTownChamber.OFFICE_LOOK_Z:
 			door_t = t
 		if door_t >= 0.0 and float(out.face) < 0.0 and ang < 20.0:
 			out.face = t - door_t

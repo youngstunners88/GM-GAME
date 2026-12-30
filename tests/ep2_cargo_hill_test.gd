@@ -89,6 +89,13 @@ func _ready() -> void:
 		if lake.staging_complete():
 			break
 	check("his shove sends it into the water and the trail opens, control never lost", lake.staging_complete() and push_lost == 0, "%d frames" % push_lost)
+	# Logan calls out as the shipment hits the water. The uninterrupted walk starts after his line.
+	var listening_at := lake.get_player_position()
+	lake.set_move_input(Vector2(0, 1))
+	for i in int(20.0 / DT):
+		if lake._talk_t <= DT: break
+		_frame(root, lake)
+	check("held forward waits for Logan's handoff", lake._talk_t <= DT and lake.get_player_position().is_equal_approx(listening_at))
 	var ridge: RiverCoverChamber = null
 	var last_cam := Transform3D()
 	var have_cam := false

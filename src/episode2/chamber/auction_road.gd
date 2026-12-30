@@ -2,7 +2,7 @@ class_name AuctionRoadChamber
 extends Ep2Interlude
 
 enum Beat { QUIET, CLAIM, SPOOK, ARRIVE, HALL, JACK, FLEE, AFTER }
-const ROAD_YAW := PI * 0.25                        # bearing 135 deg (south-east): off the lake trail at its fork (Ep2LakeRoad.FORK_YAW)
+const ROAD_YAW := Ep2LakeRoad.FORK_YAW                        # bearing 135 deg (south-east): off the lake trail at its fork (Ep2LakeRoad.FORK_YAW)
 const ROAD_HALF := Ep2SharedFacts.ROAD_HALF
 const CORRIDOR := 24.0                             # how far either side of the road he may roam (open ground, not a canyon)
 const START_S := -4.0
@@ -87,6 +87,12 @@ static func from_lake(p: Vector3) -> Vector3:
 
 
 const TRAIL_BACK_S := START_S - 1.5
+
+## Porch in road coordinates. The trail and town translate this same frame.
+static func porch_transform() -> Transform3D:
+	var basis := Basis(Vector3.UP, ROAD_YAW)
+	return Transform3D(basis, basis.z * PORCH_S)
+
 
 static func trail_xform() -> Transform3D:
 	return Transform3D(Basis.IDENTITY, -Ep2LakeRoad.fork_point())
@@ -225,8 +231,7 @@ func _build_house() -> void:
 		_house = Ep2AuctionHouse.new()
 		_house.name = "AuctionHouse"
 		_visuals.add_child(_house)
-		_house.position = at(PORCH_S)
-		_house.rotation.y = ROAD_YAW
+		_house.transform = porch_transform()
 		_house.phase_changed.connect(_on_house_phase)
 		_house.say = func(text: String, secs: float) -> void: _caption(text, secs)
 		_house.door_asked.connect(_on_door_asked)
@@ -507,9 +512,14 @@ const FAR_FLAGS := [Vector3(-14.0, 0.0, -7.0), Vector3(14.0, 0.0, -7.0), Vector3
 const FAR_LAMPS := [Vector3(-4.6, 0.0, -50.0), Vector3(4.6, 0.0, -50.0)]
 
 func _far_markers() -> void:
+	add_far_markers(_visuals)
+
+
+static func add_far_markers(parent: Node3D, smoke_only: bool = false) -> void:
 	var root := Node3D.new()
 	root.name = "FarMarkers"
-	_visuals.add_child(root)
+	parent.add_child(root)
+	var porch := porch_transform()
 	var smoke_sh := Shader.new()
 	smoke_sh.code = """shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
@@ -556,7 +566,7 @@ void fragment() {
 		col.material_override = m
 		col.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		col.extra_cull_margin = 40.0
-		col.position = from_house(p)
+		col.position = porch * p
 		root.add_child(col)
 		var col2: MeshInstance3D = col.duplicate() as MeshInstance3D
 		col2.name = "FarSmokeCross%d" % si
@@ -564,6 +574,8 @@ void fragment() {
 		m2.set_shader_parameter("turn", 1.0)
 		col2.material_override = m2
 		root.add_child(col2)
+		if smoke_only:
+			continue
 		var fire := MeshInstance3D.new()                 # the fire under it: a low glowing heap of embers
 		var fm := SphereMesh.new()
 		fm.radius = 0.9
@@ -575,8 +587,10 @@ void fragment() {
 		fmat.emission = Color(1.0, 0.45, 0.12)
 		fmat.emission_energy_multiplier = 2.2
 		fire.material_override = fmat
-		fire.position = from_house(p) + Vector3(0.0, 0.15, 0.0)
+		fire.position = porch * p + Vector3(0.0, 0.15, 0.0)
 		root.add_child(fire)
+	if smoke_only:
+		return
 	var flag_sh := Shader.new()
 	flag_sh.code = """shader_type spatial;
 render_mode cull_disabled;
@@ -586,7 +600,7 @@ void fragment() { ALBEDO = color.rgb; ROUGHNESS = 0.8; }"""
 	var pole_mat := StandardMaterial3D.new()
 	pole_mat.albedo_color = Color(0.32, 0.22, 0.13)
 	for i in FAR_FLAGS.size():
-		var base: Vector3 = from_house(FAR_FLAGS[i])
+		var base: Vector3 = porch * FAR_FLAGS[i]
 		var pole := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
 		cm.top_radius = 0.07
@@ -616,7 +630,7 @@ void fragment() { ALBEDO = color.rgb; ROUGHNESS = 0.8; }"""
 	glow.emission = Color(1.0, 0.72, 0.35)
 	glow.emission_energy_multiplier = 3.0
 	for li in FAR_LAMPS.size():
-		var base: Vector3 = from_house(FAR_LAMPS[li])
+		var base: Vector3 = porch * FAR_LAMPS[li]
 		var post := MeshInstance3D.new()
 		var cm2 := CylinderMesh.new()
 		cm2.top_radius = 0.06

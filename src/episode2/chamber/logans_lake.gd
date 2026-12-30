@@ -504,6 +504,8 @@ func _say(text: String, seconds: float) -> void:
 			seconds = stream.get_length()+Ep2Speech.GAP
 			voiced = true
 	_dialogue_panel.visible = not voiced and Ep2Speech.captions_for_missing_takes   # F2: no subtitle box, ever (dev switch only)
+	if text.begins_with("LOGAN:"):
+		_listen_until = _elapsed + seconds
 	if _hud != null: _hud.speech(text, seconds, voiced)
 	_talk_t = seconds
 	_talk_voiced = voiced

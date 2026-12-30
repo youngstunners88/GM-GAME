@@ -4,7 +4,7 @@ extends Node3D
 signal chamber_cleared(result: Dictionary)
 signal prebuild_requested(chamber_id: String)
 
-## Set by the session: builds the next rooms a slice per call and returns 0..1.
+## Builds the next rooms a slice per call and returns 0..1.
 var rooms_ahead: Callable = Callable()
 var handoff_ready: Callable = Callable()
 signal chamber_failed

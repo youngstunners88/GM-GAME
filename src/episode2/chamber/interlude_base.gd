@@ -69,7 +69,6 @@ var covered: bool = false
 var _pb_slice := Ep2Slice.new()
 var _pb_active: bool = false
 var _pb_warm_i: int = 0
-var _pb_state_i: int = 0
 var handoff: Dictionary = {}
 ## True once this chamber was handed over seamlessly: no title card, the music and the beats simply carry on.
 var handoff_seamless: bool = false
@@ -132,6 +131,8 @@ var _look_yaw: float = 0.0
 var _look_pitch: float = -0.22
 var _vel_y: float = 0.0
 var _air_jumps: int = 0
+# Chamber time pauses with gameplay. Keep look, mouse capture and scripted movement independent.
+var _listen_until: float = 0.0
 var _move_input: Vector2 = Vector2.ZERO
 var _run_input: bool = false
 var _moving: bool = false
@@ -238,7 +239,6 @@ func prebuild_begin(_hidden: bool = true) -> void:
 	_pb_steps.append(_sync_visuals)
 	_pb_i = 0
 	_pb_warm_i = 0
-	_pb_state_i = 0
 
 
 ## Run build steps until `budget_ms` is spent; a long step pauses at its Ep2Slice points and resumes on the next call.
@@ -258,12 +258,6 @@ func prebuild_step(budget_ms: float) -> bool:
 		_finish_build()
 	if budget_ms < 1.0e8 and Ep2LookWarm.wanted():
 		if not _warm_looks(budget_ms):
-			return false
-		var states: Array = _warm_states()
-		if _pb_state_i < states.size():
-			(states[_pb_state_i] as Callable).call()
-			_pb_state_i += 1
-			_pb_look_changed = true
 			return false
 	else:
 		_end_looks()
@@ -393,11 +387,6 @@ func _warm_views() -> Array:
 	return []
 
 
-## Lighting the room passes through later: each is set and drawn once with everything shown; the last one restores the start.
-func _warm_states() -> Array:
-	return []
-
-
 func _apply_warm_view(v: Dictionary) -> void:
 	if _camera == null:
 		return
@@ -442,6 +431,7 @@ func setup(_gold_principal: int = 0, _bears: Array = [], _diamonds_paid: int = 0
 	_running = true
 	_resolved = false
 	_elapsed = 0.0
+	_listen_until = 0.0
 	_hold = 0.0
 	_show_active = false
 	_show_blocks_control = false
@@ -489,7 +479,7 @@ func step(delta: float) -> void:
 		if _kit_poll <= 0.0:
 			_kit_poll = 0.2
 			Ep2KitProps.upgrade_pending()
-	if has_player_control():
+	if has_player_control() and _elapsed >= _listen_until:
 		_move_player(delta)
 	else:
 		_moving = false
@@ -863,7 +853,7 @@ func look(relative: Vector2) -> void:
 
 
 func jump() -> bool:
-	if not has_player_control() or not _can_jump():
+	if _elapsed < _listen_until or not has_player_control() or not _can_jump():
 		return false
 	if _player_pos.y <= _ground_y + 0.001:
 		_vel_y = JUMP_VELOCITY
@@ -1355,7 +1345,11 @@ func _tick_viewmodel(delta: float) -> void:
 		_hud.scope = _vm.scope_k()
 		var armed: bool = armory == null or armory.equipped != Ep2ArmoryState.PICK
 		_hud.on_target = armed and has_player_control() and _camera != null and aim_on_target(_camera.global_position, -_camera.global_transform.basis.z)
-		_hud.set_ammo(_vm.gun.rounds, _vm.gun.reserve, _vm.gun.capacity)
+		_hud.mounted_gun = false
+		if armed:
+			_hud.set_ammo(_vm.gun.rounds, _vm.gun.reserve, _vm.gun.capacity)
+		else:
+			_hud.pick_recovery = _vm.pick_recovery()
 		_hud.health = get_health()
 		_hud.health_max = 3
 		_hud.show_health = _shows_health()

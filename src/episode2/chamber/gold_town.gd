@@ -504,6 +504,9 @@ var _keep_until: float = 0.0
 func _keeps(speaker: String, seconds: float) -> void:
 	if speaker in KEEPERS or (speaker == "inferno" and _bull_task == "at_bar"):
 		_keeper = speaker
+		# Only the speaker's line holds the feet. Replies retain the usual conversation radius.
+		if not _beat in [Beat.SQUARE_UP, Beat.DRAW] and (_law == null or not (_law.retaliation.active or _law.blocks_control())):
+			_listen_until = _elapsed + seconds
 	elif speaker != "lil_blunt" or _elapsed >= _keep_until:
 		return
 	_keep_until = _elapsed + seconds + KEEP_BREATH
@@ -524,10 +527,12 @@ func _kept_by() -> Vector3:
 
 func _speak(id: String) -> void:
 	_gesture_to(id)
-	_keeps(str(Ep2NpcGesture.line(id).get("speaker", "")), _vo_len(id))
 	if not Ep2TownVoiceBank.LINES.has(id):
+		_keeps(str(Ep2NpcGesture.line(id).get("speaker", "")), _vo_len(id))
 		super._speak(id)
 		return
+	var line: Dictionary = Ep2TownVoiceBank.LINES[id]
+	_keeps(line["speaker"], Ep2Speech.pace(id, line["text"]))
 	_give_dialogue_the_floor()
 	line_spoken.emit(id)
 	if str(Ep2TownVoiceBank.LINES[id].get("speaker", "")) == "inferno": _bull_speaks(id)
@@ -1214,6 +1219,7 @@ func _set_eye_view(on: bool) -> void:
 func _tick_viewmodel(delta: float) -> void:
 	super(delta)
 	if _mounted and _gatling != null and _hud != null:
+		_hud.mounted_gun = true
 		_hud.set_ammo(_gatling.rounds, 0, Ep2GatlingPost.DRUM)
 		_hud.spread_deg = 1.4
 	if _at_darts() and _hud != null:
@@ -3326,6 +3332,7 @@ func _stable_interaction_allowed() -> bool:
 
 func _on_stable_line(who: String, text: String, id: String, _voice: String) -> void:
 	var seconds: float = Ep2Speech.pace(id, text)
+	_keeps(_town_speaker(who), seconds)
 	if _hud != null:
 		_hud.speech("%s: %s" % [who, text], seconds, Ep2Speech.hide_caption(id))
 	if id != "":
