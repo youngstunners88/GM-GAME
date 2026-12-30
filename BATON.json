@@ -1453,18 +1453,6 @@
   },
   "runs": [
     {
-      "id": 52200682296,
-      "at": 1798420441,
-      "branch": "master",
-      "result": "success",
-      "min": 3.9,
-      "failed": [],
-      "slow": [
-        "Checkout code",
-        70
-      ]
-    },
-    {
       "id": 52200711567,
       "at": 1798420455,
       "branch": "claude/train-20261228-0114-b0337f2e",
@@ -1930,6 +1918,18 @@
       "slow": [
         "Secret scan (gitleaks)",
         60
+      ]
+    },
+    {
+      "id": 52773377257,
+      "at": 1798642012,
+      "branch": "master",
+      "result": "success",
+      "min": 3.5,
+      "failed": [],
+      "slow": [
+        "Checkout code",
+        58
       ]
     }
   ]
