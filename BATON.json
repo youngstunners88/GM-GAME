@@ -5,11 +5,20 @@
   "session": "github-robot",
   "seen": 1798636913.7522492,
   "lease_until": 1798641413.7522492,
-  "train": "codex/gm-targeted-repairs",
+  "train": "claude/train-20261230-1323-942ff504",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261230-1323-942ff504",
+      "sha": "942ff5040b86d67d0278bb384703f8fefbee5972",
+      "aboard": [
+        [
+          "claude/determined-meitner-a0vm0c",
+          "bf4251dc8f0609fb60ca6ff41f9ae10497a097ec"
+        ]
+      ]
+    },
     "landed": {
       "sha": "24dd93dfa758a2dc00868215cd1862a254f15ac9",
       "branches": [
