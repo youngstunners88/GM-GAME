@@ -1,5 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-30: **Level 3's opening no longer freezes** (ready, ships on the next train; not founder-verified).
+  - **Cause:** since 28 December, Episode 2 was loaded while you played Level 3. In a browser each piece froze the picture, up to about 0.6 s, for the first 20 seconds or so.
+  - **Now:** nothing loads while you play. It all loads behind the progress bar after the boss dies.
+  - **Measured** (browser on a slow cloud computer, 2 to 30 s into the level): frames over 0.1 s went from 18 to 1; time frozen from 7.2 s to 0.6 s.
+  - **The cost:** after the boss there is a longer wait with the bar, about 9 s on that computer. Boss to film to mine cart checked in the same browser. Not checked: a phone.
 - **2026-12-30 Pickaxe, skyline and Stockpile voices** (pushed / deploying). The tool shows swing recovery, the town shares the auction porch and smoke, and the scale workers reset their lips between turns. See docs/repository-intelligence/VERIFICATION.md.
 
 - **2026-12-30 Dialogue movement.** Players can look around but cannot walk, run or jump during lines from the Sheriff, Mike Dean, Rich, Dude, Logan or Inferno at the bar. The cargo and horse routes now test the walk after Logan finishes speaking. The local cargo walk passed the movement checks but exceeded the frame budget during asset import. Release verification pending.
