@@ -1,5 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-30 (newest): **Day-88, the skateboard, the auction ride, the Sharps** (ready, ships on the next train). Pictures: `docs/founder-feedback/2026-12-29_day88_board_sharps/`.
+  - **Shipment lost:** he goes back to the barrack before (gate 3 to barrack 2, gate 2 or 1 to barrack 1), with the hearts, ammo and BTC he had there. The crate is never behind him. If he dies himself, he still replays the gate he is in.
+  - **Men on the rafts and on the ridge:** nobody stands waiting. Every gate has at least one sniper on his belly. Others fire standing, then from one knee, and duck in between. Snipers aim longer and hit more often. Four of the 14 men on the ridge lie on their bellies.
+  - **Skateboard:** once the Shipment is in, a ramp opens from the ridge to the dock and Rich sells the board for exactly 2 BTC. E to ride. Dock to Logan's Lake takes about 32 seconds, against 75 running. Rich makes his offer silently for now: his three lines are written and wired but not recorded, so the offer is shown as the objective.
+  - **Auction, exact fix:** at the AUCTION GROUNDS sign he was held until the road was built, and the game gave that work to another room. Now the road is built first and he rides on while it finishes: about 3 seconds instead of 16.
+  - **Sharps:** the torn finger, the torn stump on the barrel and the scrap of glove behind it (your two circles) are gone.
+  - **Tested:** three new tests (53 checks), two new Sharps checks. Not checked: a browser, a phone, the board's rolling sound by ear.
 - 2026-12-29 (newest): **When Inferno makes the kill, his gun goes off** (ready, ships on the next train). Before / after: `docs/founder-feedback/2026-12-29_inferno_gun_goes_off/`.
   - **You were right:** a timer fired the shot, not his gun. A bear that came while he was still on guard could be shot with the rifle pointing at the sky. The flash was a tiny dot behind his own body, and in a browser the crack of the shot could be lost when the game ran slowly.
   - **Now:** no bear is hurt unless his rifle is up and pointing at it, on foot and on the quad. Then a big flash, smoke, a kick you can see, a bang as loud as Lil Blunt's own gun from Inferno's side, and only then the bear is hit.

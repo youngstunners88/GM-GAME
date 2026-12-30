@@ -103,7 +103,8 @@ func _ridge_profiles() -> void:
 						for m in (h as Node).find_children("*", "MeshInstance3D", true, false):
 							if (m as Node3D).is_visible_in_tree(): meshes += 1
 						if meshes > 0: shown += 1
-			if held.size() == 2 and shown == 2: held_ok += 1
+			if w.has("held"): held_ok += 1 if held.size() == 1 and (held[0] as Node3D).is_visible_in_tree() else 0     # on his belly, in his own hands
+			elif held.size() == 2 and shown == 2: held_ok += 1
 		elif held.is_empty():
 			held_ok += 1
 	check("a Sharps man shows a Sharps in his hands in both poses; a Winchester man keeps his Winchester", held_ok == ws.size() and sharps_men > 0,

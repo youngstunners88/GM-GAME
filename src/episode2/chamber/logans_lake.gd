@@ -328,6 +328,20 @@ func _build_skiff() -> void:
 		_fish_gag.landed.connect(_skiff.rock)
 
 ## Moored at the dock for the first visit; already out fishing when he comes back from the ridge after day-88 (never reset to rowing).
+var _trail_board: Ep2TrailBoard = null
+
+## The board he rode in on stands where it stopped.
+func _park_trail_board() -> void:
+	var at: Variant = handoff.get("trail_board")
+	if _trail_board != null:
+		_trail_board.queue_free()
+		_trail_board = null
+	if at is Vector3:
+		_trail_board = Ep2TrailBoard.new()
+		_visuals.add_child(_trail_board)
+		_trail_board.position = at
+		_trail_board.rotation.y = float(handoff.get("trail_board_yaw", 0.0))
+
 func _reset_skiff() -> void:
 	if _skiff == null: return
 	if after_day88 and armory.horse_is_sound(): _skiff.start_fishing_now()
@@ -439,6 +453,7 @@ func _on_setup() -> void:
 		_place_horse(HORSE_DRINK, HORSE_DRINK_YAW)
 		_horse_state = "drink"
 	_clear_water()
+	_park_trail_board()
 	if after_day88:
 		_advance_to(Beat.ROAD)
 	elif armory.river_gear and armory.day88_outflow_started:

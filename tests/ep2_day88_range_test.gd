@@ -308,7 +308,7 @@ func _test_fight_is_seen_up_close() -> void:
 		check("a raft man's %s at 1.7 m: the glint is a spark (up to 3 cm)" % m["gun"], near > 0.0 and near <= 0.03, "%.3f m" % near)
 		var far: float = _raft_glint_at(c, m, 60.0)
 		check("...at 60 m it keeps its full 12 cm", absf(far - 0.12) < 0.005, "%.3f m" % far)
-	check("both kinds of raft man were measured", done.size() == 2, str(done))
+	check("all three kinds of raft man were measured", done.size() == 3, str(done))
 	c.queue_free()
 	await get_tree().process_frame
 

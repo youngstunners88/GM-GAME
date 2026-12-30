@@ -121,6 +121,7 @@ var corpses: Dictionary = {}
 var sniper_owned: bool = false
 var sniper_rounds: int = 0
 var river_gear: bool = false
+var trail_board_owned: bool = false          # Rich's trail board, bought on the day-88 dock
 var day88_outflow_started: bool = false
 const HORSE_WOUNDS_MAX := 3
 var horse_wounds: int = 0
@@ -392,6 +393,14 @@ func purchase_river_gear(tender: String) -> bool:
 	return true
 
 
+func purchase_trail_board() -> bool:
+	if trail_board_owned or not GameManager.purse_spend_btc(Ep2TrailBoard.PRICE_BTC):
+		return false
+	trail_board_owned = true
+	changed.emit()
+	return true
+
+
 ## Record the lake handoff once the owned crate reaches the outflow.
 func mark_day88_outflow_started() -> void:
 	if river_gear and not day88_outflow_started:
@@ -622,6 +631,7 @@ func snapshot() -> Dictionary:
 		"arrows": arrows, "corpses": corpses.duplicate(true), "switch_t": _switch_t,
 		"sniper": sniper_owned, "sniper_rounds": sniper_rounds, "river_gear": river_gear, "horse_wounds": horse_wounds, "horse_coat": horse_coat, "horse_from": horse_from, "btc_half_change": btc_half_change,
 		"company": {"deal": company_deal, "after_rich": company_after_rich, "revealed": company_revealed, "given": company_given.keys(), "heard": hotel_heard.duplicate()},
+		"trail_board": trail_board_owned,
 		"day88_outflow_started": river_gear and day88_outflow_started,
 		"confiscated": firearms_confiscated, "held": held.keys()}
 
@@ -690,6 +700,7 @@ func restore(data: Dictionary, earned_remington: bool = false) -> void:
 		sharps.reserve = sniper_rounds
 		sharps.locked = false
 		sharps.reload_locked = false
+	trail_board_owned = valid and bool(data.get("trail_board", false))
 	river_gear = valid and bool(data.get("river_gear", false))
 	day88_outflow_started = river_gear and bool(data.get("day88_outflow_started", false))
 	horse_wounds = clampi(SaveSafe.to_int(data.get("horse_wounds", 0)), 0, HORSE_WOUNDS_MAX) if valid else 0
