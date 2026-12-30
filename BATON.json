@@ -9,22 +9,12 @@
   "auto": {
     "held": {},
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261230-0750-63853864",
-      "sha": "6385386403de9de028bce7d223e999c87c8cc93b",
-      "aboard": [
-        [
-          "claude/jolly-meitner-q6utgf",
-          "35f0b762b36cefb68c74df17356913bedbe56e51"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "5ab9ac20e9cc4bd7f138e325af8f95884ada74c9",
+      "sha": "6385386403de9de028bce7d223e999c87c8cc93b",
       "branches": [
-        "claude/heist-film-native"
-      ],
-      "live": true
+        "claude/jolly-meitner-q6utgf"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
