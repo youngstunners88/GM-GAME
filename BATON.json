@@ -1429,13 +1429,6 @@
       "state": "working",
       "at": 1798403858.67323
     },
-    "claude/determined-meitner-a0vm0c": {
-      "brief": "Task: fix Episode 1 Level 3 glitching heavily at the start (founder doc 'Episode 1 issue', 2026-12-30: 'The only issue I found is in the beginning of level 3. It's glitching a lot'). Context: src/level/level_03_gold_rush.gd; reproduce before changing. Constraints: front page locked; change only the fault. Done: cause measured, fixed, test, before/after captures, ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "14502dd2-5bfc-58d9-bb70-39f69b1f6f3c",
-      "state": "working",
-      "at": 1798628786.8394706
-    },
     "claude/quirky-gates-l0symu": {
       "brief": "Task: fix the founder's three Episode 2 intro stutters (doc 'Episode 2 intro issues.M', 2026-12-30): (1) stop/start glitch when the smelting facility starts, (2) stop/pause when walking up to Inferno Bull, (3) elevator glitching on the ride up to the bears. Context: known prebuild stalls (mine_lift built soon after the facility appears, woods_quad built during the ride); earlier fixes only reduced them and were never measured on the founder's kind of machine. Constraints: browser web build is what counts; do not change story, content or locked front page. Done: no visible hitch at the three spots, measured before/after in a web build, gated, shipped.",
       "holder": "acct-dc90a8",

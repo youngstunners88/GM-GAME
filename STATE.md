@@ -15,7 +15,6 @@ account: acct-9e9d83 working
 account: acct-dc90a8 working
 account: acct-unknown working; cannot be woken yet (ship.py setup)
 build:  claude/fix-held-grip-0511 (acct-dc90a8, 2026-12-27 20:37 UTC): Task: Lil Blunt grips every weapon properly. Part 1 (own commit): the Borchardt sits in his hand as in design/ep2/lil_blunt/refs/founder_borchardt_glove_forearm
-build:  claude/determined-meitner-a0vm0c (acct-dc90a8, 2026-12-30 11:06 UTC): Task: fix Episode 1 Level 3 glitching heavily at the start (founder doc 'Episode 1 issue', 2026-12-30: 'The only issue I found is in the beginning of level 3. I
 build:  claude/quirky-gates-l0symu (acct-dc90a8, 2026-12-30 11:07 UTC): Task: fix the founder's three Episode 2 intro stutters (doc 'Episode 2 intro issues.M', 2026-12-30): (1) stop/start glitch when the smelting facility starts, (2
 build:  claude/sleepy-archimedes-fezl2d (acct-dc90a8, 2026-12-30 12:28 UTC): Task: fix the founder's 2026-12-30 doc 'Inferno issues in bar' (Drive 1VKYmuKL_EPX-1XxK-MfR_SlXDBVDXBjuWV-JQ3iMbGI). (A) At the bar Inferno drinks through the m
 build:  claude/vibrant-shannon-xh2obe (acct-dc90a8, 2026-12-30 12:31 UTC): Task: founder doc 2026-12-30, four Episode 2 fixes: (1) a flat desert view with no horizon (mesas/landmarks missing) - find the view and draw it; (2) a horse wa
