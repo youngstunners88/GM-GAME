@@ -9,9 +9,8 @@ lease:  until 2026-12-30 02:50 UTC
 train:  claude/train-20261230-0136-8b990d99
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
-aboard: claude/gifted-edison-evc8t3
 HELD:   claude/gifted-keller-35dhyj (checks failed at ep2_road_prestige_test, run 52541034059). Its builder fixes it, then runs ship-train.py ready
-landed: e604ade0 claude/epic-tesla-pv42hh (live)
+landed: 8b990d99 claude/gifted-edison-evc8t3 (deploy not proven yet)
 checks: last 15 checks: 0 failed, 3.1 min typical. Slowest: Checkout code (140s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
