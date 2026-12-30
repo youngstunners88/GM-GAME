@@ -7,6 +7,8 @@ var bull_carry: bool = false
 var phase_offset: float = 0.0
 var aim_weight: float = 0.0
 var recoil: float = 0.0
+## How far a round rocks his upper body back (radians).
+var kick_back: float = 0.025
 var _sample_time: float = -1.0
 var _base: Dictionary = {}
 
@@ -35,7 +37,7 @@ func _process_modification() -> void:
 		_rotate(sk, "Spine", Vector3.BACK, up * 0.5)
 	if bull_carry:
 		# The aiming arm and its recoil belong to Ep2BullHipFire (runs after this layer); only the torso rocks here.
-		_rotate(sk, "Spine", Vector3.RIGHT, -recoil * 0.025)
+		_rotate(sk, "Spine", Vector3.RIGHT, -recoil * kick_back)
 	if state not in ["sleep", "sit_read", "aim"]:
 		_rotate(sk, "Head", Vector3.UP, sin(t * 0.85) * (0.07 if actor.is_walking() else 0.045))
 		_rotate(sk, "neck", Vector3.RIGHT, sin(t * 1.1) * 0.015)

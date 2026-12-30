@@ -369,6 +369,7 @@ static func support_fist(hand: Node3D, left: bool) -> void:
 	var glove_mesh: MeshInstance3D = hand.find_children("*", "MeshInstance3D", true, false)[0]
 	if not _support.has(left):
 		_support[left] = _without_gun(glove_mesh.mesh, _in_hand(hand, glove_mesh), left)
+	glove_mesh.set_meta("glove", glove_mesh.get_meta("glove", glove_mesh.mesh))
 	glove_mesh.mesh = _support[left]
 
 
@@ -381,6 +382,7 @@ static func trigger_fist(hand: Node3D, left: bool) -> void:
 	var glove_mesh: MeshInstance3D = hand.find_children("*", "MeshInstance3D", true, false)[0]
 	if not _support.has(left):
 		_support[left] = _without_gun(glove_mesh.mesh, _in_hand(hand, glove_mesh), left, true)
+	glove_mesh.set_meta("glove", glove_mesh.get_meta("glove", glove_mesh.mesh))
 	glove_mesh.mesh = _support[left]
 	mend_finger(hand, left, TRIGGER_REACH)
 

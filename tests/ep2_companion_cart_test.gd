@@ -107,7 +107,9 @@ func _ready() -> void:
 	barn.alarm(w2._player_pos)
 	w2._invuln = 30.0                             # the test player must live to see him fire
 	var shots0: int = w2.get_bull_shots()
-	_run(w2, 10.0)
+	for i in 600:
+		w2.step(1.0 / 60.0)
+		await get_tree().process_frame            # his rifle is where it was last drawn: he only fires once it is up
 	_check("a bear on Lil Blunt who is down to his last heart: Inferno opens fire", w2.get_bull_shots() > shots0, "%d shots" % w2.get_bull_shots())
 	_check("...and calls out that he has him covered", said2.any(func(id): return str(id) in WoodsQuadChamber.BULL_COVER), str(said2))
 	# Who gets the credit (founder 2026-10-15: "Lil Blunt speaks as if he killed a bear, I never fired a shot")

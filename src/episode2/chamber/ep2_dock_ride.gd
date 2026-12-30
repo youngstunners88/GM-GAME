@@ -17,9 +17,12 @@ const RICH_WAY: Array = [Vector3(-7.2, 0, 3.0), Vector3(-5.2, 0, 2.95), Vector3(
 const REACH := 2.1
 const CRUISE := 10.5
 const FLAT_OUT := 15.0
-const PITCH := "This one's for you, Lil Blunt. Wheels like a 4x4, she'll climb that ridge and have you at Logan's Lake in no time. Two BTC and she's yours."
-const SHORT := "Two BTC, Lil Blunt. She'll be right here when you've got it."
-const SOLD := "She's all yours. Mind the bends."
+const LINES := {
+	"river_rich_board": "This one's for you, Lil Blunt. Wheels like a 4x4, she'll climb that ridge and have you at Logan's Lake in no time. Two BTC and she's yours.",
+	"river_rich_board_short": "Two BTC, Lil Blunt. She'll be right here when you've got it.",
+	"river_rich_board_sold": "She's all yours. Mind the bends.",
+}
+const OFFER := "Rich's trail board is for you: 2 BTC. Wheels like a 4x4, the fast way back to Logan's Lake."
 
 var room = null                            # the RiverCoverChamber
 var board: Ep2TrailBoard = null
@@ -125,12 +128,17 @@ func _tick_rich() -> void:
 	var there: bool = rich == null or (room._rich_state == "sell" and rich.position.distance_to(room._on_dock(RICH_WAY[-1])) < 0.4)
 	if there and not _pitched and not room.armory.trail_board_owned and _gap(room._on_dock(BOARD_SPOT)) < 7.0:
 		_pitched = true
-		_say(PITCH, 7.0)
+		_say("river_rich_board")
+		if room._hud != null:
+			room._hud.objective = OFFER
 
 
-func _say(line: String, seconds: float) -> void:
+func _say(id: String) -> void:
+	var line: String = "RICH: " + str(LINES[id])
 	if room._hud != null:
-		room._hud.speech("RICH: " + line, seconds, false)
+		room._hud.speech(line, Ep2Speech.pace(id, line), Ep2Speech.voiced(id))
+	if Ep2Speech.voiced(id):
+		AudioManager.play_voice(id, Ep2TownVoiceBank.stream(id), true)
 	if room._rich != null and room._rich_state in ["sell", "gone"]:
 		room._rich.play_clip("Talk")
 
@@ -162,11 +170,11 @@ func interact() -> bool:
 	if not room.armory.trail_board_owned:
 		_pitched = true
 		if not room.armory.purchase_trail_board():
-			_say(SHORT, 3.4)
+			_say("river_rich_board_short")
 			if room._hud != null:
 				room._hud.toast("NOT ENOUGH BTC - THE TRAIL BOARD IS 2 BTC", 2.4)
 			return true
-		_say(SOLD, 3.0)
+		_say("river_rich_board_sold")
 		room._sfx("coin")
 		if room._hud != null:
 			room._hud.toast("TRAIL BOARD - PAID 2 BTC", 2.4)
