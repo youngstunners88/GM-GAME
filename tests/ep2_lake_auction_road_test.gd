@@ -640,8 +640,8 @@ func _ready() -> void:
 	# founder ruling 2026-11-23: the certificate officer on the wagon's left is his "Certificate man 2", standing; the bald worker is only the stand-in
 	check("the certificate officer at the claim wagon is the founder's Certificate man 2, not the bald worker", AuctionRoadChamber.officer_model_path() == Ep2Extras.CHECKER_B
 		and AuctionRoadChamber.CLAIM_LINES.any(func(r): return r[0] == "CERTIFICATE OFFICER") and not AuctionRoadChamber.CLAIM_LINES.any(func(r): return r[0] == "CLAIMANT"), AuctionRoadChamber.officer_model_path())
-	check("checker B is the hall doorman when his model is in the pack (the rancher until then)", house._doorman != null and house._doorman.has_clips()
-		and (Ep2AuctionHouse.doorman_model() == Ep2Extras.CHECKER_B) == ResourceLoader.exists(Ep2Extras.CHECKER_B), Ep2AuctionHouse.doorman_model())
+	check("the founder's man in the black frock coat is the hall doorman when his model is in the pack", house._doorman != null and house._doorman.has_clips()
+		and (Ep2AuctionHouse.doorman_model() == Ep2Extras.AUCTION_FROCK) == ResourceLoader.exists(Ep2Extras.AUCTION_FROCK), Ep2AuctionHouse.doorman_model())
 	# F11 (founder 2026-12-06 "the band is hideous"): the band is the trio (singer, banjo, upright bass); the fiddler and harmonica were cut
 	check("the band is the trio, or not there at all (never a part-band or stand-in faces)",
 		house._band.size() == (Ep2AuctionHouse.BAND_SIZE if Ep2AuctionHouse.band_ready() else 0) and Ep2AuctionHouse.BAND_SIZE == 3, "%d players, ready=%s" % [house._band.size(), Ep2AuctionHouse.band_ready()])

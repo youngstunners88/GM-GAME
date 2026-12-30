@@ -5,6 +5,13 @@
   - **Now:** nothing loads while you play. It all loads behind the progress bar after the boss dies.
   - **Measured** (browser on a slow cloud computer, 2 to 30 s into the level): frames over 0.1 s went from 18 to 1; time frozen from 7.2 s to 0.6 s.
   - **The cost:** after the boss there is a longer wait with the bar, about 9 s on that computer. Boss to film to mine cart checked in the same browser. Not checked: a phone.
+- **2026-12-30 Your four auction notes** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2026-12-30_horizon_post_smoke_doorman/`.
+  - **Horizon:** after Continue, and coming from Logan's Lake, the auction road had nothing on the horizon. Mesas and forest now stand there.
+  - **Horse and post:** the post by the hitching rail is moved. Your horse walks round posts and carriages to the rail, and cannot be ridden through a lamp post.
+  - **The smoke:** it is now a hog on a spit over a fire with a HOG ROAST sign. The other smoke is a kettle over a fire.
+  - **Doorman:** your man in the black frock coat, holding a Winchester in both hands. He left his seat in the hall, so there is one of him.
+  - **Not checked:** a browser, a phone. His open hands lie over the rifle; his model has no finger bones to close them.
+
 - 2026-12-30 (newest): **The stop/start stutter in the smelting facility and on the elevator** (LIVE on itch since 22:58 KST; not founder-verified).
   - **Why:** the game was still building the elevator, the woods and the town while you walked and rode. The elevator also drew the whole forest's shadows while you were still underground.
   - **Now:** all of that is built while the loading picture after the film is up, and the underground forest casts no shadows.
