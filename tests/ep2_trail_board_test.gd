@@ -75,6 +75,10 @@ func _ready() -> void:
 	check("Rich stands by the board and faces him", c._rich.position.distance_to(c._ride.board.position) < 2.0 and c._facing_off(c._rich, c._player_pos) < 15.0,
 		"%.1f m, %.0f degrees" % [c._rich.position.distance_to(c._ride.board.position), c._facing_off(c._rich, c._player_pos)])
 	check("...and has made his offer", c._ride._pitched)
+	var unsaid: Array = Ep2DockRide.LINES.keys().filter(func(id: String) -> bool:
+		var take: AudioStream = Ep2TownVoiceBank.stream(id)
+		return take == null or take.get_length() < 1.0 or Ep2TownVoiceBank.LINES[id]["text"] != Ep2DockRide.LINES[id])
+	check("his three lines are recorded, in the words written", Ep2DockRide.LINES.size() == 3 and unsaid.is_empty(), str(unsaid))
 	check("with 1.5 BTC he cannot have it", c.start_rig() and not st.trail_board_owned and absf(GameManager.purse_btc_balance() - 1.5) < 0.001 and not c._ride.mounted)
 	GameManager.purse_add_btc(1.0)
 	check("with 2.5 it costs exactly 2 BTC", c.start_rig() and st.trail_board_owned and absf(GameManager.purse_btc_balance() - 0.5) < 0.001, "%.2f left" % GameManager.purse_btc_balance())
