@@ -9,23 +9,12 @@
   "auto": {
     "held": {},
     "suspects": [],
-    "train": {
-      "branch": "codex/gm-targeted-repairs",
-      "sha": "24dd93dfa758a2dc00868215cd1862a254f15ac9",
-      "aboard": [
-        [
-          "codex/gm-targeted-repairs",
-          "24dd93dfa758a2dc00868215cd1862a254f15ac9"
-        ]
-      ],
-      "own": true
-    },
+    "train": null,
     "landed": {
-      "sha": "08d647a6c3d3113a714b8f43570e4f276f5d356a",
+      "sha": "24dd93dfa758a2dc00868215cd1862a254f15ac9",
       "branches": [
-        "codex/dialogue-still"
-      ],
-      "live": true
+        "codex/gm-targeted-repairs"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
