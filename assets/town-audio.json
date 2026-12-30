@@ -1463,6 +1463,21 @@
    "text": "I'll take it from here, Lil Blunt. Fine shooting up there."
   },
   {
+   "id": "river_rich_board",
+   "speaker": "rich",
+   "text": "This one's for you, Lil Blunt. Wheels like a 4x4, she'll climb that ridge and have you at Logan's Lake in no time. Two BTC and she's yours."
+  },
+  {
+   "id": "river_rich_board_short",
+   "speaker": "rich",
+   "text": "Two BTC, Lil Blunt. She'll be right here when you've got it."
+  },
+  {
+   "id": "river_rich_board_sold",
+   "speaker": "rich",
+   "text": "She's all yours. Mind the bends."
+  },
+  {
    "id": "auction_renegade_1",
    "speaker": "renegade",
    "text": "Welcome, claim holders, to the Gold Rush Auction! Seven days, one pool - every ounce of GOLD you forfeit buys your share of this week's XAUT. Pro-rata, no favourites!"

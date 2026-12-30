@@ -123,7 +123,7 @@ func _first_visit() -> void:
 					bad.append("%s %s still shows the baked stick (%d tris)" % [w["id"], (h[1] as Node).name, _baked_left(h[1])])
 		elif str(w["gun"]) == Ep2ArmoryState.BUFF:
 			sharps += 1
-			if names.keys() != [Ep2HammerLoadout.HELD_SHARPS] or held.size() != 2:
+			if names.keys() != [Ep2HammerLoadout.HELD_SHARPS] or held.size() != (1 if w.has("held") else 2):
 				bad.append("%s holds %s" % [w["id"], names.keys()])
 	check("at least half of them carry Winchesters, the rest Sharps", wins * 2 >= men.size() and wins + sharps == men.size(),
 		"%d Winchester, %d Sharps" % [wins, sharps])
@@ -147,7 +147,7 @@ func _first_visit() -> void:
 			else:
 				flipped.append("%s %s up %.2f" % [w["id"], (h[1] as Node).name, up])
 	check("M3: every held rifle is the right way up, scope / sights on top (gun +Y . world up > 0.5, both poses)",
-		flipped.is_empty() and upright == men.size() * 2, "%d upright; %s" % [upright, "; ".join(flipped)])
+		flipped.is_empty() and upright == men.reduce(func(n: int, w: Dictionary) -> int: return n + (1 if w.has("held") else 2), 0), "%d upright; %s" % [upright, "; ".join(flipped)])
 	s.queue_free()
 	await get_tree().process_frame
 

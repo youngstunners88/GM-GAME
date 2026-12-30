@@ -61,6 +61,15 @@ func _bracer_whole(side: String, hand: Node3D, left: bool) -> void:
 	var source := (load(Ep2Extras.GUN_HAND) as PackedScene).instantiate()
 	var before: int = (source.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.get_faces().size() / 3
 	source.free()
+	var fist: Node3D = Ep2LilBluntArms.glove(left)
+	if left:
+		Ep2LilBluntArms.support_fist(fist, true)
+	else:
+		Ep2LilBluntArms.trigger_fist(fist, false)
+	before = 0
+	for n in fist.find_children("*", "MeshInstance3D", true, false):
+		before += (n as MeshInstance3D).mesh.get_faces().size() / 3            # the clean fist, before its arm is cut
+	fist.free()
 	var after: int = int(hand.get_meta("thumb_faces_cut", 0))
 	var past: float = -INF
 	var out: Vector3 = Ep2ArmoryGunView._side(Ep2LilBluntArms.MOUTH_OUT, left).normalized()
@@ -145,6 +154,22 @@ func _ready() -> void:
 			check("the right glove looks the Borchardt's size from his eye", absf(near_far - 1.0) <= 0.12, "%.2f of it" % near_far)
 			var near: float = _to_segment(gun.global_transform * TRIGGER, hand.global_transform * FINGER[0], hand.global_transform * FINGER[1]) / hand.global_basis.get_scale().x * 100.0
 			check("the first finger is at the trigger", near <= 4.0, "%.1f cm from it" % near)
+	var torn: int = 0
+	for n in (sharps.get_node("Gun") as Node3D).find_children("Gun", "MeshInstance3D", true, false):
+		var to_gun: Transform3D = Ep2LilBluntArms._in_hand(sharps.get_node("Gun"), n)
+		for v in (n as MeshInstance3D).mesh.get_faces():
+			torn += 1 if Ep2ArmoryGunView.SIGHT_CUT.has_point(to_gun * v) else 0
+	check("the scan's torn rear sight is off and the barrel runs on smooth", torn == 0 and sharps.get_node("Gun").find_child("BarrelFlats", true, false) != null, "%d torn corners" % torn)
+	var beyond: int = 0
+	var left_hand: Node3D = sharps.get_node("Hands/GunHandLeft")
+	for n in left_hand.find_children("*", "MeshInstance3D", true, false):
+		if n.name == &"ForearmSkin": continue
+		var to_view: Transform3D = left_hand.transform * Ep2LilBluntArms._in_hand(left_hand, n)
+		for v in (n as MeshInstance3D).mesh.get_faces():
+			var p: Vector3 = to_view * v
+			beyond += 1 if p.x < 0.0 and p.y > 0.0 else 0
+	check("no scrap of glove shows past the barrel, and the trigger finger is one whole piece", beyond == 0
+		and sharps.get_node("Hands/GunHand").find_child("FingerLeather", true, false) != null, "%d corners" % beyond)
 	# Ep2Viewmodel tilts the gun this much while it loads: the right arm must stay below the level
 	sharps.rotation += Vector3(0.28, 0.0, float(sharps.get_meta("reload_roll", -0.55)))
 	var right: Node3D = sharps.get_node("Hands/GunHand")

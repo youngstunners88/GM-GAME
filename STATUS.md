@@ -1,11 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
-- 2026-12-29 (newest): **The yellow streaks on the ground on the way to the auction are gone** (ready, ships on the next train; not founder-verified). Before / after: `docs/captures/auction-road-streaks/before_after.jpg`. The wide grass strip along the trail was folding over itself on the bends; it is now laid flat.
-  - **Auction film, NOT fixed:** the copy in the game is damaged (square blocks in the smoke and dust). A clean one has to be made from the original `Jack-Hammer-Heist-COMPLETE.mp4` (52 MB), which could not be downloaded here (10 MB limit). The delay and stutter were not reproduced or changed.
-  - **Yellow "!" triangle:** not in the picture you attached and not found in the views of the hall that were checked. Please send that screenshot.
-
-- 2026-12-29: **Continuity: Hammer's horse, and the Sharps from the lake** (ready, ships on the next train). Before / after: `docs/founder-feedback/2026-12-29_continuity/`.
-
+- 2026-12-30 (newest): **Day-88, the skateboard, the auction ride, the Sharps** (ready, ships on the next train). Pictures: `docs/founder-feedback/2026-12-29_day88_board_sharps/`.
+  - **Shipment lost:** he goes back to the barrack before (gate 3 to barrack 2, gate 2 or 1 to barrack 1), with the hearts, ammo and BTC he had there. The crate is never behind him. If he dies himself, he still replays the gate he is in.
+  - **Men on the rafts and on the ridge:** nobody stands waiting. Every gate has at least one sniper on his belly. Others fire standing, then from one knee, and duck in between. Snipers aim longer and hit more often. Four of the 14 men on the ridge lie on their bellies.
+  - **Skateboard:** once the Shipment is in, a ramp opens from the ridge to the dock and Rich sells the board for exactly 2 BTC. E to ride. Dock to Logan's Lake takes about 32 seconds, against 75 running. Rich makes his offer silently for now: his three lines are written and wired but not recorded, so the offer is shown as the objective.
+  - **Auction, exact fix:** at the AUCTION GROUNDS sign he was held until the road was built, and the game gave that work to another room. Now the road is built first and he rides on while it finishes: about 3 seconds instead of 16.
+  - **Sharps:** the torn finger, the torn stump on the barrel and the scrap of glove behind it (your two circles) are gone.
+  - **Tested:** three new tests (53 checks), two new Sharps checks. Not checked: a browser, a phone, the board's rolling sound by ear.
 - 2026-12-29 (newest): **When Inferno makes the kill, his gun goes off** (ready, ships on the next train). Before / after: `docs/founder-feedback/2026-12-29_inferno_gun_goes_off/`.
   - **You were right:** a timer fired the shot, not his gun. A bear that came while he was still on guard could be shot with the rifle pointing at the sky. The flash was a tiny dot behind his own body, and in a browser the crack of the shot could be lost when the game ran slowly.
   - **Now:** no bear is hurt unless his rifle is up and pointing at it, on foot and on the quad. Then a big flash, smoke, a kick you can see, a bang as loud as Lil Blunt's own gun from Inferno's side, and only then the bear is hit.
@@ -16,6 +17,10 @@
   - **The Sharps:** from the DAY-88 RIVER sign he now hits the men he sees on the ridge. They were only a picture there. A man shot from the lake falls, pays 0.25 BTC, and is lying there when Lil Blunt climbs up. The others near him turn towards the shot; they do not fire back until he is on the ridge.
   - **New skill `ep2-continuity`**, built from the article you linked: seven questions every new event must answer first.
   - **Tested:** a new test of 28 checks, which fails when the old behaviour is put back; 17 related tests pass. Not checked: a browser, a phone.
+- 2026-12-29 (newest): **The yellow streaks on the ground on the way to the auction are gone** (ready, ships on the next train; not founder-verified). Before / after: `docs/captures/auction-road-streaks/before_after.jpg`. The wide grass strip along the trail was folding over itself on the bends; it is now laid flat.
+  - **Auction film, NOT fixed:** the copy in the game is damaged (square blocks in the smoke and dust). A clean one has to be made from the original `Jack-Hammer-Heist-COMPLETE.mp4` (52 MB), which could not be downloaded here (10 MB limit). The delay and stutter were not reproduced or changed.
+  - **Yellow "!" triangle:** not in the picture you attached and not found in the views of the hall that were checked. Please send that screenshot.
+
 - 2026-12-29 (newest): **More Fixes: the women, the farmer, Mike Dean, nobody walks off, the pickaxe, the auction house** (ready, ships on the next train). Pictures: `docs/founder-feedback/2026-12-29_more_fixes/`.
   - **The five hotel women:** each stands, gestures and walks in her own way. The three at the windows had legs that did not bend; they do now.
   - **The farmer:** a rein in each hand, running over the donkey's back and no longer through her. At the trough he climbs down, walks round and brushes her while she drinks. When Lil Blunt comes near he turns, waves and speaks, then brushes on.
