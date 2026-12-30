@@ -393,7 +393,7 @@ func _build_room() -> void:
 
 func _build_steps() -> Array:
 	return [_step_light, _step_ground, _step_town, _decode_dart_sound.bind(0), _decode_dart_sound.bind(1), _decode_dart_sound.bind(2),
-		_decode_dart_sound.bind(3), _step_desert, _step_people_core, _step_people_armory, _step_people_space,
+		_decode_dart_sound.bind(3), _step_desert, _step_auction_view, _step_people_core, _step_people_armory, _step_people_space,
 		_step_people_crowd, _step_people_after, _build_back_lot_miners, _step_town_audio, _decode_opening_sound.bind(0), _decode_opening_sound.bind(1),
 		_decode_opening_sound.bind(2), _decode_opening_sound.bind(3), _step_ufo_cow, _step_entry_cart]
 
@@ -588,6 +588,32 @@ func _step_town() -> void:
 		var b: Vector3 = Ep2GoldTown.local_to_world(str(seg[0]), seg[2])
 		walls.append([Vector2(a.x, a.z), Vector2(b.x, b.z)])
 	_town_col["walls"] = walls
+
+var _vista_waiting := false
+
+func _step_auction_view() -> void:
+	var vista := Node3D.new()
+	vista.name = "AuctionVista"
+	vista.transform = AuctionRoadChamber.trail_xform().affine_inverse()
+	vista.position += Ep2LakeRoad.ORIGIN
+	_visuals.add_child(vista)
+	AuctionRoadChamber.add_far_markers(vista, true)  # only smoke resolves at town distance
+	_vista_waiting = not Ep2Extras.has(Ep2AuctionHouse.KIT)
+	if not _vista_waiting:
+		await _add_distant_hall(vista)
+
+
+func _add_distant_hall(vista: Node3D) -> void:
+	await Ep2Slice.warm(Ep2AuctionHouse.KIT)
+	if not is_instance_valid(vista) or vista.has_node("AuctionHouse"):
+		return
+	var hall := Ep2AuctionHouse.far_shell(false)
+	hall.name = "AuctionHouse"
+	hall.transform = AuctionRoadChamber.porch_transform()
+	for mesh in hall.find_children("*", "GeometryInstance3D", true, false):
+		(mesh as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	vista.add_child(hall)
+
 
 func _step_desert() -> void:
 	build_town_desert(_visuals)
@@ -1179,6 +1205,7 @@ func _set_eye_view(on: bool) -> void:
 func _tick_viewmodel(delta: float) -> void:
 	super(delta)
 	if _mounted and _gatling != null and _hud != null:
+		_hud.mounted_gun = true
 		_hud.set_ammo(_gatling.rounds, 0, Ep2GatlingPost.DRUM)
 		_hud.spread_deg = 1.4
 	if _at_darts() and _hud != null:
@@ -3055,6 +3082,10 @@ func _sheriff_look_at_player() -> void:
 	_sheriff.face_point(_player_pos)
 
 func _tick(delta: float) -> void:
+	if _vista_waiting and Ep2Extras.state() == "ready":
+		_vista_waiting = false
+		if Ep2Extras.has(Ep2AuctionHouse.KIT):
+			_add_distant_hall(_visuals.get_node_or_null("AuctionVista") as Node3D)
 	_tick_ladder(delta)
 	_tick_darts(delta)
 	var indoors_or_script: bool = _show_active or _hold > 0.0 or _at_claim_office()

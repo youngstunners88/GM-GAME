@@ -113,7 +113,7 @@ func _play(m: Node3D, id: String, how: Dictionary) -> void:
 	p.unit_size = how.unit
 	p.max_distance = how.far
 	p.volume_db = how.db
-	Ep2Speech.play_3d(p, Ep2TownVoiceBank.stream(id), m.global_position.distance_to(town._player_pos) if town != null else 0.0, how.get("reach", REACH), DUCK_DB)
+	Ep2Speech.play_3d(p, Ep2TownVoiceBank.stream(id), m.global_position.distance_to(town._player_pos) if town != null else 0.0, how.get("reach", REACH), DUCK_DB, id)
 	log.append(id)
 	if log.size() > 64:
 		log.pop_front()

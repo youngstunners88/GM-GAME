@@ -116,6 +116,9 @@ const SIGN_CLEAR := 3.5                # the board's near end from the branch's 
 static func show_branch(root: Node, on: bool) -> void:
 	if root == null:
 		return
+	# The longer road view also owns the hall until the town is returned.
+	for hall in root.find_children("AuctionVista", "Node3D", true, false):
+		(hall as Node3D).visible = on
 	for n in root.find_children("AuctionFork", "", true, false):
 		(n as Node3D).visible = on
 

@@ -456,14 +456,15 @@ func _sound(file: String, pos: Vector3, loop: bool, unit: float, db: float = 0.0
 
 
 ## The hall's outside alone, with its two painted signs: for a room that only sees it from far off.
-static func far_shell() -> Node3D:
+static func far_shell(with_signs: bool = true) -> Node3D:
 	var house := Ep2AuctionHouse.new()
 	var out := Node3D.new()
 	house._kit = (load(KIT) as PackedScene).instantiate() as Node3D
 	house._kit_piece("Auc_Building", Vector3.ZERO, 0.0, out)
-	for sign_board in [house._sign("AUCTIONHOUSE", 7.0, Vector3(0, 10.15, Z0 - 0.22), PI), house._sign("GOLDRUSH", 6.0, Vector3(0, 7.7, Z0 - 0.2), PI, true, 0.45)]:
-		if sign_board != null:
-			(sign_board as Node3D).reparent(out, false)
+	if with_signs:
+		for sign_board in [house._sign("AUCTIONHOUSE", 7.0, Vector3(0, 10.15, Z0 - 0.22), PI), house._sign("GOLDRUSH", 6.0, Vector3(0, 7.7, Z0 - 0.2), PI, true, 0.45)]:
+			if sign_board != null:
+				(sign_board as Node3D).reparent(out, false)
 	house.free()
 	return out
 

@@ -1311,7 +1311,11 @@ func _tick_viewmodel(delta: float) -> void:
 		_hud.scope = _vm.scope_k()
 		var armed: bool = armory == null or armory.equipped != Ep2ArmoryState.PICK
 		_hud.on_target = armed and has_player_control() and _camera != null and aim_on_target(_camera.global_position, -_camera.global_transform.basis.z)
-		_hud.set_ammo(_vm.gun.rounds, _vm.gun.reserve, _vm.gun.capacity)
+		_hud.mounted_gun = false
+		if armed:
+			_hud.set_ammo(_vm.gun.rounds, _vm.gun.reserve, _vm.gun.capacity)
+		else:
+			_hud.pick_recovery = _vm.pick_recovery()
 		_hud.health = get_health()
 		_hud.health_max = 3
 		_hud.show_health = _shows_health()

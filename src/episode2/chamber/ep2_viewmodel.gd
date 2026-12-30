@@ -1077,6 +1077,10 @@ static func pick_chop_angle(u: float) -> float:
 
 
 ## Throw the next cut of the combo (or the overhead again once the combo window has passed).
+func pick_recovery() -> float:
+	return clampf(1.0 - _pick_swing / PICK_SWING_TIME, 0.0, 1.0)
+
+
 func _start_pick_swing() -> void:
 	pick_combo = (pick_combo + 1) % PICK_SWINGS.size() if pickaxe_swings > 0 and _pick_idle <= PICK_COMBO_WINDOW else 0
 	_pick_swing = PICK_SWING_TIME
