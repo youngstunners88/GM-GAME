@@ -400,6 +400,10 @@ func _enter_chamber_chained(segment: int) -> void:
 	if c is LogansLakeChamber and old is LakeTrailChamber:
 		c.adopt_trail(old)                                 # K8: ...and behind him at the shore - the road he rode in on never changes
 	_stand_trail_behind_lake()
+	if c is AuctionRoadChamber:
+		(c as AuctionRoadChamber).fill_world()             # entered with no trail behind him (Continue, the lake): the town still stands
+		if world_routes.rooms.has("woods_quad"):
+			(c as AuctionRoadChamber).show_woods(world_routes.rooms.woods_quad.node)
 	if adopt_town:
 		var woods: Node3D = world_routes.rooms.get("woods_quad",{}).get("node",null)
 		c.adopt_departure(old,woods)
@@ -555,6 +559,8 @@ const WORLD_WOODS_MS := 3.0
 func _needs_world_woods() -> bool:
 	if world_routes.rooms.has("woods_quad") or _active == null or not is_instance_valid(_active):
 		return false
+	if _active is AuctionRoadChamber:
+		return (_active as AuctionRoadChamber).stands_alone()
 	return _active is GoldTownChamber or _active is LakeTrailChamber
 
 
@@ -594,6 +600,8 @@ func _drive_world_woods(budget_ms: float) -> void:
 		_active.open_woods_return(woods)
 	elif _active is LakeTrailChamber:
 		Ep2WoodsHorizon.adopt(_active._visuals, woods, -GoldTownChamber.DEPART_HORSE, ["ForestFloor"])   # the same pieces the town draws
+	elif _active is AuctionRoadChamber:
+		(_active as AuctionRoadChamber).show_woods(woods as Node3D)
 
 
 ## True once the chamber named `chamber_id` is fully built in the background (the active chamber holds its exit until then).

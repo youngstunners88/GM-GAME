@@ -212,7 +212,7 @@ func _gun_in_the_sun() -> bool:
 
 ## J11: the house takes one call per slice (shell, furniture, then its people one small job a frame), so it gets BUILD_CALLS steps.
 func _build_steps() -> Array:
-	var steps: Array = [_light, _ground, _road_props, _far_markers, _build_wagon, _build_shade_trees, _build_spook, _build_gate, _build_horse]
+	var steps: Array = [_light, _ground, _build_rim, _road_props, _far_markers, _build_wagon, _build_shade_trees, _build_spook, _build_gate, _build_horse]
 	for i in Ep2AuctionHouse.BUILD_CALLS:
 		steps.append(_build_house)
 	for i in GATE_GUARDS.size() + 3:
@@ -429,6 +429,84 @@ func draw_road() -> void:
 	road.name = "AuctionRoad"
 
 
+## What stands round this road however he came to it, in the town's own frame: the desert's mesas, and (when no lake trail brings them)
+## the town and the wood.
+const RIM_NAME := "WorldRim"
+const RIM_MESAS := "Mesas"
+var _rim: Node3D
+var _rim_filled := false
+
+
+func _build_rim() -> void:
+	_rim = Node3D.new()
+	_rim.name = RIM_NAME
+	_rim.transform = trail_xform() * Transform3D(Basis.IDENTITY, -Ep2LakeRoad.ORIGIN)
+	_visuals.add_child(_rim)
+	var rock: Mesh = Ep2GoldTown.desert_meshes()[1]
+	if rock == null:
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = rock
+	var places: Array = Ep2GoldTown.mesa_transforms(rock.get_aabb())
+	mm.instance_count = places.size()
+	for i in places.size():
+		mm.set_instance_transform(i, places[i])
+	var mesas := MultiMeshInstance3D.new()
+	mesas.name = RIM_MESAS
+	mesas.multimesh = mm
+	mesas.material_override = Ep2GoldTown.mesa_mat()
+	_rim.add_child(mesas)
+
+
+## True when no lake trail stands behind him: the town and the wood are then this road's to show.
+func stands_alone() -> bool:
+	return _lake_root == null or not (_lent_from is LakeTrailChamber)
+
+
+## The room's own mesas give way to a lent set that is drawn, so they are never drawn twice.
+func _show_rim() -> void:
+	var own: Node3D = _rim.get_node_or_null(RIM_MESAS) as Node3D if is_instance_valid(_rim) else null
+	if own == null:
+		return
+	var lent := false
+	if _lake_root != null:
+		for n in _lake_root.find_children(RIM_MESAS, "MultiMeshInstance3D", true, false):
+			lent = lent or _drawn_under(n as Node3D, _lake_root)
+	own.visible = not lent
+
+
+static func _drawn_under(node: Node3D, root: Node3D) -> bool:
+	var n: Node = node
+	while n != null and n != root:
+		if n is Node3D and not (n as Node3D).visible:
+			return false
+		n = n.get_parent()
+	return true
+
+
+## The town's street as it stands up the trail, built once, a step a frame.
+func fill_world() -> void:
+	if _rim_filled or not is_instance_valid(_rim) or not stands_alone():
+		return
+	_rim_filled = true
+	var town := Node3D.new()
+	town.name = "FarTown"
+	_rim.add_child(town)
+	var survey: Dictionary = {}
+	for step in Ep2GoldTown.build_steps(town, false, false, survey):
+		if not is_instance_valid(town):
+			return
+		await step.call()
+		if Ep2Slice.due(): await Ep2Slice.next()
+
+
+## The wood on the northern horizon (the session builds it when this run has not been through it).
+func show_woods(woods: Node3D) -> void:
+	if is_instance_valid(_rim) and stands_alone():
+		Ep2WoodsHorizon.adopt(_rim, woods, Vector3.ZERO, ["ForestFloor"])
+
+
 ## The lake he just left stands behind him: its own visuals, in its own place (lake_xform), as the ridge does it. The stand-alone ground goes.
 func adopt_lake(lake: Node3D) -> void:
 	var visuals: Node3D = lake.get("_visuals")
@@ -450,6 +528,7 @@ func adopt_lake(lake: Node3D) -> void:
 		var node: Node3D = _visuals.get_node_or_null(n) as Node3D
 		if node != null: node.visible = false
 	(_visuals.get_node("DesertBeyond") as Node3D).visible = true
+	_show_rim()
 
 
 ## The lake trail behind him at the fork (C7): its visuals stand where they stand in the world (trail_xform), as adopt_lake does for the lake.
@@ -472,6 +551,14 @@ func adopt_trail(trail: Node3D) -> void:
 	for n in ["Desert", "LakeBehind", "DesertBeyond"]:
 		var node: Node3D = _visuals.get_node_or_null(n) as Node3D
 		if node != null: node.visible = false
+	var far: Node = _rim.get_node_or_null("FarTown") if is_instance_valid(_rim) else null
+	if far != null:
+		far.queue_free()                                # the trail brings the real town with it
+		_rim_filled = false
+	var wood: Node = _rim.get_node_or_null(Ep2WoodsHorizon.NAME) if is_instance_valid(_rim) else null
+	if wood != null:
+		wood.queue_free()
+	_show_rim()
 
 
 ## Every copy of this road inside visuals lent to it (the trail's RoadAhead and its early view of the grounds, the lake's inside that): hidden while lent, shown on return.
@@ -505,6 +592,7 @@ func return_lake() -> void:
 		var node: Node3D = _visuals.get_node_or_null(n) as Node3D
 		if node != null: node.visible = true
 	(_visuals.get_node("DesertBeyond") as Node3D).visible = false
+	_show_rim()
 
 
 const FAR_SMOKE := [Vector3(-19.0, 0.0, 18.0), Vector3(17.0, 0.0, 27.0)]
