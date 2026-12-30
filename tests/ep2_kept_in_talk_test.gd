@@ -28,13 +28,15 @@ func _ready() -> void:
 	await _man("Rich", "Bldg_Armory", town._rich, func() -> void: town._speak("town_trade_00"))
 	await _dude()
 	await _giant()
-	_strangers()
+	# Finish the previous fixture before testing Inferno in isolation.
+	town._listen_until = 0.0
 	town._bull_task = "to_bar"
 	town._keeps("inferno", 2.0)
 	check("Inferno on the way to the bar leaves him free", town._elapsed >= town._listen_until)
 	town._bull_task = "at_bar"
 	town._keeps("inferno", 2.0)
 	check("Inferno at the bar holds his feet", town._elapsed < town._listen_until and not town.jump())
+	_strangers()
 	print("EP2_KEPT_IN_TALK: %d checks, %d FAIL" % [checks, fails])
 	get_tree().quit(1 if fails else 0)
 
