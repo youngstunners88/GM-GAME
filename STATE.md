@@ -6,9 +6,10 @@ Written by `scripts/ship.py`; do not edit.
 baton:  held
 holder: github-robot session github-r, last seen 2026-12-30 01:35 UTC
 lease:  until 2026-12-30 02:50 UTC
-train:  claude/train-20261229-1542-e604ade0
+train:  claude/train-20261230-0136-8b990d99
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
+aboard: claude/gifted-edison-evc8t3
 HELD:   claude/gifted-keller-35dhyj (checks failed at ep2_road_prestige_test, run 52541034059). Its builder fixes it, then runs ship-train.py ready
 landed: e604ade0 claude/epic-tesla-pv42hh (live)
 checks: last 15 checks: 0 failed, 3.1 min typical. Slowest: Checkout code (140s)

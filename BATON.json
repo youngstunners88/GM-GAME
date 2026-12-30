@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798594518.3031695,
   "lease_until": 1798599018.3031695,
-  "train": "claude/train-20261229-1542-e604ade0",
+  "train": "claude/train-20261230-0136-8b990d99",
   "auto": {
     "held": {
       "claude/gifted-keller-35dhyj": {
@@ -14,7 +14,16 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261230-0136-8b990d99",
+      "sha": "8b990d99236f68a68a030e383bdde929feddd965",
+      "aboard": [
+        [
+          "claude/gifted-edison-evc8t3",
+          "1d39f2dd2f4b465c07e1bd87a6e5b0cf295d8d43"
+        ]
+      ]
+    },
     "landed": {
       "sha": "e604ade0d10ca7b3cfb4611aefc8310e73ff15c1",
       "branches": [
