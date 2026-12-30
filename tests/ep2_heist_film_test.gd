@@ -33,6 +33,9 @@ func _file() -> void:
 	check("the film is in the tree (film/, shipped next to the game by CI) and small enough to stream (<= 12 MB)",
 		size > 2000000 and size <= 12 * 1024 * 1024, "%d bytes" % size)
 	check("the film runs its full length (~65 s)", absf(Ep2HeistFilm.SECONDS - 65.1) < 0.5, str(Ep2HeistFilm.SECONDS))
+	var mp4: PackedByteArray = FileAccess.get_file_as_bytes(dev.get_basename() + ".mp4")
+	check("the browser's copy is in the tree, under 40 MB, with its index in front so it can stream",
+		mp4.size() > 20000000 and mp4.size() <= 40 * 1024 * 1024 and _box_order(mp4) == "moov", "%d bytes" % mp4.size())
 	check("headless gates never wait on the film", Ep2HeistFilm.path() == "")
 	check("a failed download is tried again, with longer and longer pauses that never end in giving up",
 		Ep2HeistFilm.retry_delay(1) >= 1.0 and Ep2HeistFilm.retry_delay(3) > Ep2HeistFilm.retry_delay(1) and Ep2HeistFilm.retry_delay(500) <= 15.0)
@@ -44,6 +47,20 @@ func _file() -> void:
 	check("...and carries on from where the film's last frame leaves it (53.96 s into the song)",
 		absf(vf.song_position_for(Ep2HeistFilm.SECONDS) - 53.97) < 0.1, "%.2f s" % vf.song_position_for(Ep2HeistFilm.SECONDS))
 	vf.free()
+
+
+## Which comes first in an MP4, the index ("moov") or the pictures ("mdat").
+func _box_order(b: PackedByteArray) -> String:
+	var at: int = 0
+	while at + 8 <= b.size():
+		var size: int = (b[at] << 24) | (b[at + 1] << 16) | (b[at + 2] << 8) | b[at + 3]
+		var kind: String = b.slice(at + 4, at + 8).get_string_from_ascii()
+		if kind == "moov" or kind == "mdat":
+			return kind
+		if size < 8:
+			break
+		at += size
+	return ""
 
 
 ## With the film at hand it plays on his way in whatever he did first: walked in, fired at the grounds, or came back for a second go.

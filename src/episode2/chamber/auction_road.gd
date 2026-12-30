@@ -1108,7 +1108,7 @@ func _tick_film(delta: float) -> void:
 		return
 	var f := Ep2VideoFilm.new()
 	f.name = "HeistFilm"
-	if not f.prepare_file(fp, Ep2HeistFilm.SECONDS):
+	if not Ep2HeistFilm.prepare(f, fp):
 		f.free()
 		return
 	if Ep2Extras.has(HEIST_SONG):

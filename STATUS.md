@@ -1,5 +1,6 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-30 (newest): **The auction film, in full quality** (ready, ships on the next train). The web game now plays your film with the browser's own video player at 1280x720, not the game's 854x480 copy with square blocks in the smoke. It no longer waits for the download: whatever has not arrived is streamed. Tested in Chrome on the laptop: the whole film played with 2 of 1552 frames dropped, it started in about 1 second, and fullscreen, skip by key and by touch, and return to the hall all work. Not checked: the live itch page, a real phone, Safari, Firefox, your ears. The film adds about 34 MB to the download.
 - 2026-12-30 (newest): **Day-88, the skateboard, the auction ride, the Sharps** (ready, ships on the next train). Pictures: `docs/founder-feedback/2026-12-29_day88_board_sharps/`.
   - **Shipment lost:** he goes back to the barrack before (gate 3 to barrack 2, gate 2 or 1 to barrack 1), with the hearts, ammo and BTC he had there. The crate is never behind him. If he dies himself, he still replays the gate he is in.
   - **Men on the rafts and on the ridge:** nobody stands waiting. Every gate has at least one sniper on his belly. Others fire standing, then from one knee, and duck in between. Snipers aim longer and hit more often. Four of the 14 men on the ridge lie on their bellies.

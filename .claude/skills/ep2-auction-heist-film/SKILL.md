@@ -6,10 +6,15 @@ description: The Jack Hammer heist film in the auction hall - it plays the momen
 # The auction heist film
 
 ## The film
-- `film/ep2_heist_film.ogv` (Theora 854x480 24 fps, Vorbis stereo, ~65 s, ~9 MB): the founder's `Jack-Hammer-Heist-COMPLETE.mp4`
-  (Drive folder `13Kjw4pfOr3B-Kp9Rar3AQVpnJzK_mIuv`). Re-encode a new cut with
-  `ffmpeg -i in.mp4 -vf scale=854:480 -r 24 -c:v libtheora -b:v 1050k -g 48 -c:a libvorbis -q:a 2 -ac 2 -ar 44100 film/ep2_heist_film.ogv`
-  and set `Ep2HeistFilm.SECONDS` to its length. `film/` is `.gdignore`d; CI ships it next to the game and the web build fetches it.
+- Two copies of the founder's `Jack-Hammer-Heist-COMPLETE.mp4` (720p H.264, ~65 s; Drive folder `13Kjw4pfOr3B-Kp9Rar3AQVpnJzK_mIuv`):
+  - `film/ep2_heist_film.mp4` (720p, ~34 MB): what web players see. The browser plays it over the canvas (`Ep2HtmlVideo`), so the
+    engine decodes nothing. Re-encode a new cut from the original, never from a shipped copy:
+    `ffmpeg -i in.mp4 -c:v libx264 -preset veryslow -tune film -crf 19 -g 48 -pix_fmt yuv420p -profile:v high -level 3.1 -c:a aac -b:a 160k -movflags +faststart film/ep2_heist_film.mp4`
+  - `film/ep2_heist_film.ogv` (854x480 Theora): desktop runs, headless tests and browsers without H.264:
+    `ffmpeg -i in.mp4 -vf scale=854:480 -r 24 -c:v libtheora -b:v 1050k -g 48 -c:a libvorbis -q:a 2 -ac 2 -ar 44100 film/ep2_heist_film.ogv`
+  Set `Ep2HeistFilm.SECONDS` to the film's length. `film/` is `.gdignore`d; CI ships both next to the game.
+- The overlay covers the canvas: anything drawn by the engine is hidden while it plays, so the skip hint and touch SKIP button are
+  the overlay's own. Fullscreen keeps it on top through the popover layer.
 - **Trigger:** `AuctionRoadChamber._tick_film` - the hall is built, the auction has not started, and he is `Ep2HeistFilm.STEP_IN`
   (0.6 m) past the front wall. No walk to the stage, no wait.
 - **Start:** `Ep2AuctionHouse.film_heist(hammer_men())` stages the aftermath (phase `robbed`). **End:** `_on_heist_film_done`
@@ -19,6 +24,7 @@ description: The Jack Hammer heist film in the auction hall - it plays the momen
   it again. The download starts with Episode 2 (`ep2_entry.gd`), right after
   the art pack, and is tried again after 1, 2, 4, 8, then every 15 s until it is in (`Ep2HeistFilm.RETRY_AFTER`); the visit holds up to
   `WAIT_MAX` (30 s) for it once he is inside. A missed film prints `[VIDEO] heist film: MISSED` in the browser console.
+  A browser with H.264 never waits: a film that has not finished downloading is streamed.
 - **Pitfall:** the headless gate and the live playtest never fetch or decode this file: the gate points `force_path` at it and the playtest
   plan calls the aftermath directly. Only `scripts/ep2-heist-film-web-probe.mjs` proves that players see it.
 - Only without the film (headless, or the film still missing after the wait) does the visit play the in-engine auction and theft.
