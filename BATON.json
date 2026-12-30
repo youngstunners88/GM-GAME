@@ -1391,13 +1391,6 @@
       "session": "79ef007d-51f9-5c71-b616-15d9afbf16e7",
       "state": "working",
       "at": 1798403858.67323
-    },
-    "claude/gifted-edison-evc8t3": {
-      "brief": "Task: founder 2026-12-29 auction notes: (1) remove the thing circled in WHORE.md (yellow streaks on the road to the auction grounds) and any yellow ! in the auction hall (brief says one; the attached picture has none). (2) Auction film (film/ep2_heist_film.ogv) delayed, glitching, pixelated. Context: brief PROMPT_EPISODE2_AUCTION_REMOVE_WARNING_VIDEO_QUALITY_2026-12-29; smoke_lounge*.ogv untouched. Constraints: ep2-auction-heist-film skill, blotch rule, film/ is outside the packs. Done: before/after captures, heist film gates and web probe, ready.",
-      "holder": "acct-dc90a8",
-      "session": "fb1ccf7e-aaae-5488-a74e-4b18987bc37b",
-      "state": "working",
-      "at": 1798550341.7459185
     }
   },
   "playtest": {
