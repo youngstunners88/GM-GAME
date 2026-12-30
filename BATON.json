@@ -16,7 +16,8 @@
         "claude/gifted-edison-evc8t3",
         "claude/rich-board-voice-1230",
         "claude/heist-film-native"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
