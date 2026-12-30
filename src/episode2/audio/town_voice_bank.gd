@@ -1634,6 +1634,30 @@ const LINES: Dictionary = {
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/river_rich_dock.ogg"
 	},
+	"river_rich_board": {
+		"speaker": "rich",
+		"text": "This one's for you, Lil Blunt. Wheels like a 4x4, she'll climb that ridge and have you at Logan's Lake in no time. Two BTC and she's yours.",
+		"seconds": 10.005042,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/river_rich_board.ogg"
+	},
+	"river_rich_board_short": {
+		"speaker": "rich",
+		"text": "Two BTC, Lil Blunt. She'll be right here when you've got it.",
+		"seconds": 4.505,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/river_rich_board_short.ogg"
+	},
+	"river_rich_board_sold": {
+		"speaker": "rich",
+		"text": "She's all yours. Mind the bends.",
+		"seconds": 2.319625,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/river_rich_board_sold.ogg"
+	},
 	"auction_renegade_1": {
 		"speaker": "renegade",
 		"text": "Welcome, claim holders, to the Gold Rush Auction! Seven days, one pool - every ounce of GOLD you forfeit buys your share of this week's XAUT. Pro-rata, no favourites!",

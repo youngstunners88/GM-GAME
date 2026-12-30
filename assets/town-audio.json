@@ -1470,7 +1470,10 @@
   {
    "id": "river_rich_board_short",
    "speaker": "rich",
-   "text": "Two BTC, Lil Blunt. She'll be right here when you've got it."
+   "text": "Two BTC, Lil Blunt. She'll be right here when you've got it.",
+   "encode": {
+    "lufs": -21
+   }
   },
   {
    "id": "river_rich_board_sold",
