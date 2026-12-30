@@ -47,6 +47,9 @@ const SONG_FADE_OUT := 2.4
 const SONG_END_S := 365.0                          # = PORCH_S - 30: the hall's lamps and voices begin to take over here
 const ARRIVE_S := 345.0                            # the auction grounds' gate
 const PORCH_S := Ep2SharedFacts.AUCTION_PORCH_S                             # the auction house's porch edge (Ep2AuctionHouse's origin)
+const HORSE_POST_PAD := 1.25                        # from a ridden horse's middle to a lamp post
+const HITCH_RUN_IN := 2.8                           # how far out from the rail the horse lines up before walking in
+const HITCH_GROUND := Rect2(-26.0, -46.0, 52.0, 42.0)   # house x/z searched for the horse's walk
 const DISMOUNT_S := PORCH_S - 26.0                 # level with the hitching rail: he gets down and walks the last stretch
 const MOUNTED_SPEED := 7.0
 ## Mounting up to go after the gang ends the episode, this long after he is in the saddle.
@@ -183,6 +186,8 @@ var _arrived: bool = false
 var _house: Ep2AuctionHouse
 var _foot_speed: float = 3.4
 var _hitched: bool = false
+var _hitch_way: Array[Vector3] = []             # corners still to walk to the rail
+var _posts: Array[Vector3] = []
 var _hooves: Ep2HoofSound = null                # K7: hoof sounds under the ridden horse
 var _hoof_prev: Vector3 = Vector3.ZERO
 var _dismount_t: float = -1.0
@@ -501,7 +506,7 @@ func fill_world() -> void:
 		if Ep2Slice.due(): await Ep2Slice.next()
 
 
-## The wood on the northern horizon (the session builds it when this run has not been through it).
+## The wood on the northern horizon, for a road entered with no wood yet built.
 func show_woods(woods: Node3D) -> void:
 	if is_instance_valid(_rim) and stands_alone():
 		Ep2WoodsHorizon.adopt(_rim, woods, Vector3.ZERO, ["ForestFloor"])
@@ -664,18 +669,8 @@ void fragment() {
 		root.add_child(col2)
 		if smoke_only:
 			continue
-		var fire := MeshInstance3D.new()                 # the fire under it: a low glowing heap of embers
-		var fm := SphereMesh.new()
-		fm.radius = 0.9
-		fm.height = 0.7
-		fire.mesh = fm
-		var fmat := StandardMaterial3D.new()
-		fmat.albedo_color = Color(0.25, 0.08, 0.02)
-		fmat.emission_enabled = true
-		fmat.emission = Color(1.0, 0.45, 0.12)
-		fmat.emission_energy_multiplier = 2.2
-		fire.material_override = fmat
-		fire.position = porch * p + Vector3(0.0, 0.15, 0.0)
+		var fire: Node3D = Ep2Barbecue.kettle_fire() if si == 0 else Ep2Barbecue.hog_roast()
+		fire.transform = Transform3D(porch.basis, porch * p)
 		root.add_child(fire)
 	if smoke_only:
 		return
@@ -1987,6 +1982,49 @@ func _spook() -> void:
 			player.finished.connect(player.queue_free)
 
 
+## The horse's walk from `from` to its place at the rail: round the posts, carriages and tied horses, then straight in.
+func hitch_way(from: Vector3) -> Array[Vector3]:
+	var spot: Vector3 = Ep2AuctionHouse.HITCH + Vector3(1.3, 0, 0)
+	var entry := Vector2(spot.x + HITCH_RUN_IN, spot.z)
+	var l: Vector3 = to_house(from)
+	var way: Array[Vector3] = []
+	var solids: Array = _house.solids() if _house != null else []
+	for p in Ep2HorseRoute.plan(Vector2(l.x, l.z), entry, solids, HITCH_GROUND):
+		way.append(from_house(Vector3(p.x, 0.0, p.y)))
+	way.append(from_house(spot))
+	return way
+
+
+## Every lamp post a ridden horse has to go round, road frame.
+func post_spots() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for p: Vector3 in Ep2AuctionHouse.LAMP_POSTS:
+		out.append(from_house(p))
+	var s: float = LAMP_FROM_S
+	while s <= ARRIVE_S - 8.0:
+		for side in [-1.0, 1.0]:
+			if not (absf(s - SPOOK_S) < 6.0 and side > 0.0):
+				out.append(at(s, side * LAMP_D))
+		s += LAMP_EVERY
+	return out
+
+
+## `p` moved out to a horse's length from any lamp post, so neither head nor flank passes through it.
+func _posts_push(p: Vector3) -> Vector3:
+	if _posts.is_empty():
+		_posts = post_spots()
+	for post in _posts:
+		var off: Vector3 = _flat(p - post)
+		if off.length() < HORSE_POST_PAD:
+			var out: Vector3 = off.normalized() if off.length() > 0.01 else _right
+			p += out * (HORSE_POST_PAD - off.length())
+	return p
+
+
+static func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
+
+
 func _place_horse(p: Vector3, yaw: float) -> void:
 	_horse.position = Vector3(p.x, 0.0, p.z)
 	_horse.rotation = Vector3(0, yaw, 0)
@@ -1995,15 +2033,20 @@ func _place_horse(p: Vector3, yaw: float) -> void:
 func _tick_horse(delta: float) -> void:
 	if _hitched and _horse != null:
 		var spot: Vector3 = from_house(Ep2AuctionHouse.HITCH + Vector3(1.3, 0, 0))
-		var to_spot := Vector3(spot.x - _horse.position.x, 0, spot.z - _horse.position.z)
-		var walking: bool = to_spot.length() > 0.08
+		if _hitch_way.is_empty():
+			_hitch_way = hitch_way(_horse.position)
+		while _hitch_way.size() > 1 and _flat(_hitch_way[0] - _horse.position).length() < 0.15:
+			_hitch_way.pop_front()
+		var to_next: Vector3 = _flat(_hitch_way[0] - _horse.position)
+		var walking: bool = _flat(spot - _horse.position).length() > 0.08
 		if walking:
-			_horse.position += to_spot.normalized() * minf(to_spot.length(), 2.2 * delta)
-			_horse.rotation.y = lerp_angle(_horse.rotation.y, atan2(to_spot.x, to_spot.z), clampf(delta * 4.0, 0.0, 1.0))
+			_horse.position += to_next.normalized() * minf(to_next.length(), 2.2 * delta)
+			_horse.rotation.y = lerp_angle(_horse.rotation.y, atan2(to_next.x, to_next.z), clampf(delta * 4.0, 0.0, 1.0))
 		else:
 			_horse.rotation.y = lerp_angle(_horse.rotation.y, ROAD_YAW - PI * 0.5, clampf(delta * 3.0, 0.0, 1.0))     # nose to the rail
-		HORSE_GAIT.drive(_horse_anim, minf(2.2, to_spot.length() / maxf(delta, 0.0001)) if walking else 0.0)
+		HORSE_GAIT.drive(_horse_anim, minf(2.2, _flat(spot - _horse.position).length() / maxf(delta, 0.0001)) if walking else 0.0)
 		return
+	_hitch_way.clear()
 	if not _mounted or _horse == null:
 		return
 	var moved := Vector3(_player_pos.x - _horse.position.x, 0, _player_pos.z - _horse.position.z)
@@ -2035,6 +2078,10 @@ func _collide(p: Vector3) -> Vector3:
 	var tp: Vector2 = _tree_push(s, d)
 	s = tp.x
 	d = tp.y
+	if _mounted and not _hitched:
+		var clear: Vector3 = _posts_push(at(s, d))
+		s = clear.dot(_forward)
+		d = clear.dot(_right)
 	if _house != null and _house.built and s > PORCH_S - 45.0:
 		var grounded: bool = _vel_y <= 0.0 and p.y <= _ground_y + 0.001
 		var l: Vector3 = _house.collide(Vector3(d, p.y, s - PORCH_S), grounded)

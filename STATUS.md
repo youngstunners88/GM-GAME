@@ -1,5 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2026-12-30 Your four auction notes** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2026-12-30_horizon_post_smoke_doorman/`.
+  - **Horizon:** after Continue, and coming from Logan's Lake, the auction road had nothing on the horizon. Mesas and forest now stand there.
+  - **Horse and post:** the post by the hitching rail is moved. Your horse walks round posts and carriages to the rail, and cannot be ridden through a lamp post.
+  - **The smoke:** it is now a hog on a spit over a fire with a HOG ROAST sign. The other smoke is a kettle over a fire.
+  - **Doorman:** your man in the black frock coat, holding a Winchester in both hands. He left his seat in the hall, so there is one of him.
+  - **Not checked:** a browser, a phone. His open hands lie over the rifle; his model has no finger bones to close them.
+
 - **2026-12-30 Pickaxe, skyline and Stockpile voices** (pushed / deploying). The tool shows swing recovery, the town shares the auction porch and smoke, and the scale workers reset their lips between turns. See docs/repository-intelligence/VERIFICATION.md.
 
 - **2026-12-30 Dialogue movement.** Players can look around but cannot walk, run or jump during lines from the Sheriff, Mike Dean, Rich, Dude, Logan or Inferno at the bar. The cargo and horse routes now test the walk after Logan finishes speaking. The local cargo walk passed the movement checks but exceeded the frame budget during asset import. Release verification pending.

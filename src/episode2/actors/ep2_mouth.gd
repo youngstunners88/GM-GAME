@@ -17,7 +17,7 @@ const CAST: Dictionary = {
 	"bam": ["bam_bankman_free"], "bartender": ["bartender"], "stranger": ["cowboy_duel"], "farmer": ["farmer"],
 	"storekeeper": ["shopkeeper_general"], "assayer": ["assayer_giant"], "renegade": ["renegade"], "jack_hammer": ["jack_hammer"],
 	"clerk": ["auction_checker_a", "townsman_clerk"], "bald_worker": ["auction_checker_b", "townsman_bald_worker"],
-	"rancher": ["townsman_rancher", "auction_checker_b"], "bandit": ["hammer_outlaw", "townsman_rancher"],
+	"rancher": ["townsman_rancher", "auction_checker_b", "auction_frock"], "bandit": ["hammer_outlaw", "townsman_rancher"],
 	"gate_chris": ["hammer_tommy_a"], "gate_wyatt": ["hammer_tommy_b"],
 	"oldtimer": ["townsman_oldtimer"], "grandfather": ["townsman_grandfather"], "youth": ["townsman_youth"],
 	"dressmaker": ["townswoman_dressmaker", "hotel_window_peacock"], "lady": ["townswoman_lady", "hotel_window_garnet"],

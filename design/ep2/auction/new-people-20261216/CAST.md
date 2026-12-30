@@ -9,7 +9,7 @@
 | auction_heiress | auction_heiress.glb | created high-class woman: young heiress, cream/ivory gown with gold sash and trim, gold necklace, tiara pins, earrings, bracelet, 1.64 m | auction_heiress | women_right | 6.30, 10.80 |
 | auction_bankerwife | auction_bankerwife.glb | created high-class woman: middle-aged banker's wife, emerald gown with gold trim, gold necklace, pendant, brooch, earrings, auburn updo, 1.63 m | auction_bankerwife | women_left | -6.45, 7.65 |
 | auction_widow | auction_widow.glb | created high-class woman: burgundy gown with black trim, gold locket, cameo brooch, earrings, dark hat, 1.61 m | auction_widow | women_left | -7.25, 7.15 |
-| auction_frock | auction_frock.glb | kept founder GLB `auctio4.glb`: black frock coat and hat, moustache, gold watch chain, 1.79 m | auction_baron | gold_left | -6.30, 13.00 |
+| auction_frock | auction_frock.glb | kept founder GLB `auctio4.glb`: black frock coat and hat, moustache, gold watch chain, 1.79 m | auction_baron | door | 2.60, 1.30 (the doorman, holding a Winchester; no longer in the crowd) |
 | auction_brownvest | auction_brownvest.glb | kept founder GLB `auction1.glb`: black hat, brown velvet vest, green trousers, curls and goatee, 1.75 m | auction_magnate | porch | 2.60, 3.00 |
 | auction_tanhat | auction_tanhat.glb | kept founder GLB `auction2.glb`: tan hat, red vest, grey trousers, 1.73 m | auction_baron | porch | 3.42, 3.20 |
 | auction_bowler | auction_bowler.glb | kept founder GLB `auction3.glb`: brown bowler, dark plain coat, 1.77 m | auction_banker | benches_left | -6.30, 16.30 |

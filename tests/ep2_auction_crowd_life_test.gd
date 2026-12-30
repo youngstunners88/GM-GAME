@@ -79,7 +79,7 @@ func _ready() -> void:
 	check("the hall builds the life layer", life != null)
 	var rows: Array = life.get("_rows") if life != null else []
 	var fresh: int = rows.filter(func(r: Dictionary) -> bool: return (r.folk as Node).has_meta("auction_new")).size()
-	check("all 20 new auction people have it", fresh == 20, "%d new of %d in the crowd" % [fresh, rows.size()])
+	check("all 19 new auction people have it", fresh == 19, "%d new of %d in the crowd" % [fresh, rows.size()])
 	var off_head: Array = []
 	for r in rows:
 		if (r.folk as Node).has_meta("auction_new"):

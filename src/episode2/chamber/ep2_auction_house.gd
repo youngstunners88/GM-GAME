@@ -40,6 +40,9 @@ const RADIUS := 0.35
 const JACK_MARK := Vector3(-8.4, 0, 21.4)
 const RENEGADE_MARK := Vector3(0.45, STAGE_H, 25.3)       # beside the rostrum, not behind it: the whole host reads from the floor
 const HITCH := Vector3(-6.5, 0, -15.0)              # the hitching rail, beside the road short of the porch
+## The grounds' lamp posts, clear of the hitching rail and the horses standing at it.
+const LAMP_POSTS := [Vector3(-4.6, 0, -40.0), Vector3(4.6, 0, -34.0), Vector3(-4.6, 0, -28.0), Vector3(4.6, 0, -22.0),
+	Vector3(-4.6, 0, -8.0), Vector3(4.6, 0, -10.0)]
 const VISITOR_DIR := "res://src/episode2/extras/auction/visitors/"
 ## [model, centre (house-local), yaw]. Not a parade line: each sits a little off square. The gate is at z -44, the porch at z 0.
 const VISITORS := [
@@ -151,6 +154,7 @@ var _sitters: Array = []                            # C11: [folk, seat, stand po
 var _servers: Array = []                            # [folk, route, index, wait, pause clip]
 var _doorman: Ep2TownFolk
 var door_hand: Ep2AskHand = null
+var door_rifle: Ep2RifleCarry = null               # his hands are full: he asks without holding one out
 var _band: Array = []                               # the players (BAND: the trio; empty until all their GLBs are in the pack)
 var _murmur: AudioStreamPlayer3D
 ## The grand-event layer (GM logos, braziers, flame jets, gold): null until the streamed script is in.
@@ -376,6 +380,11 @@ func _lamplit_glass() -> StandardMaterial3D:
 	g.emission_energy_multiplier = 0.9
 	g.roughness = 0.3
 	return g
+
+
+## Footprints (house x/z) of everything that stands in the way.
+func solids() -> Array:
+	return _rects
 
 
 func _solid(cx: float, cz: float, hx: float, hz: float) -> void:
@@ -629,13 +638,13 @@ func _crowd_extras() -> void:
 
 func _furnish_grounds() -> void:
 	# the grounds: lamp posts pooling warm light up the last stretch of road, the hitching rail with two horses already tied
-	for i in 6:
+	for post: Vector3 in LAMP_POSTS:
 		if Ep2Slice.due(): await Ep2Slice.next()
-		var side: float = -1.0 if i % 2 == 0 else 1.0
-		var z: float = -40.0 + i * 6.0
-		_kit_piece("Auc_LampPost", Vector3(side * 4.6, 0, z), 0.0 if side < 0 else PI)
-		_light(Vector3(side * 4.0, 2.5, z), 1.5, 7.0)
-		_solid(side * 4.6, z, 0.12, 0.12)
+		_kit_piece("Auc_LampPost", post, 0.0 if post.x < 0 else PI)
+		_light(Vector3(post.x - signf(post.x) * 0.6, 2.5, post.z), 1.5, 7.0)
+		_solid(post.x, post.z, 0.12, 0.12)
+	for fire: Vector3 in AuctionRoadChamber.FAR_SMOKE:
+		_solid(fire.x, fire.z, Ep2Barbecue.SOLID_HALF.x, Ep2Barbecue.SOLID_HALF.y)
 	_kit_piece("Auc_HitchRail", HITCH, PI * 0.5)
 	await Ep2Slice.warm(LogansLakeChamber.HORSE_MODEL)
 	_solid(HITCH.x, HITCH.z, 0.12, 2.3)
@@ -824,7 +833,9 @@ func _people_job_list() -> Array:
 			_servers.append([f, route, 0, randf() * 2.0, row[2]]))
 	jobs.append(func() -> void:
 		_doorman = _person(doorman_model(), Vector3(2.6, 0.12, 1.3), 1.84)
-		_doorman.face_point(Vector3(0, 0, -20)))
+		_doorman.face_point(Vector3(0, 0, -20))
+		if _doorman.model != null and _doorman.model.scene_file_path == Ep2Extras.AUCTION_FROCK:
+			door_rifle = Ep2RifleCarry.add_to(_doorman))
 	jobs.append(func() -> void:
 		_arrival = _person("townsman_youth", Vector3(-7.0, 0, -36.0))
 		_arrival.walk_path([Vector3(-1.4, 0, -6.0), Vector3(-0.8, 0.12, 1.0), Vector3(-2.6, 0.12, 10.6)], 1.3))
@@ -908,7 +919,7 @@ func exit_cue_shown() -> bool:
 
 
 static func doorman_model() -> String:
-	return Ep2Extras.doorman_model()
+	return Ep2Extras.AUCTION_FROCK if ResourceLoader.exists(Ep2Extras.AUCTION_FROCK) else Ep2Extras.doorman_model()
 
 
 ## True when every player's model is in the pack. A part-band (or stand-in faces) is never shown.
@@ -1474,7 +1485,7 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 		_doorman.face_point(p)
 		_doorman.play_clip("Talk")
 		_say(DOOR_LINE, 4.5)
-		if door_hand == null:
+		if door_hand == null and door_rifle == null:
 			door_hand = Ep2AskHand.add_to(_doorman)
 		if door_hand != null:
 			door_hand.ask(2.2)                       # "License?": his open hand, palm up
