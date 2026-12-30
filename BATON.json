@@ -5,16 +5,26 @@
   "session": "github-robot",
   "seen": 1798616606.2924888,
   "lease_until": 1798621106.2924888,
-  "train": "claude/train-20261230-0528-5ab9ac20",
+  "train": "claude/train-20261230-0750-63853864",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261230-0750-63853864",
+      "sha": "6385386403de9de028bce7d223e999c87c8cc93b",
+      "aboard": [
+        [
+          "claude/jolly-meitner-q6utgf",
+          "35f0b762b36cefb68c74df17356913bedbe56e51"
+        ]
+      ]
+    },
     "landed": {
       "sha": "5ab9ac20e9cc4bd7f138e325af8f95884ada74c9",
       "branches": [
         "claude/heist-film-native"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
