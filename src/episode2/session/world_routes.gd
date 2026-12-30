@@ -169,7 +169,7 @@ func travel(session: Node, id: String, position: Vector3) -> bool:
   if previous is GoldTownChamber:Ep2DrawMusic.begin_trail(room)
   else:Ep2DrawMusic.leave_lake(room)
  elif room is RiverCoverChamber:
-  Ep2DrawMusic.leave_lake(room)
+  Ep2DrawMusic.keep_lake(room)
  else:
   Ep2DrawMusic.finish(room)
   if room is WoodsQuadChamber or room is MineLiftChamber: Ep2SectionMusic.enter(room,MineLiftChamber.MUSIC)

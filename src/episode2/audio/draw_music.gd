@@ -43,6 +43,9 @@ static func begin_lake(owner: Node) -> void:
  token=-1
  lake_token=0
  _region(owner,[LAKE_TRACK])
+## The river battle belongs to the lake: its song plays on until he has mounted the horse again.
+static func keep_lake(owner: Node) -> void:
+ if not auction_ride: begin_lake(owner)
 ## Away from the lake: its song gives way to the two town songs, turn about. The ride to the auction keeps its own theme.
 static func leave_lake(owner: Node) -> void:
  token=-1

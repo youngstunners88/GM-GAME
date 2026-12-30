@@ -1656,7 +1656,7 @@ func _on_ridge(p: Vector3) -> Vector3:
 
 func _on_setup() -> void:
 	_rng.seed = 88
-	Ep2DrawMusic.leave_lake(self)
+	Ep2DrawMusic.keep_lake(self)
 	# he is still mid-stride on Logan's path: same point, same way he was looking, the same river on his left
 	_player_pos = (handoff["ridge_from"] as Vector3) + LAKE_OFFSET if handoff.has("ridge_from") else SPAWN
 	_player_pos = _collide(_player_pos)

@@ -222,6 +222,6 @@ func _test_world() -> void:
 	add_child(ridge)
 	ridge.set_physics_process(false)
 	ridge.setup(0, [], 0)
-	_check("...and on the ridge", _tracks() == town, str(_tracks()))
+	_check("...and the lake's song is back for the river battle on the ridge", _tracks() == [Ep2DrawMusic.LAKE_TRACK], str(_tracks()))
 	ridge.free()
 	s.free()
