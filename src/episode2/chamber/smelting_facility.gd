@@ -3,6 +3,9 @@ extends Node3D
 
 signal chamber_cleared(result: Dictionary)
 signal prebuild_requested(chamber_id: String)
+
+## Set by the session: builds the next rooms a slice per call and returns 0..1.
+var rooms_ahead: Callable = Callable()
 var handoff_ready: Callable = Callable()
 signal chamber_failed
 ## Beat transitions, for the HUD and for tests.
@@ -478,6 +481,9 @@ func _on_video_film_finished() -> void:
 		if Ep2KitProps.pending_count() > 0:
 			Ep2KitProps.upgrade_pending()
 		_enter_fps()
+		await _wait_for_rooms_ahead()
+		if not is_inside_tree() or _resolved:
+			return
 		await _draw_room_behind_film()
 		if not is_inside_tree() or _resolved:
 			return
@@ -489,6 +495,17 @@ func _on_video_film_finished() -> void:
 	_vfilm = null
 	_beat = Beat.HELMET
 	_advance()      # -> VERB_TEACH: first person, the mold rack
+
+
+## Holds the film's last picture until the rooms ahead are built.
+func _wait_for_rooms_ahead() -> void:
+	while rooms_ahead.is_valid() and is_inside_tree() and not _resolved:
+		var done: float = rooms_ahead.call()
+		if done >= 1.0:
+			return
+		if _vfilm and is_instance_valid(_vfilm):
+			_vfilm.show_wait(0.25 + 0.6 * done)
+		await get_tree().process_frame
 
 
 ## Draw the finished room one shader look a frame into a tiny hidden view, in the film's quiet moments only: first what he lands

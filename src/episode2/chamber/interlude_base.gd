@@ -64,9 +64,12 @@ var _room_built: bool = false
 ## Background build (see prebuild_begin): the room is built hidden, a few steps per frame, while the previous chamber is still played.
 var _pb_steps: Array = []
 var _pb_i: int = 0
+## A still picture covers the screen: long frames are unseen, so the warm-up shows several looks per draw.
+var covered: bool = false
 var _pb_slice := Ep2Slice.new()
 var _pb_active: bool = false
 var _pb_warm_i: int = 0
+var _pb_state_i: int = 0
 var handoff: Dictionary = {}
 ## True once this chamber was handed over seamlessly: no title card, the music and the beats simply carry on.
 var handoff_seamless: bool = false
@@ -235,6 +238,7 @@ func prebuild_begin(_hidden: bool = true) -> void:
 	_pb_steps.append(_sync_visuals)
 	_pb_i = 0
 	_pb_warm_i = 0
+	_pb_state_i = 0
 
 
 ## Run build steps until `budget_ms` is spent; a long step pauses at its Ep2Slice points and resumes on the next call.
@@ -254,6 +258,12 @@ func prebuild_step(budget_ms: float) -> bool:
 		_finish_build()
 	if budget_ms < 1.0e8 and Ep2LookWarm.wanted():
 		if not _warm_looks(budget_ms):
+			return false
+		var states: Array = _warm_states()
+		if _pb_state_i < states.size():
+			(states[_pb_state_i] as Callable).call()
+			_pb_state_i += 1
+			_pb_look_changed = true
 			return false
 	else:
 		_end_looks()
@@ -287,7 +297,11 @@ func _warm_looks(budget_ms: float) -> bool:
 	if budget_ms < LOOK_FULL_PACE_MS and _pb_look_calls % LOOK_REST_CALLS != 0:
 		return false
 	_pb_look_changed = true
-	var batch: int = _pb_looks.next_batch() if budget_ms >= LOOK_FULL_PACE_MS else 1
+	var batch: int = 1
+	if covered:
+		batch = Ep2LookWarm.MAX_BATCH
+	elif budget_ms >= LOOK_FULL_PACE_MS:
+		batch = _pb_looks.next_batch()
 	if _pb_looks.reveal():
 		for i in batch - 1:
 			_pb_looks.reveal()
@@ -376,6 +390,11 @@ func _finish_build() -> void:
 ## Views the camera takes while the room is warmed in the background: [{"eye": Vector3, "yaw": float, "pitch": float}, ...]. A chamber
 ## overrides this with the views the player will see first (the more it covers, the less the first draw has left to compile).
 func _warm_views() -> Array:
+	return []
+
+
+## Lighting the room passes through later: each is set and drawn once with everything shown; the last one restores the start.
+func _warm_states() -> Array:
 	return []
 
 
