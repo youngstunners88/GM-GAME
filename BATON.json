@@ -1361,7 +1361,7 @@
       "since": 1798296450.5199106
     },
     "acct-dc90a8": {
-      "seen": 1798601458.2087386,
+      "seen": 1798628786.8394675,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0,
@@ -1378,6 +1378,13 @@
       "session": "79ef007d-51f9-5c71-b616-15d9afbf16e7",
       "state": "working",
       "at": 1798403858.67323
+    },
+    "claude/determined-meitner-a0vm0c": {
+      "brief": "Task: fix Episode 1 Level 3 glitching heavily at the start (founder doc 'Episode 1 issue', 2026-12-30: 'The only issue I found is in the beginning of level 3. It's glitching a lot'). Context: src/level/level_03_gold_rush.gd; reproduce before changing. Constraints: front page locked; change only the fault. Done: cause measured, fixed, test, before/after captures, ship.py ready.",
+      "holder": "acct-dc90a8",
+      "session": "14502dd2-5bfc-58d9-bb70-39f69b1f6f3c",
+      "state": "working",
+      "at": 1798628786.8394706
     }
   },
   "playtest": {
