@@ -3,6 +3,8 @@ extends RefCounted
 ## The cook fires beside the hall: a hog basting on a spit over its pit under a painted sign, and a kettle on a tripod.
 
 const SOLID_HALF := Vector2(1.3, 1.9)        # house x/z half extents of the pit and spit
+## Where the two fires stand, house-local: the kettle, then the hog.
+const SPOTS := [Vector3(-19.0, 0.0, 18.0), Vector3(17.0, 0.0, 27.0)]
 
 
 ## A hog roast, the spit lying along z. Local origin on the ground at the middle of the pit.

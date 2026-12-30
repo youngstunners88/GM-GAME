@@ -643,7 +643,7 @@ func _furnish_grounds() -> void:
 		_kit_piece("Auc_LampPost", post, 0.0 if post.x < 0 else PI)
 		_light(Vector3(post.x - signf(post.x) * 0.6, 2.5, post.z), 1.5, 7.0)
 		_solid(post.x, post.z, 0.12, 0.12)
-	for fire: Vector3 in AuctionRoadChamber.FAR_SMOKE:
+	for fire: Vector3 in Ep2Barbecue.SPOTS:
 		_solid(fire.x, fire.z, Ep2Barbecue.SOLID_HALF.x, Ep2Barbecue.SOLID_HALF.y)
 	_kit_piece("Auc_HitchRail", HITCH, PI * 0.5)
 	await Ep2Slice.warm(LogansLakeChamber.HORSE_MODEL)

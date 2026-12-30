@@ -466,7 +466,7 @@ func _build_rim() -> void:
 
 ## True when no lake trail stands behind him: the town and the wood are then this road's to show.
 func stands_alone() -> bool:
-	return _lake_root == null or not (_lent_from is LakeTrailChamber)
+	return _lake_root == null or not _lent_from.has_method("fork_steer")
 
 
 ## The room's own mesas give way to a lent set that is drawn, so they are never drawn twice.
@@ -600,7 +600,7 @@ func return_lake() -> void:
 	_show_rim()
 
 
-const FAR_SMOKE := [Vector3(-19.0, 0.0, 18.0), Vector3(17.0, 0.0, 27.0)]
+const FAR_SMOKE := Ep2Barbecue.SPOTS
 const FAR_FLAGS := [Vector3(-14.0, 0.0, -7.0), Vector3(14.0, 0.0, -7.0), Vector3(-14.0, 0.0, 35.0), Vector3(14.0, 0.0, 35.0)]
 const FAR_LAMPS := [Vector3(-4.6, 0.0, -50.0), Vector3(4.6, 0.0, -50.0)]
 
