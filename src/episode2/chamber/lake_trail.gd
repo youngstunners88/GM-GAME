@@ -146,6 +146,9 @@ var _fork_prebuild_asked: bool = false
 ## The auction grounds and the men who bar the road, until the road room itself is in the world. `_on_branch`: he has turned off to them.
 var early: Ep2AuctionEarly = null
 var _on_branch: bool = false
+## True once the auction road itself is built. Unset (a room run alone), the ordinary hand-over check answers.
+var road_ready: Callable = Callable()
+var _bar_told: bool = false
 var _branch_half: float = Ep2AuctionEarly.LANE_HALF
 var _objective_before: String = ""
 const BRANCH_OFF := 3.2                    # back within this of the trail's centre, he is on the trail again (FORK_TAKE takes him off it)
@@ -1471,14 +1474,15 @@ func _turn_off_to_auction() -> void:
 		_hud.objective = "The road to the auction grounds."
 
 func _move_branch(delta: float) -> void:
-	if early.turns_him():
+	var barred: bool = is_instance_valid(early)
+	if barred and early.turns_him():
 		var lead: Array = early.lead_back(delta, _travel_yaw)
 		_look_yaw = lerp_angle(_look_yaw, float(lead[0]), clampf(2.5 * delta, 0.0, 1.0))
 		_travel_yaw = float(lead[0])
 		_speed = move_toward(_speed, float(lead[1]), RIDE_ACCEL * delta)
 	else:
 		var wish: Vector3 = Vector3(sin(_look_yaw), 0, cos(_look_yaw)) * _move_input.y + Vector3(-cos(_look_yaw), 0, sin(_look_yaw)) * _move_input.x
-		if early.holds_him():
+		if barred and early.holds_him():
 			wish = Vector3.ZERO
 		var top: float = (_ride_top_speed() if _mounted else FOOT_SPEED) * minf(1.0, wish.length())
 		_speed = move_toward(absf(_speed), top, (RIDE_BRAKE if top < _speed else RIDE_ACCEL) * delta)
@@ -1489,8 +1493,11 @@ func _move_branch(delta: float) -> void:
 	var at: Vector2 = Ep2AuctionEarly.on_road(_player_pos + Vector3(sin(_travel_yaw), 0, cos(_travel_yaw)) * _speed * delta)
 	_branch_half = move_toward(_branch_half, Ep2AuctionEarly.LANE_HALF, 2.0 * delta)
 	var held := Vector2(clampf(at.x, -6.0, Ep2AuctionEarly.STOP_S), clampf(at.y, -_branch_half, _branch_half))
-	if at.x > held.x and not early.turns_him():
+	if at.x > held.x and not (barred and early.turns_him()):
 		_speed = 0.0
+		if auction_fork_open and not _bar_told and _hud != null:
+			_bar_told = true
+			_hud.toast("THE CLAIM MEN ARE OPENING THE ROAD", 2.6)
 	_player_pos = Ep2AuctionEarly.to_trail(held)
 	_player_yaw = _travel_yaw
 	_moving = _speed > 0.05
@@ -1662,7 +1669,7 @@ func hold_music() -> void:
 func _tick(delta: float) -> void:
 	_tick_fork()
 	if is_instance_valid(early):
-		early.step(delta, branch_s(), _player_pos, _hud)
+		early.step(delta, -1.0 if auction_fork_open else branch_s(), _player_pos, _hud)   # nobody is sent back once the auction is open
 	_blend_lake_light()
 	_clear_lake_water()
 	if _route_s < _route_total - LAKE_REVEAL_DISTANCE - LAKE_SONG_REARM:
@@ -1861,7 +1868,15 @@ func _tick_shore(delta: float) -> void:
 		"trail_seconds": _trail_time, "bandits_down": _bandits_down, "companion": ""})
 
 func _wants_handoff() -> bool:
-	return _ending
+	return _ending or held_at_the_bar()
+
+## The auction is open and he has ridden as far as this room can take him: the road's build gets the whole frame.
+func held_at_the_bar() -> bool:
+	return _on_branch and auction_fork_open and branch_s() > Ep2AuctionEarly.STOP_S - 3.0
+
+## He is on the open auction road while its own room is still building: he rides on, and the build does not rest.
+func riding_to_auction() -> bool:
+	return _on_branch and auction_fork_open
 
 ## The lake this trail was walked out of, still parked in the world (Ep2WorldRoutes keeps visited rooms; Ep2SessionRoot is our parent).
 func _lake_still_parked() -> bool:
@@ -2636,7 +2651,7 @@ func say_errand(lake_text: String = "") -> void:
 
 ## True once he has steered out onto the branch (world_routes hands him to the road, or takes_fork() resolves onto it the first time).
 func on_auction_fork() -> bool:
-	return auction_fork_open and _at_fork() and _lane * _fork_side() > FORK_TAKE and has_player_control()
+	return auction_fork_open and has_player_control() and (_on_branch or (_at_fork() and _lane * _fork_side() > FORK_TAKE))
 
 var _fork_ask_t: float = 0.0
 var _fork_told: bool = false
@@ -2652,7 +2667,7 @@ func _tick_fork() -> void:
 		_fork_ask_t = 1.0
 		prebuild_requested.emit("logans_lake")       # a loaded run riding on past the fork: the lake is the next room, not the road
 		return
-	if auction_fork_open and _fork_ask_t <= 0.0 and _route_s < Ep2LakeRoad.FORK_S + (260.0 if _lake_still_parked() else LAKE_ASK_PAST - 20.0):
+	if auction_fork_open and _fork_ask_t <= 0.0 and (_on_branch or _route_s < Ep2LakeRoad.FORK_S + (260.0 if _lake_still_parked() else LAKE_ASK_PAST - 20.0)):
 		_fork_ask_t = 1.0
 		_fork_prebuild_asked = true
 		prebuild_requested.emit("auction_road")
@@ -2714,8 +2729,15 @@ func from_auction_fork(p: Vector3) -> void:
 	_in_departure_area = false
 	say_errand()
 
+## The auction road takes over where he is. Until it is built he turns off and rides on down it in this room, never held at the sign.
 func take_fork() -> void:
-	if _resolved or not _handoff_ok():
+	if _resolved:
+		return
+	if not (bool(road_ready.call()) if road_ready.is_valid() else _handoff_ok()):
+		if not _on_branch:
+			_bar_told = false
+			_turn_off_to_auction()
+			_fork_ask_t = 0.0
 		return
 	_resolve({"next_chamber": "auction_road", "road_mounted": _mounted and _horse_hp > 0, "trail_fork": true, "companion": ""})
 

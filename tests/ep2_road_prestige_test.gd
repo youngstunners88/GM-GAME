@@ -196,7 +196,8 @@ func _weapon_hand(cert: Ep2CertificateShow) -> void:
 			var mi := n as MeshInstance3D
 			row[str(mi.name)] = [mi.mesh.surface_get_material(0), mi.material_override, mi.get_surface_override_material(0)]
 			if mi.name != &"ForearmSkin":
-				row[str(mi.name)].append(mi.get_meta("glove", mi.mesh))
+				var source: Mesh = mi.get_meta("glove", mi.mesh)
+				row[str(mi.name)].append(source.get_meta("glove", source))
 		parts.append(row)
 	same = parts[0] == parts[1]
 	check("...the same glove mesh, bracer and forearm skin, nothing re-tinted", same, str(parts[1].keys()))
