@@ -9,7 +9,7 @@ lease:  until 2026-12-30 12:11 UTC
 train:  codex/dialogue-still
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
-landed: 08d647a6 codex/dialogue-still (deploy not proven yet)
+landed: 08d647a6 codex/dialogue-still (live)
 checks: last 15 checks: 0 failed, 3.1 min typical. Slowest: Checkout code (152s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
