@@ -5,11 +5,20 @@
   "session": "github-robot",
   "seen": 1798636913.7522492,
   "lease_until": 1798641413.7522492,
-  "train": "claude/train-20261230-1323-942ff504",
+  "train": "claude/train-20261230-1342-55c28c9d",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261230-1342-55c28c9d",
+      "sha": "55c28c9df968d314ae6e835a0ca08be948f389bb",
+      "aboard": [
+        [
+          "claude/quirky-gates-l0symu",
+          "9d4b3199a5442339edb88d4bf8695b13bb36fe19"
+        ]
+      ]
+    },
     "landed": {
       "sha": "942ff5040b86d67d0278bb384703f8fefbee5972",
       "branches": [
