@@ -38,3 +38,6 @@ Started from master 9b8ef97108216bd61273b33fc702114e6c3152bf on codex/gm-targete
 This is a local review of selected views. No release verdict, provider assessment or deployment is implied.
 
 The final Godot 4.3 web export completed with no export errors after excluding only the orphan shot scene in the temporary preset. The local Chrome request to /?ep2=1 reached the Godot startup screen and stopped at the missing WebGL2 check. Browser play, real device performance, production split-pack handoff and a full mission playthrough remain unverified. To repeat, serve the extracted build over HTTP in a WebGL2-capable browser and use /?ep2=1. No production changes were made.
+
+## Integrated shipping branch
+After merging 08d647a6 and its export bcd8dfaa, the single Ep2AuctionFar owns the town view, including the upstream gate and updated mesa placement. The earlier benchmark predates the gate. The integrated Godot 4.3 scenes passed 10 pickaxe_and_skyline checks, 21 mouths checks and 42 repair checks. Captures showed the porch and smoke along the approach, correct firearm and pick readouts, and visibly closed and open lips on both workers. The local export script now excludes the orphan shot when generating a preset. CI already excludes tools. The earlier release notes describe the pre-merge local run.
