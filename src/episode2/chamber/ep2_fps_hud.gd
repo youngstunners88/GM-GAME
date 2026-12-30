@@ -61,6 +61,8 @@ var _hit_kill: bool = false
 var _font: Font = null
 var _vignette: TextureRect = null
 var show_ammo: bool = true
+var mounted_gun := false
+var pick_recovery := 1.0
 var show_crosshair: bool = true
 ## At the dart board: no mission line over it, and prompts and toasts sit at the foot of the screen, clear of the board.
 var clear_view: bool = false
@@ -466,7 +468,7 @@ func hit_marker(kill: bool) -> void:
 
 ## A pickaxe has no rounds: with it in his hands no number, reserve, pips or reload prompt is drawn, whatever gun he put down.
 func shows_rounds() -> bool:
-	return show_ammo and (armory == null or armory.equipped != Ep2ArmoryState.PICK)
+	return show_ammo and (mounted_gun or armory == null or (armory.equipped != Ep2ArmoryState.PICK and armory.can_select(armory.equipped)))
 
 
 func set_ammo(r: int, res: int, m: int) -> void:
@@ -486,6 +488,28 @@ func _draw_drop_mark(c: Vector2, rise: float) -> void:
 	draw_circle(at, r, ink)
 	if drop_true:
 		draw_arc(at, r + 6.0, 0.0, TAU, 24, Color(GOLD.r, GOLD.g, GOLD.b, 0.9), 2.0)
+
+
+func _draw_pick(base: Vector2, h: float, wordless: bool) -> void:
+	var side := clampf(h * 0.105, 36.0, 94.0)
+	var icon := _panel.pick_icon() if _panel != null else null
+	var corner := base - Vector2.ONE * side
+	if icon != null:
+		draw_texture_rect(icon, Rect2(corner, Vector2.ONE * side), false)
+	else:
+		# The streamed icon may still be loading.
+		draw_line(corner + Vector2(0.25, 0.9) * side, corner + Vector2(0.7, 0.26) * side, GOLD, 4.0, true)
+		draw_arc(corner + Vector2(0.35, 0.9) * side, side * 0.72, -1.8, -0.45, 16, GOLD, 5.0, true)
+	if not wordless:
+		var label := Ep2ArmoryState.PICK_NAME + " · MELEE"
+		var fs := int(side * 0.35)
+		var at := Vector2(corner.x - 12.0 - _font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, base.y - side * 0.3)
+		draw_string_outline(_font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color.BLACK)
+		draw_string(_font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, GOLD)
+		drawn_texts.append(label)
+	if pick_recovery < 1.0:
+		draw_rect(Rect2(corner.x, base.y, side, 4.0), Color.BLACK)
+		draw_rect(Rect2(corner.x, base.y, side * pick_recovery, 4.0), GOLD)
 
 
 func _draw() -> void:
@@ -523,9 +547,11 @@ func _draw() -> void:
 		for d in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 			draw_line(c + d * 7.0, c + d * 16.0, hc, 2.5)
 	# --- ammo (bottom right) ------------------------------------------------------------------------------
-	if shows_rounds() and _font:
+	if show_ammo and _font and not mounted_gun and armory != null and armory.equipped == Ep2ArmoryState.PICK:
+		_draw_pick(Vector2(size.x - 40.0, size.y - 42.0), h, wordless)
+	elif shows_rounds() and _font:
 		var base := Vector2(size.x - 40.0, size.y - 42.0)
-		if armory != null and armory.owns(armory.equipped) and scope < 0.5:
+		if not mounted_gun and armory != null and armory.owns(armory.equipped) and scope < 0.5:
 			var bow_drawing: bool = armory.active_gun() is Ep2Bow and (armory.active_gun() as Ep2Bow).drawing
 			if wordless:
 				# no status words: a cylinder turning while the gun reloads, a burst while the bow is drawn; nothing when idle
@@ -541,7 +567,7 @@ func _draw() -> void:
 		var big: String = str(rounds)
 		var fs_big: int = int(h * 0.085)
 		var w_big: float = _font.get_string_size(big, HORIZONTAL_ALIGNMENT_LEFT, -1, fs_big).x
-		var small: String = (" ARROWS" if not wordless else "") if armory != null and armory.equipped == Ep2ArmoryState.BOW else " / %d" % reserve
+		var small: String = (" ARROWS" if not wordless else "") if not mounted_gun and armory != null and armory.equipped == Ep2ArmoryState.BOW else " / %d" % reserve
 		var fs_small: int = int(h * 0.04)
 		var w_small: float = _font.get_string_size(small, HORIZONTAL_ALIGNMENT_LEFT, -1, fs_small).x
 		var x0: float = base.x - w_big - w_small
@@ -552,7 +578,7 @@ func _draw() -> void:
 		drawn_texts.append(small)
 		draw_string(_font, Vector2(x0 + w_big, base.y), small, HORIZONTAL_ALIGNMENT_LEFT, -1, fs_small, Color(1, 1, 1, 0.8))
 		# shell pips above the number: one per tube slot, filled when loaded
-		for i in (0 if armory != null and armory.equipped == Ep2ArmoryState.BOW else mag):
+		for i in (0 if not mounted_gun and armory != null and armory.equipped == Ep2ArmoryState.BOW else mag):
 			var px: float = base.x - 14.0 - float(mag - 1 - i) * 17.0
 			var pr := Rect2(px - 5.0, base.y - fs_big - 22.0, 10.0, 18.0)
 			draw_rect(pr, Color(0, 0, 0, 0.55))

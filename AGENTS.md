@@ -26,3 +26,6 @@ Owner reaffirmation (2026-10-28): always commit, push and ship completed game ch
 
 ## Shipping (Codex, Claude and opencode alike)
 When a change is finished and verified: commit, then `python3 scripts/ship.py ready`. That pushes your branch and marks it. Start the next build straight away; do not run `scripts/ship-to-master.sh`. New commits on the branch need a new mark, `hold` takes the mark off, and a HELD branch is yours to fix. Unsure what to do: `python3 scripts/ship.py go`. Start each build with `python3 scripts/ship.py job "..."` (`ops/shipping/BRIEF.md`) so another account can finish it after a usage limit. Map: `ops/shipping/README.md`.
+
+## Episode 2 navigation
+After reading applicable instructions, open [START-HERE](docs/repository-intelligence/START-HERE.md) and run `python3 scripts/repo_locator.py TOPIC`. Trace only the relevant runtime callers, assets and skill. Make a focused change, run the affected scenes, check that play remains possible and update the issue, verification and system records when behavior or paths change.

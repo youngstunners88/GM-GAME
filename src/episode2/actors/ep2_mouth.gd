@@ -5,7 +5,8 @@ extends Node
 
 const BONES: Array[String] = ["LipJaw", "LipTop", "LipLeft", "LipRight"]
 const JAW_ANGLE := 0.2                              # radians at fully open
-const JAW_WIDE := {"inferno_bull_rigged": 0.32}      # a big snout on a big head: the same words need a wider jaw to be seen
+# The scale crew speak behind a moustache at working distance.
+const JAW_WIDE := {"crew_weighmaster": 0.29, "crew_carrier": 0.27, "inferno_bull_rigged": 0.32}      # a big snout on a big head: the same words need a wider jaw to be seen
 const CLOSE_S := 0.12                               # a line cut short: the mouth shuts, never snaps
 const NEAR_M := 3.0                                 # a voice placed beside a speaker rather than on him
 const SEEN_M := 40.0                                # past this the mouth cannot be seen moving
@@ -86,13 +87,23 @@ static func of(node: Node) -> Ep2Mouth:
 
 ## A recorded line has just started on `player` (AudioStreamPlayer or AudioStreamPlayer3D). Returns the mouth that says it.
 static func hear(player: Node) -> Ep2Mouth:
+	return hear_line(player, "")
+
+
+## Streamed takes may have no resource_path. The caller already knows the voice-bank key.
+static func hear_line(player: Node, line_id: String) -> Ep2Mouth:
 	var take: AudioStream = player.get("stream") as AudioStream if player != null else null
 	if take == null or _all.is_empty():
 		return null
-	var id: String = take.resource_path.get_file().get_basename()
+	var id: String = line_id if line_id != "" else take.resource_path.get_file().get_basename()
 	if not Ep2LipTracks.LINES.has(id) and speaker_of(id) in ["", "lil_blunt"]:
 		return null
-	var m: Ep2Mouth = _beside(player as Node3D) if player is Node3D else _speaker(id)
+	# A yard player belongs to one worker. Never lend his line to a neighbour.
+	var m: Ep2Mouth
+	if player is Node3D and id.begins_with("yard_"):
+		m = of(player.get_parent())
+	else:
+		m = _beside(player as Node3D) if player is Node3D else _speaker(id)
 	if m != null:
 		m._begin(id, player, take)
 	return m
@@ -209,9 +220,11 @@ func _process(delta: float) -> void:
 
 func tick(delta: float) -> void:
 	if line != "":
-		_clock += delta
 		var on: bool = is_instance_valid(_player) and not _player.is_queued_for_deletion() and _player.get("stream") == _take
-		if on and _clock > 0.25:
+		if on and _player.get("stream_paused"):
+			return
+		_clock += delta
+		if on and (_clock > 0.25 or _heard >= 0.0):
 			on = bool(_player.get("playing"))
 		if on:
 			# a browser reports one frozen position for the whole take: only a position that moves may correct the mouth's own clock
@@ -284,6 +297,14 @@ func _rest() -> void:
 	if is_instance_valid(_inside):
 		_inside.visible = false
 	if is_instance_valid(_lips):
+		# A manually stepped worker can stand still after a cut. Push a neutral
+		# skin update even if his next body clip does not advance this frame.
+		_lips.active = false
+		if is_instance_valid(_sk):
+			for bone in BONES:
+				var index := _sk.find_bone(bone)
+				if index >= 0:
+					_sk.reset_bone_pose(index)
 		_lips.queue_free()
 	_lips = null
 

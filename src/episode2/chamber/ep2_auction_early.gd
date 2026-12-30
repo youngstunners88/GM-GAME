@@ -74,8 +74,7 @@ func _hall() -> void:
 	await Ep2Slice.warm(Ep2AuctionHouse.KIT)
 	var hall: Node3D = Ep2AuctionHouse.far_shell()
 	hall.name = "AuctionHouse"
-	hall.position = _rig.at(AuctionRoadChamber.PORCH_S)
-	hall.rotation.y = AuctionRoadChamber.ROAD_YAW
+	hall.transform = AuctionRoadChamber.porch_transform()
 	add_child(hall)
 
 

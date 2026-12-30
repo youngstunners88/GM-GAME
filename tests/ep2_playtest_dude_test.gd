@@ -358,6 +358,13 @@ func _forward(s: Ep2SessionRoot, town: GoldTownChamber) -> void:
 	if lake == null: return
 	lake.set_physics_process(false)
 	_built(s)
+	# Logan gives the directions first. Count the walking budget from his last word.
+	var return_spot := lake.get_player_position()
+	lake.set_move_input(Vector2(0, 1))
+	for frame in 30 * 30:
+		if lake._talk_t <= 1.0 / 30.0: break
+		lake.step(1.0 / 30.0)
+	check("Logan finishes the directions before the walk to the horse", lake._talk_t <= 1.0 / 30.0 and Vector2(lake.get_player_position().x, lake.get_player_position().z).is_equal_approx(Vector2(return_spot.x, return_spot.z)))
 	check("the drinking horse is reachable from the bank", _walk_to(lake, Vector3(-4.1, 0, 5), 20.0, 0.15))
 	check("the returned horse can be mounted", lake.start_rig() and lake.is_riding_horse())
 	# F7 (2026-12-07): the horse walks FORWARD out of the shallows, turns side-on and he swings up; ride on once he is up

@@ -35,12 +35,12 @@ const TOWN_TALK_DUCK_DB := -12.0
 
 
 static func play_3d(player: AudioStreamPlayer3D, take: AudioStream, listener_distance: float, heard_m: float = HEARD_M,
-		duck_db: float = TOWN_TALK_DUCK_DB) -> bool:
+		duck_db: float = TOWN_TALK_DUCK_DB, line_id: String = "") -> bool:
 	if player == null or take == null:
 		return false
 	player.stream = take
 	player.play()
-	Ep2Mouth.hear(player)
+	Ep2Mouth.hear_line(player, line_id)
 	if listener_distance > heard_m or not player.is_inside_tree():
 		return false
 	var am: Node = player.get_node_or_null("/root/AudioManager")

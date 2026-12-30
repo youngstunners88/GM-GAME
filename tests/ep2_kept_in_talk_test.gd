@@ -1,5 +1,5 @@
 extends Node
-## While the Sheriff, Mike Dean, Dude, Rich or the giant is speaking to him, Lil Blunt cannot walk off: he may look round and come closer,
+## While the Sheriff, Mike Dean, Dude, Rich or the giant is speaking to him, Lil Blunt cannot walk off: he may look round,
 ## and once the man is done he is free. He is really walked, at his run, for the nearest door.
 ## godot --headless --path . res://tests/ep2_kept_in_talk_test.tscn   -> EP2_KEPT_IN_TALK: N checks, 0 FAIL
 const DT := 1.0 / 30.0
@@ -28,6 +28,14 @@ func _ready() -> void:
 	await _man("Rich", "Bldg_Armory", town._rich, func() -> void: town._speak("town_trade_00"))
 	await _dude()
 	await _giant()
+	# Finish the previous fixture before testing Inferno in isolation.
+	town._listen_until = 0.0
+	town._bull_task = "to_bar"
+	town._keeps("inferno", 2.0)
+	check("Inferno on the way to the bar leaves him free", town._elapsed >= town._listen_until)
+	town._bull_task = "at_bar"
+	town._keeps("inferno", 2.0)
+	check("Inferno at the bar holds his feet", town._elapsed < town._listen_until and not town.jump())
 	_strangers()
 	print("EP2_KEPT_IN_TALK: %d checks, %d FAIL" % [checks, fails])
 	get_tree().quit(1 if fails else 0)
@@ -60,8 +68,11 @@ func _man(name_: String, room: String, folk: Node3D, speak: Callable) -> void:
 	var toward: Vector3 = (mark - folk.global_position) * Vector3(1, 0, 1)
 	town._player_pos = folk.global_position + toward.normalized() * 2.4
 	town._player_pos.y = 0.0
+	var spot := town.get_player_position()
 	speak.call()
-	var far: float = await _run(out, 2.5, at)
+	check("%s prevents jumping" % name_, not town.jump())
+	var far: float = await _run(out, 1.0, at)
+	check("%s keeps him on his spot" % name_, town.get_player_position().is_equal_approx(spot))
 	check("%s speaks: running for the door does not take him away" % name_, far <= Ep2Interlude.KEEP_R + 0.05, "%.2f m" % far)
 	var yaw: float = town._look_yaw
 	town._look_yaw += 1.0
