@@ -12,6 +12,7 @@
   - **Doorman:** your man in the black frock coat, holding a Winchester in both hands. He left his seat in the hall, so there is one of him.
   - **Not checked:** a browser, a phone. His open hands lie over the rifle; his model has no finger bones to close them.
 
+
 - 2026-12-30 (newest): **The stop/start stutter in the smelting facility and on the elevator** (LIVE on itch since 22:58 KST; not founder-verified).
   - **Why:** the game was still building the elevator, the woods and the town while you walked and rode. The elevator also drew the whole forest's shadows while you were still underground.
   - **Now:** all of that is built while the loading picture after the film is up, and the underground forest casts no shadows.
