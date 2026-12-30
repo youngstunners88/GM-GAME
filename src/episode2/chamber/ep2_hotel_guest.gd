@@ -51,7 +51,8 @@ func _init(who: Ep2TownFolk, at_window: int) -> void:
 func _learn() -> void:
 	if _hand != null:
 		return
-	Ep2StrideWalk.install(folk, PACE)
+	if not folk.has_meta("lady_way"):
+		Ep2StrideWalk.install(folk, PACE)
 	_can_sit = Ep2SeatPose.install(folk) and Ep2SeatPose.install_pat(folk)
 	folk.ease_m = 0.3
 	_hand = Ep2NpcGesture.install(folk, {})

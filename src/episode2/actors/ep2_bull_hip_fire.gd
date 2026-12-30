@@ -385,7 +385,7 @@ func _mounted_rifle() -> Transform3D:
 			rb = Basis(rb.get_rotation_quaternion().slerp(_rifle_basis(aim_dir.normalized(), Vector3.UP).get_rotation_quaternion(), smoothstep(0.0, 1.0, d)))
 	if recoil > 0.001:
 		pivot -= rb.z * 0.05 * recoil                                    # it slides back in the cradle and the muzzle lifts
-		rb = _rifle_basis((rb.z + rb.y * 0.10 * recoil).normalized(), rb.y)
+		rb = _rifle_basis((rb.z + rb.y * 0.18 * recoil).normalized(), rb.y)
 	return Transform3D(rb.scaled(Vector3.ONE * rifle_scale), pivot - rb * (FORE_GRIP * rifle_scale))
 
 

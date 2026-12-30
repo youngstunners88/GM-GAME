@@ -110,6 +110,11 @@ func speaking() -> bool:
 	return _line != ""
 
 
+## Lil Blunt stays with him while he speaks, and between two lines of the same talk.
+func keeps_him() -> bool:
+	return _here and (speaking() or (_greeted and _wait > 0.0 and heard < BONDS.size()))
+
+
 ## The room is his while Lil Blunt is in it: the street's own talk waits.
 func owns_dialogue_space() -> bool:
 	return _here or speaking()

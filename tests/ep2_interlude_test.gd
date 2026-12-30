@@ -515,7 +515,11 @@ func _ready() -> void:
 	_until(w2, 14.0, func(): return barn.is_alert())
 	_check("Professor Barnaby, nose in his magazine, still SEES him when he stands right in front (sight meter fills, '!')",
 		barn.is_alert() and w2.get_alert_count() >= 1, barn.awareness_name())
-	_until(w2, 10.0, func(): return w2.get_health() < hp0 or barn.is_dead())
+	for i in 600:
+		if (w2.get_health() < hp0 or barn.is_dead()) and w2.get_bull_shots() > 0:
+			break
+		w2.step(1.0 / 60.0)
+		await get_tree().process_frame            # his rifle is where it was last drawn: he only fires once it is up
 	_check("...he roars and charges: a claw swipe costs a heart, or Inferno drops him first",
 		w2.get_health() < hp0 or barn.is_dead(), "hp %d dead %s bull shots %d" % [w2.get_health(), barn.is_dead(), w2.get_bull_shots()])
 	_check("Inferno shouts and defends him (he fires on the bear, no arm IK)", said3.has("vo_bull_spotted") and w2.get_bull_shots() >= 1

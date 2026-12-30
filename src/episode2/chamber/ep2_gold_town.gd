@@ -1316,7 +1316,14 @@ static func mesa_air(env: Environment, clarity: float) -> void:
 	m.set_shader_parameter("clarity", clarity)
 
 
+## The auction house's porch in the town's frame, on the ground.
+static func auction_porch() -> Vector3:
+	return Ep2LakeRoad.ORIGIN + Ep2LakeRoad.fork_point() + Vector3(sin(Ep2LakeRoad.FORK_YAW), 0.0, cos(Ep2LakeRoad.FORK_YAW)) * Ep2SharedFacts.AUCTION_PORCH_S
+
+
 const MESA_ROAD_CLEAR_M := 30.0
+const VIEW_FROM := Vector2(40.0, 1395.0)          # the open ground at the street's east side
+const VIEW_CLEAR_M := 24.0                         # half the auction grounds' width
 static func mesa_transforms(rock_box: AABB) -> Array:
 	var mesas: Array = []
 	for k in 16:
@@ -1329,6 +1336,16 @@ static func mesa_transforms(rock_box: AABB) -> Array:
 		var sc3: float = 60.0 + 25.0 * float(k % 3)
 		mesas.append(Transform3D(Basis(Vector3.UP, float(k) * 1.3) * Basis.from_scale(Vector3(sc3 * 1.8, sc3 * 0.5, sc3)), Vector3(-260.0 + 105.0 * float(k), -sc3 * 0.1, 2050.0)))
 	var roads: Array = town_frame_roads()
+	# The view from the town to the auction house stays open: a mesa on it stands further south, on the side away from the auction road.
+	var porch: Vector3 = auction_porch()
+	var view: Array = [_dense([VIEW_FROM, Vector2(porch.x, porch.z)])]
+	var south: Vector2 = (Vector2(porch.x, porch.z) - VIEW_FROM).normalized().orthogonal()
+	if south.y < 0.0: south = -south
+	for i in mesas.size():
+		for step in 40:
+			if mesa_road_hit(mesas[i], rock_box, view, VIEW_CLEAR_M).x == INF:
+				break
+			mesas[i].origin += Vector3(south.x, 0.0, south.y) * 5.0
 	for i in mesas.size():
 		var xf: Transform3D = mesas[i]
 		for step in 80:

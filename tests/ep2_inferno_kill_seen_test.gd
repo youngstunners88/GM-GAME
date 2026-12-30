@@ -34,6 +34,23 @@ func _stand(w: WoodsQuadChamber, br: Ep2BearBrain, looking: bool) -> bool:
 	return false
 
 
+## Inferno turns to her, brings the rifle up and fires once; then the round lands.
+func _round(w: WoodsQuadChamber, br: Ep2BearBrain) -> bool:
+	var hero: Ep2BullHero = w._bull.get_node("BullHero") as Ep2BullHero
+	var fired := false
+	for i in 300:
+		w._bull.face_point(w._bear_chest(br))
+		hero.aim_at(w._bear_chest(br))
+		w._bull.step(1.0 / 60.0)
+		await get_tree().process_frame
+		fired = w._bull_fire_at(br, 1.0)
+		if fired:
+			break
+	for i in 12:
+		w._tick_bull_rounds(1.0 / 60.0)
+	return fired
+
+
 func _tracers(w: WoodsQuadChamber) -> int:
 	return w._visuals.get_children().filter(func(n: Node) -> bool: return str(n.name).contains("Tracer")).size()
 
@@ -45,18 +62,23 @@ func _ready() -> void:
 	var her: Vector3 = hattie.actor.position
 	w._bull.position = her + Vector3(-12.0, 0.0, 0.0)
 	check("there is a clear place to watch her from", _stand(w, hattie, false))
-	for i in 60:
-		w._bull_fire_at(hattie, 1.0)
-	check("Inferno never kills Hattie behind Lil Blunt's back", not hattie.is_dead(), "60 rounds")
+	var hp: int = hattie.hp
+	check("with the rifle in the carry nothing goes off and nobody is hurt", not w._bull_fire_at(hattie, 1.0) and w.get_bull_shots() == 0)
+	for i in 12:
+		w._tick_bull_rounds(1.0 / 60.0)
+	check("...not a moment later either", hattie.hp == hp and _tracers(w) == 0)
+	for i in 12:
+		await _round(w, hattie)
+	check("Inferno never kills Hattie behind Lil Blunt's back", not hattie.is_dead() and w.get_bull_shots() == 12, "%d rounds" % w.get_bull_shots())
 	check("...his misses are seen to go wide", _tracers(w) > 0)
 	w._player_pos = her + Vector3(0.0, 0.0, -90.0)
 	w._look_yaw = 0.0
-	w._bull_fire_at(hattie, 1.0)
+	await _round(w, hattie)
 	check("...nor when she is too far off to make out", not hattie.is_dead())
 
 	_stand(w, hattie, true)
 	var before: int = _tracers(w)
-	w._bull_fire_at(hattie, 1.0)
+	await _round(w, hattie)
 	check("he can kill her while Lil Blunt looks on", hattie.is_dead())
 	check("...the round is seen in the air", _tracers(w) == before + 1)
 	check("...and the screen says who shot her", w._hud != null and str(w._hud.toast_text) == "INFERNO SHOT HATTIE", str(w._hud.toast_text) if w._hud != null else "no hud")
@@ -68,7 +90,7 @@ func _ready() -> void:
 	w._player_pos = barn.actor.position + Vector3(0.0, 0.0, 6.0)
 	w._look_yaw = 0.0
 	for i in 3:
-		w._bull_fire_at(barn, 1.0)
+		await _round(w, barn)
 	check("a bear almost on Lil Blunt's back can be saved from", barn.is_dead())
 
 	check("her body is remembered", w.armory.corpses.has("woods:%d" % w._bears.find(hattie)))

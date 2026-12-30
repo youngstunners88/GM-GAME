@@ -61,24 +61,31 @@ func build(seed_value: int, size: float = 1.0) -> void:
 		trunk.append(Vector3(lean.x * t * t, 3.7 * size * t, lean.z * t * t))
 		radii.append(base_r * (0.98 - 0.30 * sin(t * PI * 0.62) + 0.16 * smoothstep(0.6, 1.0, t)))
 	_tube(trunk, radii, 18, true)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	var fork: Vector3 = trunk[trunk.size() - 1]
 	var limbs: int = 6
 	var turn: float = _rng.randf() * TAU
 	for i in limbs:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var az: float = turn + float(i) * TAU / float(limbs) + _rng.randf_range(-0.3, 0.3)
 		var elev: float = deg_to_rad(_rng.randf_range(30.0, 46.0))          # M7: limbs climb into the tall round dome
 		_limb(fork - Vector3(0, 0.25 * size, 0), Vector3(cos(az) * cos(elev), sin(elev), sin(az) * cos(elev)), _rng.randf_range(7.4, 8.8) * size,
 			base_r * 0.56, 2)
 	_limb(fork, Vector3(_rng.randf_range(-0.15, 0.15), 1.0, _rng.randf_range(-0.15, 0.15)).normalized(), 7.0 * size, base_r * 0.46, 2)
-	_build_crown(size)
+	if Ep2Slice.due(): await Ep2Slice.next()
+	await _build_crown(size)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	var top: float = crown_centre.y + CROWN_RY_UP * size
 	height = top + 2.0 * size
 	var wood_mesh: ArrayMesh = _wood.commit()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	var leaf_mesh: ArrayMesh = _leaf.commit()
 	triangles = (_count(wood_mesh) + _count(leaf_mesh)) / 3
 	triangles_far = triangles
 	var bark: StandardMaterial3D = _bark()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	var leaves: Material = _foliage()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	var wood := MeshInstance3D.new()
 	wood.name = "OakWood"
 	wood.mesh = wood_mesh
@@ -299,6 +306,7 @@ func _build_crown(size: float) -> void:
 			boughs.append([_dome_point(dir, float(tier[2]) * _rng.randf_range(0.95, 1.05)), float(tier[3]) * CROWN_R * size * _rng.randf_range(0.93, 1.08),
 				_rng.randf_range(0.92, 1.08)])
 	for b in boughs:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var c: Vector3 = b[0]
 		var r: float = b[1]
 		for i in BOUGH_CARDS:
@@ -313,6 +321,7 @@ func _build_crown(size: float) -> void:
 			_shell.append([p, n])
 			_twigs.append([p, n])
 			_card(p, n, _rng.randf_range(1.9, 2.6) * size, (0.36 + 0.84 * smoothstep(-0.75, 0.95, dir.y)) * float(b[2]))
+	if Ep2Slice.due(): await Ep2Slice.next()
 	for i in CORE_CARDS:
 		var dir: Vector3 = _in_ball(1.0).normalized()
 		var p: Vector3 = _dome_point(dir, _rng.randf_range(0.60, 0.74))
