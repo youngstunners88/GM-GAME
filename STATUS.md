@@ -1,5 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2026-12-30 Your four auction notes** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2026-12-30_horizon_post_smoke_doorman/`.
+  - **Horizon:** after Continue, and coming from Logan's Lake, the auction road had nothing on the horizon. Mesas and forest now stand there.
+  - **Horse and post:** the post by the hitching rail is moved. Your horse walks round posts and carriages to the rail, and cannot be ridden through a lamp post.
+  - **The smoke:** it is now a hog on a spit over a fire with a HOG ROAST sign. The other smoke is a kettle over a fire.
+  - **Doorman:** your man in the black frock coat, holding a Winchester in both hands. He left his seat in the hall, so there is one of him.
+  - **Not checked:** a browser, a phone. His open hands lie over the rifle; his model has no finger bones to close them.
+
 - 2026-12-30: **Level 3's opening no longer freezes** (ready, ships on the next train; not founder-verified).
   - **Cause:** since 28 December, Episode 2 was loaded while you played Level 3. In a browser each piece froze the picture, up to about 0.6 s, for the first 20 seconds or so.
   - **Now:** nothing loads while you play. It all loads behind the progress bar after the boss dies.
