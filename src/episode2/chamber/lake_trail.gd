@@ -378,7 +378,7 @@ func _step_grass() -> void:
 	ecotone.set_shader_parameter("lake_inverse",lake_transform().affine_inverse())
 	ecotone.set_shader_parameter("sand",load("res://src/episode2/assets/town/tex_desert.jpg"))
 	ecotone.set_shader_parameter("forest",load(Ep2LakeLandscape.FLOOR))
-	var field: MeshInstance3D = _ribbon(_route_pts,190.0,ecotone,0.006)
+	var field: MeshInstance3D = await Ep2LakeRoad.band(_visuals,_route_pts,190.0,ecotone,0.006)
 	field.name="GradualGrassApproach"
 	ecotone.set_shader_parameter("node_to_trail",Projection(field.transform))          # L5: the lake test in the trail's own frame
 

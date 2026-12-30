@@ -10,6 +10,10 @@
   - **The Sharps:** from the DAY-88 RIVER sign he now hits the men he sees on the ridge. They were only a picture there. A man shot from the lake falls, pays 0.25 BTC, and is lying there when Lil Blunt climbs up. The others near him turn towards the shot; they do not fire back until he is on the ridge.
   - **New skill `ep2-continuity`**, built from the article you linked: seven questions every new event must answer first.
   - **Tested:** a new test of 28 checks, which fails when the old behaviour is put back; 17 related tests pass. Not checked: a browser, a phone.
+- 2026-12-29 (newest): **The yellow streaks on the ground on the way to the auction are gone** (ready, ships on the next train; not founder-verified). Before / after: `docs/captures/auction-road-streaks/before_after.jpg`. The wide grass strip along the trail was folding over itself on the bends; it is now laid flat.
+  - **Auction film, NOT fixed:** the copy in the game is damaged (square blocks in the smoke and dust). A clean one has to be made from the original `Jack-Hammer-Heist-COMPLETE.mp4` (52 MB), which could not be downloaded here (10 MB limit). The delay and stutter were not reproduced or changed.
+  - **Yellow "!" triangle:** not in the picture you attached and not found in the views of the hall that were checked. Please send that screenshot.
+
 - 2026-12-29 (newest): **More Fixes: the women, the farmer, Mike Dean, nobody walks off, the pickaxe, the auction house** (ready, ships on the next train). Pictures: `docs/founder-feedback/2026-12-29_more_fixes/`.
   - **The five hotel women:** each stands, gestures and walks in her own way. The three at the windows had legs that did not bend; they do now.
   - **The farmer:** a rein in each hand, running over the donkey's back and no longer through her. At the trough he climbs down, walks round and brushes her while she drinks. When Lil Blunt comes near he turns, waves and speaks, then brushes on.
@@ -39,13 +43,13 @@
   - **Bison:** the herd is made ready before it charges: 0.04 to 0.07 seconds instead of 0.07 to 0.08.
   - **After Continue at the lake:** one 0.3 second freeze is now three shorter ones, about 0.1 seconds each.
   - **Tested:** a road built in small pieces matches one built at once, all 1,704 parts. Measured on a cloud computer, not in a browser or on a phone.
-- 2026-12-28 (newest): **The slowest build checks take about half the time** (ready, ships on the next train). Players should see no difference; every check still runs.
+- 2026-12-28: **The slowest build checks take about half the time** (ready, ships on the next train). Players should see no difference; every check still runs.
   - **Picture checks:** the town and stable-yard pictures now draw only the frames that are kept. Measured here: one town part 88 s instead of 172 s, the yard 31 s instead of 67 s. All 32 yard pictures match to the pixel on a fixed clock; the town pictures differ no more than two runs of the old code do.
   - **Town test:** 136 s instead of 199 s. The game worked out where buildings and saloon seats are again and again on every frame; now it looks them up. Same answers at 216,720 points.
   - **Machines:** GitHub's eight test machines were unevenly loaded (slowest 454 s, quickest 251 s). They share the work by fresh times now, about 330 s each by calculation. The real time shows after the first run.
   - **Tested:** 15 related checks pass here, one of them new (`ep2_town_lookup_test`). Not checked: a browser, a phone.
-- 2026-12-28 (newest): **Free web research through Treg** (tooling only, nothing changes in the game). Skill `treg-free-research`. Tested 2026-12-29: free search and page read both work with the key stored as `TREQ_API_KEY`.
-- 2026-12-28 (newest): **The Stockpile and the women: your seven pictures** (ready, ships on the next train). Pictures: `docs/founder-feedback/2026-12-28_stockpile_and_women/`.
+- 2026-12-28: **Free web research through Treg** (tooling only, nothing changes in the game). Skill `treg-free-research`. Tested 2026-12-29: free search and page read both work with the key stored as `TREQ_API_KEY`.
+- 2026-12-28: **The Stockpile and the women: your seven pictures** (ready, ships on the next train). Pictures: `docs/founder-feedback/2026-12-28_stockpile_and_women/`.
   - **Shovel man and crew:** his hands had no fingers to close, so they lay flat on the shaft. He and the barrow man grip now. His leading hand slides on the shaft as he digs and lifts; the crew rest less and walk quicker.
   - **Barrels through the floor:** 12 barrels, crates, rails and posts were sunk in the boards. All stand on them now, and a check fails if one sinks again.
   - **The giant:** his mouth moves when he speaks, his gestures are calm and clear, and he has a belly laugh. A speaker without a moving mouth now fails the check.
@@ -54,7 +58,7 @@
   - **The hotel night:** she finishes speaking, the door shuts, the lamps go out, then it is black. His yell, then the springs, never together. In the morning he speaks first, then she does.
   - **Not built:** the green slime on her after the blackout; the hotel stays suggestive, never explicit.
   - **Not checked:** a browser, a phone, the sounds by ear.
-- 2026-12-28 (newest): **The ride to Logan's Lake is one world: the forest and the auction are in sight, and he is turned back if he is too early** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/one-world-ride/`.
+- 2026-12-28: **The ride to Logan's Lake is one world: the forest and the auction are in sight, and he is turned back if he is too early** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/one-world-ride/`.
   - **Fault, forest:** after Continue on the lake trail nothing built the forest, and the trail's own mesas stood more than a kilometre off. That is the bare desert in the picture, reproduced on the live build.
   - **Fix:** forest, mesas, rocks and scrub are there however he comes in, and the tree line now runs along the whole northern horizon of the ride.
   - **Auction:** its road, hall, smoke, flags and the two gentlemen are in sight from the start, no longer only after the river battle.
@@ -63,7 +67,7 @@
   - **Voices:** the gentlemen's three lines are recorded, in the voices these two already have, and their mouths move with the words.
   - **Tested:** new `ep2_one_world_ride_test`, 26 checks; the previous build fails it. Not checked: a phone; the new build in a browser.
 
-- 2026-12-28 (newest): **The shot horse, the ride's music, the red marks in the sky, the auction road and the vultures** (ready, ships on the next train). Pictures: `docs/captures/lake-notes-1228/`.
+- 2026-12-28: **The shot horse, the ride's music, the red marks in the sky, the auction road and the vultures** (ready, ships on the next train). Pictures: `docs/captures/lake-notes-1228/`.
   - **Shot horse:** it bleeds down the neck (seen from the saddle) and both flanks, and drips where it walks. At Logan's it steps round to show its flank; its head used to hide the work. Logan washes the blood off, salves the hole, lays a dressing and winds a bandage round. The work takes 12.8 s (was 9.2 s).
   - **Music:** a line of speech on the trail lowers the song gently instead of cutting it, the town song and the ride's song overlap longer, and the song fades before the hold-up film.
   - **Red marks in the sky:** pools of blood stayed behind in the air when the game moved a room. They now belong to the body. The sleeping trail's vultures are hidden over the lake.
@@ -76,35 +80,35 @@
   - Reproduced a held-forward jam at x = 0.750373 m. The player now slides into the open doorway. The same walk boarded and the woods were ready before the surface.
   - Godot 4.3 headless checks passed for the director, opening, smelter, film prebuild, hidden views, walkway, interlude, music and touch cleanup. Cold resources can still exceed a frame. Browser and physical phone timings remain unverified.
 
-- 2026-12-28 (newest): **A method for making things faster, with proof** (ready, ships on the next train). Nothing in the game changed.
+- 2026-12-28: **A method for making things faster, with proof** (ready, ships on the next train). Nothing in the game changed.
   - **Speed document:** `docs/performance/` holds a ranked list of what is slow, and `scripts/perf.py` measures before and after. It refuses a gain when the result changed or the difference is only noise. New skill: `measured-speedup`.
   - **First proven gain:** the security scan takes 7.5 s instead of 16.2 s (measured on a cloud machine). It also finds keys in files with a space in their name, which it skipped before.
   - **Code Mode document:** was already installed (`ops/token/`); added how to keep the list of connected tools short.
   - **Tested:** 10 checks for the tool, 11 planted secrets and look-alikes for the scan.
   - **Seen, not changed:** the scan does not see a key hidden inside a model or picture file; it did not before either.
-- 2026-12-28 (newest): **Inferno's arm stays black at the saloon bar, seen from Lil Blunt's own eyes** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bar-inferno-arm-eyes/`.
+- 2026-12-28: **Inferno's arm stays black at the saloon bar, seen from Lil Blunt's own eyes** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bar-inferno-arm-eyes/`.
   - **Fault:** the pale patch and the long slit were light, not paint and not a hole. His skin was whole and black there; as he bends, the lamps behind him flared on fur that was shaded as if it faced them.
   - **Fix:** while his rifle is off his hands at the bar, the black fur of his left side is shaded by its real surface and loses its gloss edge-on. It fades in and out over half a second.
   - **Same as before:** in the woods and on the town street his pictures match the live build (5 pixels differ at most). His model and paint are untouched.
   - **Tested:** new `ep2_bar_arm_light_test` counts pale pixels on the arm: 1,338 on the previous build, 15 now (limit 25). It needs a renderer and is not in GitHub's checks yet. Not checked: a browser, a phone.
   - **Seen, not changed:** the same kind of flare shows on his left arm close up in the woods; a small brown fleck of strap leather shows on his side at the bar as he puts the glass down.
-- 2026-12-28 (newest): **No weapon stands in his view while his hands hold the certificate, the whiskey or the Shipment** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/hands-busy-no-weapon/`.
+- 2026-12-28: **No weapon stands in his view while his hands hold the certificate, the whiskey or the Shipment** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/hands-busy-no-weapon/`.
   - **Fault:** a lowered gun was still drawn on the auction road and at the bar, and the pickaxe never went down at all, so a third hand held it beside the Shipment.
   - **Fix:** in every room a weapon that is all the way down is not drawn, and the pickaxe goes down like the guns. At the bar his weapon goes down first, then both of them drink: the drink starts 0.4 s later than before.
   - **Same as before:** the light on the certificate hand and on the glass hand, and how each weapon is carried. With the pickaxe picked, his pushing hands now have the same colours as with a gun: its light stayed on them before.
   - **Tested:** all eight guns and the pickaxe at each of the three places, in `ep2_road_prestige_test`, `ep2_bar_drink_test` and `ep2_logans_lake_test`; each fails on the previous code. Not checked: a browser, a phone.
-- 2026-12-28 (newest): **The auction waiters carry their trays level on the hand** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/auction-waiters/`.
+- 2026-12-28: **The auction waiters carry their trays level on the hand** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/auction-waiters/`.
   - **Fault:** both waiters held the tray on edge beside the leg, through skirt and trousers. The tray itself was also built wrong: the plate stood crosswise in its rim (the "loose ring"), and the drink lay sideways in the glasses.
   - **Fix:** the right forearm stays up with the palm under the tray, walking and standing. Plate and rim are one flat tray and the drink is in the glasses.
   - **Same as before:** who they are, their routes and pauses, the guests, and the robbery: the trays drop to the floor, the arms come down, and a retry puts the trays back.
   - **Tested:** new `ep2_auction_waiter_tray_test`, 18 checks: the tray is level at 1.000 at worst (1 is level); the previous build falls to -0.97 and fails 14 checks. Not checked: a browser, a phone, a waiter who is shot.
-- 2026-12-28 (newest): **No gun stands up between his arms while he pushes the Shipment** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/lake-push-no-gun/`.
+- 2026-12-28: **No gun stands up between his arms while he pushes the Shipment** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/lake-push-no-gun/`.
   - **Fault:** his gun went down for the push but was still drawn, and its barrel reached into the picture.
   - **Fix:** once it is down it is not drawn at all. The same gun comes back up when he lets go or the crate leaves him.
   - **Same as before:** in the compared pictures only the barrel's own pixels changed; glove, bracer and forearm colours measure the same to the digit.
   - **Tested:** `ep2_logans_lake_test` looks 30 ways with each of his eight guns; the old code fails 9 of its checks. Not checked: a browser, a phone.
   - **Seen, not changed:** the same barrel shows on the auction road while he holds up his certificate, and in the saloon behind his glass. With the pickaxe picked, the pickaxe stays in view during the push.
-- 2026-12-28 (newest): **Lil Blunt's own hands on the rope and on the Shipment** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bare-hands-9ce3/`.
+- 2026-12-28: **Lil Blunt's own hands on the rope and on the Shipment** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bare-hands-9ce3/`.
   - **Colour:** his bare hands were never matched to the brighter lake and ridge light, as the guns were. Now they are. Glove on the rope 100-113 red (was 179-193); bracer 105-168 (was 181-239); glove on the Shipment 101-115 (was 145-164).
   - **Stripes, holes, black bits:** the glove was cut off a pistol. The grip's filling and a spare trigger finger were still in the fist, and his wrist came through the bracer. All gone; the fist is closed round the line.
   - **Same as before:** the guns' gloves (63 of 64 pictures match the live build; one differs in gun smoke), the light, and how the rope and the push move.
