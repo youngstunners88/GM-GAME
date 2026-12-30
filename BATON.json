@@ -5,17 +5,26 @@
   "session": "github-robot",
   "seen": 1798636913.7522492,
   "lease_until": 1798641413.7522492,
-  "train": "claude/train-20261230-1405-2c82e51b",
+  "train": "claude/train-20261230-1416-b7f0c9a9",
   "auto": {
-    "held": {},
+    "held": {
+      "claude/vibrant-shannon-xh2obe": {
+        "mark": "e97cf3d984fc142b90aec44b7b795ef3a3314fba",
+        "why": "checks failed at Episode 2 script load steps, Every gate ran and passed, run 52766031923"
+      }
+    },
     "suspects": [],
     "train": {
-      "branch": "claude/train-20261230-1405-2c82e51b",
-      "sha": "2c82e51b91cc98c79f340cfd8211459f82bf17df",
+      "branch": "claude/train-20261230-1416-b7f0c9a9",
+      "sha": "b7f0c9a951a5a84e0e1d78b10023bf85edbb1b1d",
       "aboard": [
         [
-          "claude/vibrant-shannon-xh2obe",
-          "e97cf3d984fc142b90aec44b7b795ef3a3314fba"
+          "claude/quirky-gates-l0symu",
+          "2a35b40448c1c7f45fc5854f0bceb76d5c72fd78"
+        ],
+        [
+          "claude/determined-meitner-a0vm0c",
+          "386fcb89b98a955536b3a50ef3c6c5ea14f8f302"
         ]
       ]
     },
