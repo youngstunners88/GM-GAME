@@ -1435,13 +1435,6 @@
       "session": "d39c5b28-a445-5c85-a393-8620da87142b",
       "state": "working",
       "at": 1798633736.9627542
-    },
-    "claude/vibrant-shannon-xh2obe": {
-      "brief": "Task: founder doc 2026-12-30, four Episode 2 fixes: (1) a flat desert view with no horizon (mesas/landmarks missing) - find the view and draw it; (2) a horse walks through the gallows/lamp post at the auction side; (3) a smoking yellow thing beside a building reads as nothing - make it a clear barbecue or what it is; (4) replace the man left of the auction house door with the founder's man: black coat, black hat, moustache, Winchester, as in the auction film. Context: founder pictures in docs/founder-feedback/2026-12-30_horizon_post_smoke_doorman/. Constraints: front page lock; art goes in the extras pack. Done: one before/after picture per item from the player's camera and a gate that fails on the old game.",
-      "holder": "acct-dc90a8",
-      "session": "4208a0ca-5000-59d0-b852-da89d333229b",
-      "state": "working",
-      "at": 1798633912.4941773
     }
   },
   "playtest": {
