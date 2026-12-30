@@ -5,16 +5,34 @@
   "session": "github-robot",
   "seen": 1798607043.468963,
   "lease_until": 1798611543.468963,
-  "train": "claude/train-20261230-0153-0b59c197",
+  "train": "claude/train-20261230-0505-7872061c",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261230-0505-7872061c",
+      "sha": "7872061c08d05d8011cbf2e46a98409dae661313",
+      "aboard": [
+        [
+          "claude/gifted-edison-evc8t3",
+          "fac0728c1f0b2979c427565f0321971881674d31"
+        ],
+        [
+          "claude/rich-board-voice-1230",
+          "6fddfb5fc5979443bd93857c98fb54a86032b4ea"
+        ],
+        [
+          "claude/heist-film-native",
+          "42f21ffd8af2a1157e5d6fc08a0ce5257bd1f39a"
+        ]
+      ]
+    },
     "landed": {
       "sha": "b05d92f90d4e1c04686b65ed143fc528cbb559f3",
       "branches": [
         "claude/gifted-keller-35dhyj"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
