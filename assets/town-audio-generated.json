@@ -7248,5 +7248,65 @@
     "model_id": "eleven_v4",
     "seconds": 3.447125,
     "start_seconds": 0.057875
+  },
+  "trail_lb_take_horse": {
+    "source_hash": "0323f328f9f6e63cf6b1aebf3a184a61964f46afc11110a9f08e47b6714f6b3b",
+    "processing_version": 2,
+    "sha256": "4802c184301deaee001a3a2bd51c564dc6bf690dadda3a588c01dd6c6484b774",
+    "bytes": 36088,
+    "text": "One of Hammer's horses, huh? Finders keepers, Jack. Come on, girl, you ride with the chill side now.",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 6.705042,
+    "start_seconds": 0
+  },
+  "trail_lb_take_horse_hurt": {
+    "source_hash": "013a8904fcc623f67dc300907590e49c3ed9fd335ba53f0c940303a9989e2ed4",
+    "processing_version": 2,
+    "sha256": "8c428d32fb3c4825b9760a737f6062a2cc5286897ffed6731ac9f8e2bbc54eec",
+    "bytes": 34282,
+    "text": "Hammer's horse, my ride. Thanks, Jack! Sorry about the bullet, girl. Let's get you to Logan.",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 6.605,
+    "start_seconds": 0
+  },
+  "river_rich_board": {
+    "source_hash": "e07804e7deffb0f95bffe403528be14d461239362ca54b71e8e64fa942b1dd04",
+    "processing_version": 2,
+    "sha256": "1d83e0e5e861d6e69612a94cec74aae32faaef26954d40abb3b1eccd10a035d5",
+    "bytes": 56115,
+    "text": "This one's for you, Lil Blunt. Wheels like a 4x4, she'll climb that ridge and have you at Logan's Lake in no time. Two BTC and she's yours.",
+    "speaker": "rich",
+    "voice_id": "LNV6ahDtkAOqwn1X3R7a",
+    "model_id": "eleven_v4",
+    "seconds": 10.005042,
+    "start_seconds": 0
+  },
+  "river_rich_board_short": {
+    "source_hash": "18fc0ffa66279f5e0bc92c70eadb8f5c738251c0de11794969922c4302fb3d47",
+    "processing_version": 2,
+    "sha256": "2446d14b2533c545b792530a34ca1949281e87b0d5b4c3c102cac76eeefb9bfd",
+    "bytes": 27260,
+    "text": "Two BTC, Lil Blunt. She'll be right here when you've got it.",
+    "speaker": "rich",
+    "voice_id": "LNV6ahDtkAOqwn1X3R7a",
+    "model_id": "eleven_v4",
+    "seconds": 4.505,
+    "start_seconds": 0
+  },
+  "river_rich_board_sold": {
+    "source_hash": "3970bde43c9e25d3b3591f67c62d020724cb496212450c30cdbee31ce169637f",
+    "processing_version": 2,
+    "sha256": "4b4e41d2db7be1856355ac752b17af5793db4613912615f8b683cbc9e80a44a3",
+    "bytes": 15174,
+    "text": "She's all yours. Mind the bends.",
+    "speaker": "rich",
+    "voice_id": "LNV6ahDtkAOqwn1X3R7a",
+    "model_id": "eleven_v4",
+    "seconds": 2.319625,
+    "start_seconds": 0
   }
 }

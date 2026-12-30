@@ -25,6 +25,22 @@ var _stood: float = 0.0
 var _pooled: bool = false
 
 
+## The pieces cut from the horse's coat, one a slice, so that `of` only hangs them.
+static func cut_ahead(horse: Node3D) -> void:
+	for node in horse.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node
+		if mi.skin == null or mi.mesh == null: continue
+		var w := Ep2HorseWound.new()
+		w._skin = mi
+		horse.add_child(w)                          # freed with the horse if the room goes half-way
+		for key in ["flank_l", "flank_r", "neck_l", "neck_r", "band"]:
+			if Ep2Slice.due(): await Ep2Slice.next()
+			if not _skins.has(key): _skins[key] = w._cut(key)
+		horse.remove_child(w)
+		w.free()
+		return
+
+
 ## The wound of `horse` (made on the first call), or null when it has no skinned model.
 static func of(horse: Node3D) -> Ep2HorseWound:
 	var have: Node = horse.get_node_or_null("HorseWound")

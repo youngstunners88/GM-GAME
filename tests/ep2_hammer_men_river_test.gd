@@ -328,7 +328,7 @@ func _test_raft() -> void:
 			if str(m["state"]) == "tell" and float(m["tell"]) > 0.55:
 				var barrel := Vector3.ZERO
 				var from: Vector3 = c._raider_muzzle(m)
-				if str(m["gun"]) == "pistol" and m["held"] != null:
+				if str(m["gun"]) in ["pistol", "sniper"] and m["held"] != null:
 					var gun: Node3D = m["held"]
 					var hold: BoneAttachment3D = gun.get_parent()
 					var skel: Skeleton3D = hold.get_parent()
@@ -347,7 +347,7 @@ func _test_raft() -> void:
 		if fired.size() == 2 and k > 60 * 20:
 			break
 	_check("both the rifle men and the Borchardt men on the rafts fire", fired.has("rifle") and fired.has("pistol"), str(fired.keys()))
-	_check("their barrels point at Lil Blunt, not past him", worst.size() == 2 and float(worst.get("rifle", 99.0)) < 10.0 and float(worst.get("pistol", 99.0)) < 12.0, str(worst))
+	_check("their barrels point at Lil Blunt, not past him", worst.size() == 3 and float(worst.get("sniper", 99.0)) < 10.0 and float(worst.get("rifle", 99.0)) < 10.0 and float(worst.get("pistol", 99.0)) < 12.0, str(worst))
 	_check("...which from the water is upward", least_pitch > 4.0 and least_pitch < 80.0, "%.0f degrees" % least_pitch)
 	c.free()
 

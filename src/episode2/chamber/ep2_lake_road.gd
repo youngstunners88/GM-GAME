@@ -174,6 +174,67 @@ static func branch_points() -> PackedVector3Array:
 		k+=3.0
 	return out
 
+## A wide strip along a bending route as a ground grid, so no triangle can fold over another (a ribbon this wide does on the inside of a
+## bend). UV.x is 0.5 at the route and reaches 0 / 1 at half the width; UV.y runs 0..1 along the route's points.
+const BAND_CELL := 5.0
+static func band(parent: Node3D,points: PackedVector3Array,width: float,mat: Material,y: float) -> MeshInstance3D:
+	var half: float=width*.5
+	var box := Rect2(Vector2(points[0].x,points[0].z),Vector2.ZERO)
+	for p in points:
+		box=box.expand(Vector2(p.x,p.z))
+	box=box.grow(half)
+	var cols: int=ceili(box.size.x/BAND_CELL)+1
+	var rows: int=ceili(box.size.y/BAND_CELL)+1
+	var dist := PackedFloat32Array()
+	var along := PackedFloat32Array()
+	dist.resize(cols*rows)
+	dist.fill(INF)
+	along.resize(cols*rows)
+	# every fourth point is near enough for a soft edge, and a quarter of the work
+	var line := PackedVector2Array()
+	for i in range(0,points.size()-1,4):
+		line.append(Vector2(points[i].x,points[i].z))
+	line.append(Vector2(points[-1].x,points[-1].z))
+	var last: int=line.size()-2
+	for i in last+1:
+		if Ep2Slice.due(): await Ep2Slice.next()
+		var a: Vector2=line[i]
+		var ab: Vector2=line[i+1]-a
+		var reach := Rect2(a,Vector2.ZERO).expand(a+ab).grow(half+BAND_CELL*1.5)
+		var from := Vector2i(((reach.position-box.position)/BAND_CELL).floor()).maxi(0)
+		var to := Vector2i(((reach.end-box.position)/BAND_CELL).ceil()).min(Vector2i(cols-1,rows-1))
+		for r in range(from.y,to.y+1):
+			for c in range(from.x,to.x+1):
+				var q: Vector2=box.position+Vector2(c,r)*BAND_CELL
+				var t: float=(q-a).dot(ab)/maxf(ab.length_squared(),.0001)
+				# past either end of the route the strip stops square, as the route does
+				if (i==0 and t<0.0) or (i==last and t>1.0):
+					continue
+				t=clampf(t,0.0,1.0)
+				var d: float=q.distance_to(a+ab*t)
+				if d<dist[r*cols+c]:
+					dist[r*cols+c]=d
+					along[r*cols+c]=(float(i)+t)/float(last+1)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r in rows-1:
+		for c in cols-1:
+			var ids := [r*cols+c,r*cols+c+1,(r+1)*cols+c+1,(r+1)*cols+c]
+			if ids.any(func(k: int) -> bool: return dist[k]==INF) or ids.all(func(k: int) -> bool: return dist[k]>half):
+				continue
+			for n in [0,1,3,1,2,3]:
+				var k: int=ids[n]
+				var q: Vector2=box.position+Vector2(k%cols,k/cols)*BAND_CELL
+				st.set_normal(Vector3.UP)
+				st.set_uv(Vector2(.5+minf(dist[k]/width,.5),along[k]))
+				st.add_vertex(Vector3(q.x,points[0].y+y,q.y))
+	var mesh := MeshInstance3D.new()
+	mesh.mesh=st.commit()
+	mesh.material_override=mat
+	mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mesh)
+	return mesh
+
 static func ribbon(parent: Node3D,points: PackedVector3Array,width: float,mat: Material,y: float) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

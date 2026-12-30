@@ -393,7 +393,7 @@ func _build_room() -> void:
 
 func _build_steps() -> Array:
 	return [_step_light, _step_ground, _step_town, _decode_dart_sound.bind(0), _decode_dart_sound.bind(1), _decode_dart_sound.bind(2),
-		_decode_dart_sound.bind(3), _step_desert, _step_people_core, _step_people_armory, _step_people_space,
+		_decode_dart_sound.bind(3), _step_desert, _step_auction_far, _step_people_core, _step_people_armory, _step_people_space,
 		_step_people_crowd, _step_people_after, _build_back_lot_miners, _step_town_audio, _decode_opening_sound.bind(0), _decode_opening_sound.bind(1),
 		_decode_opening_sound.bind(2), _decode_opening_sound.bind(3), _step_ufo_cow, _step_entry_cart]
 
@@ -484,6 +484,7 @@ func _town_speaker(who: String) -> String:
 
 func _town_line(who: String, text: String) -> void:
 	var id: String = Ep2TownVoiceBank.id_for(_town_speaker(who), text)
+	if id == "": _keeps(_town_speaker(who), Ep2Speech.read_seconds(text))
 	if _hud != null:
 		_hud.speech("%s: %s" % [who, text], Ep2Speech.pace(id, text), Ep2Speech.hide_caption(id))
 	if id != "": _speak(id)
@@ -493,8 +494,37 @@ func _vo_len(id: String) -> float:
 		return maxf(0.5, Ep2TownVoiceBank.seconds(id) - 0.25)
 	return super._vo_len(id)
 
+## Who keeps Lil Blunt while he speaks to him (Ep2Interlude._kept_by), and until when (`_elapsed`). His answers belong to the talk.
+const KEEPERS := ["sheriff", "minister", "dude", "rich"]
+const KEEP_BREATH := 0.45                               # s between two lines of one talk
+var _keeper: String = ""
+var _keep_until: float = 0.0
+
+
+func _keeps(speaker: String, seconds: float) -> void:
+	if speaker in KEEPERS or (speaker == "inferno" and _bull_task == "at_bar"):
+		_keeper = speaker
+	elif speaker != "lil_blunt" or _elapsed >= _keep_until:
+		return
+	_keep_until = _elapsed + seconds + KEEP_BREATH
+
+
+func _kept_by() -> Vector3:
+	if _beat in [Beat.SQUARE_UP, Beat.DRAW] or (_law != null and (_law.retaliation.active or _law.blocks_control())):
+		return Vector3.INF
+	if _assay != null and _assay.keeps_him():
+		return _assay.folk.global_position
+	if _stable_yard != null and _stable_yard.conversation_active():
+		return _stable_yard.dude_position()
+	if _elapsed >= _keep_until:
+		return Vector3.INF
+	var who: Node3D = {"sheriff": _sheriff, "minister": _minister, "rich": _rich, "inferno": _bull}.get(_keeper)
+	return who.global_position if who != null and who.visible else Vector3.INF
+
+
 func _speak(id: String) -> void:
 	_gesture_to(id)
+	_keeps(str(Ep2NpcGesture.line(id).get("speaker", "")), _vo_len(id))
 	if not Ep2TownVoiceBank.LINES.has(id):
 		super._speak(id)
 		return
@@ -591,6 +621,11 @@ func _step_town() -> void:
 
 func _step_desert() -> void:
 	build_town_desert(_visuals)
+
+func _step_auction_far() -> void:
+	var far: Node3D = load("res://src/episode2/chamber/ep2_auction_far.gd").new()      # by path: its class would tie the auction road's scripts to the town's
+	_visuals.add_child(far)
+	await far.build()
 
 ## The desert round the town and the lake trail, in the town's frame. The trail builds it too when no live town stands behind it.
 static func build_town_desert(parent: Node3D) -> void:
@@ -1814,6 +1849,7 @@ func _on_beat_entered(b: int) -> void:
 			_bull_route([Ep2GoldTown.door_world("Bldg_Saloon", 2.4), Ep2GoldTown.door_world("Bldg_Saloon", -1.0),
 				Ep2GoldTown.local_to_world("Bldg_Saloon", BULL_AT_BAR)], 1.4)
 		Beat.MINISTER2:
+			prebuild_requested.emit("lake_trail")           # built by the time he has his answer: the walk to Dude is clear of it
 			_minister2_said = false
 			if _hud:
 				_hud.objective = "Go back to Minister Mike Dean at the CERTIFICATES office: ask about a Miner's License."
@@ -1911,6 +1947,7 @@ func _caption_seconds(who: String, text: String) -> float:
 
 func _caption_line(who: String, text: String) -> void:
 	var id: String = Ep2TownVoiceBank.id_for(_town_speaker(who), text)
+	if id == "": _keeps(_town_speaker(who), Ep2Speech.read_seconds(text))
 	if _hud != null:
 		_hud.speech("%s: %s" % [who, text], _caption_seconds(who, text), Ep2Speech.hide_caption(id))
 	if id != "":
@@ -2989,7 +3026,7 @@ func _dude_treats_horse() -> void:
 	var paid: bool = GameManager.purse_spend("btc", DUDE_SWAP_BTC)
 	if not paid:
 		GameManager.record_dude_credit(DUDE_SWAP_BTC)
-	armory.treat_horse()
+	armory.take_horse(armory.horse_coat, Ep2ArmoryState.FROM_DUDE)
 	if _hud != null:
 		_hud.toast(("DUDE SWAPS THE WRECKED HORSE FOR A FRESH ONE · -1 BTC" if paid
 			else "DUDE SWAPS THE WRECKED HORSE FOR A FRESH ONE · 1 BTC ON CREDIT TILL THE AUCTION"), 3.0)

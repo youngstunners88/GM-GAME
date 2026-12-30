@@ -53,3 +53,12 @@ The web build cannot analyse sound while it plays, so everything is worked out b
 - A new room's copy of a man takes over his whole motion: `Ep2Actor.capture_motion()` / `take_motion()`. Gate: `tests/ep2_lift_talk_test.tscn`.
 - A mouth that moves can still be invisible: look at it from the player's eye. The web renderer lights an object with eight lamps at most, so another
   lamp may do nothing; `Ep2BullHero.fill_light` lights Inferno in his own shader.
+
+## Every speaking character: the permanent rules (GM-003, 2026-12-29)
+1. He is in `Ep2Mouth.CAST` with the model that is really loaded.
+2. A line's event names its speaker; a 3D take hangs on him or within 3 m of him.
+3. His rig has the four lip bones and skin on them, and body code leaves bones named `Lip*` alone.
+4. The mouth follows the player of the take, never a timer beside it. Part of an old take cut to its own file gets a row in `EXCERPTS` (`tracks.py`).
+5. When the line ends or is cut, the mouth shuts.
+6. Nobody starts while another voice plays (`AudioManager.is_voice_playing()`, `Ep2LbSays.busy()`): he waits, or lets it go.
+7. Look at him speaking in the running game before calling it done.

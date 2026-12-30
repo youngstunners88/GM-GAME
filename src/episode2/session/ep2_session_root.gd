@@ -422,6 +422,7 @@ func _enter_chamber_chained(segment: int) -> void:
 ## Millisecond budget per frame for the background build; raised while the player is already waiting at the hand-over door.
 const PREBUILD_MS := 7.0
 const PREBUILD_MS_WAITING := 40.0
+const PREBUILD_MS_TOWN := 2.5              # in town the trail builds in thin slices, from the walk back to Mike Dean on
 const PREBUILD_SETTLE := 1.0
 var _pb_settle: float = 0.0
 var world_routes := Ep2WorldRoutes.new()
@@ -432,6 +433,28 @@ var _pb_vp: SubViewport = null
 
 
 ## A chamber asked for the next one to be built behind it: instantiate it hidden and let `_process` build it a few ms per frame.
+# The woods include the entire approach to town. Start while the player trains,
+# once the lift owns a complete portal. Keep its viewport separate until boarding.
+var _surface: WoodsQuadChamber
+var _surface_view: SubViewport
+
+func _prepare_surface() -> void:
+	if not is_instance_valid(_surface):
+		_surface_view = SubViewport.new()
+		_surface_view.own_world_3d = true
+		_surface_view.size = Vector2i(80, 45)
+		_surface_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		add_child(_surface_view)
+		_surface = CHAMBER_SCENES["woods_quad"].instantiate()
+		_surface.bind_armory(armory.detached_copy())
+		_surface_view.add_child(_surface)
+		_surface.prebuild_begin()
+	elif _surface.is_prebuilding():
+		_surface.prebuild_step(1.0)
+		if not _surface.has_build_steps():
+			_draw_hidden_room(_surface_view, _surface, false)
+
+
 func _on_prebuild_requested(chamber_id: String) -> void:
 	# The trail asks repeatedly near the fork. A return ride uses the parked
 	# road directly, so a second hall would occupy the build slot indefinitely.
@@ -444,12 +467,21 @@ func _on_prebuild_requested(chamber_id: String) -> void:
 		return
 	if _pb_node != null and is_instance_valid(_pb_node):
 		# On a loaded trail the road and the lake are both ahead: the one he is riding toward has the build slot.
-		if not (_active is LakeTrailChamber and _active.river_done and _pb_id != chamber_id and _pb_id in ["auction_road", "logans_lake"]):
+		if not (_active is LakeTrailChamber and _active.river_done and _pb_id != chamber_id):
 			return
 		_pb_node.queue_free()
 		if is_instance_valid(_pb_vp): _pb_vp.queue_free()
 		_pb_node = null
 		_pb_vp = null
+	if chamber_id == "woods_quad" and _active is MineLiftChamber and is_instance_valid(_surface):
+		_pb_node = _surface
+		_pb_vp = _surface_view
+		_pb_id = chamber_id
+		_pb_settle = 0.0
+		_pb_draws = true
+		_surface = null
+		_surface_view = null
+		return
 	var n: Node = CHAMBER_SCENES[chamber_id].instantiate()
 	if n is AuctionRoadChamber:
 		n.receive_farmer(_farmer_sets_out())
@@ -586,7 +618,9 @@ func _draw_hidden_room(vp: SubViewport, room: Node, while_building: bool) -> voi
 	if vp == null or not is_instance_valid(vp) or not room is Ep2Interlude:
 		return
 	if (room as Ep2Interlude).has_build_steps():
-		var due: bool = while_building and Engine.get_process_frames() % HIDDEN_DRAW_EVERY == 0
+		# The lift and surface have dedicated warm-up views. Drawing the
+		# half-built forest here compiles unrelated shaders during dialogue.
+		var due: bool = while_building and not (room is MineLiftChamber or room is WoodsQuadChamber) and Engine.get_process_frames() % HIDDEN_DRAW_EVERY == 0
 		vp.render_target_update_mode = SubViewport.UPDATE_ONCE if due else SubViewport.UPDATE_DISABLED
 	else:
 		# Two callers can come here in one frame (`_process` and the loading bar): a call without a new look must leave the draw the other
@@ -619,6 +653,8 @@ func _wire_chamber(c: Node) -> void:
 		c.shipment_staged.connect(capture_section_checkpoint)
 	if c is WoodsQuadChamber and not c.lift_restart_requested.is_connected(_restart_at_elevator):
 		c.lift_restart_requested.connect(_restart_at_elevator, CONNECT_DEFERRED)
+	if c is LakeTrailChamber:
+		c.road_ready = func() -> bool: return is_prebuilt("auction_road")
 	if "handoff_ready" in c:
 		c.set("handoff_ready", func() -> bool: return _pb_node == null or not is_instance_valid(_pb_node) or bool(_pb_node.call("is_prebuilt")))
 
@@ -661,6 +697,10 @@ func _teardown_active(keep_prebuild: bool = false) -> void:
 		else:
 			_retire(_active)
 		_active = null
+	if not keep_prebuild and is_instance_valid(_surface_view):
+		_surface_view.queue_free()
+		_surface_view = null
+		_surface = null
 	if not keep_prebuild and _pb_node != null and is_instance_valid(_pb_node) and _chain_id == "":
 		_pb_node.queue_free()
 		_pb_node = null
@@ -1046,7 +1086,8 @@ func _process(_delta: float) -> void:
 	_touch_changed()
 	_update_foot_framing()
 	var waiting: bool = _active != null and _active.has_method("is_waiting_for_handoff") and bool(_active.call("is_waiting_for_handoff"))
-	var resting: bool = _ride_rest > 0.0 and not waiting
+	var turned_off: bool = _active is LakeTrailChamber and _active.riding_to_auction()
+	var resting: bool = _ride_rest > 0.0 and not waiting and not turned_off
 	_ride_rest = maxf(0.0, _ride_rest - minf(_delta, 1.0 / 30.0))     # the heavy frame's own length is not rest
 	resting = resting or (_active is GoldTownChamber and _active.in_a_game_of_skill())
 	var work_from: int = Time.get_ticks_usec()
@@ -1054,13 +1095,15 @@ func _process(_delta: float) -> void:
 		_pb_settle -= _delta
 	elif resting:
 		pass
+	elif _active is SmeltingFacilityChamber and _active.get_beat_name() == "VERB_TEACH" and is_prebuilt("mine_lift") and _active.has_player_control():
+		_prepare_surface()
 	elif prebuild_held_for_speech(waiting):
 		pass
 	else:
 		# No gameplay competes with shader preparation before the cart starts.
 		var opening := _mode == Mode.IDLE and _pb_id == "mine_lift"
 		var riding := _active is MineLiftChamber or _active is SmeltingFacilityChamber
-		var budget := 3.0 if riding else PREBUILD_MS
+		var budget := 3.0 if riding else (PREBUILD_MS_TOWN if _active is GoldTownChamber else PREBUILD_MS)
 		_drive_prebuild(PREBUILD_MS_WAITING if waiting or opening else budget)
 	# H2: the wood the world is missing, a few ms a frame - only while the story's own build is not using the frame
 	var town_scene: bool = _active is GoldTownChamber and (_active.armory_approach_in_progress() or _active.is_mounting_departure())
@@ -1074,10 +1117,12 @@ func _process(_delta: float) -> void:
 			pass                                         # the lake on the horizon first, then the ridge's files: never both in one frame
 		else:
 			_drive_ridge_warm()
-	if _active is LakeTrailChamber:
+	if _active is LakeTrailChamber or (not resting and not waiting and (_active is MineLiftChamber or _active is SmeltingFacilityChamber)):
 		_ride_rest += float(Time.get_ticks_usec() - work_from) / 1.0e6 * RIDE_REST
 		if _ride_rest < RIDE_REST_MIN:
 			_ride_rest = 0.0
+	elif _active is GoldTownChamber and not resting and not waiting and is_instance_valid(_pb_node) and not is_prebuilt(_pb_id):
+		_ride_rest += float(Time.get_ticks_usec() - work_from) / 1.0e6 * TOWN_REST
 
 
 ## K8 (FIX THE SHIT 5): the ridge's models and textures are read on the ride down the lake trail, once the lake itself is built, a
@@ -1087,6 +1132,8 @@ const RIDGE_WARM_MS := 2.0
 ## never gets several heavy frames in a row. A room he is already waiting for is not held back.
 const RIDE_REST := 2.0
 const RIDE_REST_MIN := 0.016
+## In town every slice of the next room's build is followed by this many times as long without any: one slice at a time, a moment apart.
+const TOWN_REST := 12.0
 var _ride_rest: float = 0.0
 var _ridge_warm: Ep2RidgeWarm
 func _drive_ridge_warm() -> void:

@@ -255,7 +255,7 @@ func _test_full_run() -> void:
 	check("the dock beat ends inside a minute (%.0f s)" % dock_s, c.get_beat_name() == "DONE")
 	# one world (founder 2026-11-17): Utah has it, and he is NOT cut to the lake - he walks home along the same ridge
 	check("Utah has the crate and he stays on the ridge: no cut to the lake from the dock", c.get_beat_name() == "DONE" and res.is_empty()
-		and "Walk back up the ridge" in str(c.get_hud().objective), str(res))
+		and "walk back up the ridge" in str(c.get_hud().objective), str(res))
 	var pts: Array = RiverCoverChamber.RIDGE_POINTS
 	for i in range(pts.size() - 1, -1, -1):
 		var from: Vector3 = c._player_pos

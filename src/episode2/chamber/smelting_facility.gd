@@ -96,8 +96,6 @@ const FILM_SONG_OFFSET := 26.53
 ## Build the hideout this many seconds into the film (hidden behind it), so the film->range cut is instant.
 const PREBUILD_AT := 1.0
 const FILM_DISSOLVE := 0.6
-const FILM_LOOKS_LIMIT_MS := 8000
-const FILM_LOOK_FRAMES := 8             # his view is drawn in at most this many: each frame redraws what is already shown
 ## Film seconds with no sound and a nearly still picture (Inferno kneeling over him). A held-up frame shows and crackles anywhere
 ## else, so the room's shaders are prepared only here; what is left waits for the held last picture.
 const FILM_QUIET: Array[Vector2] = [Vector2(18.9, 19.5), Vector2(20.65, 21.8), Vector2(25.5, 26.3)]
@@ -155,6 +153,12 @@ var _film_looks_done: bool = false
 var _film_looks_landing: bool = false    # the looks queued now are those he lands on (then the rest of the room)
 var _film_look_cost: float = FILM_LOOK_GUESS
 var _film_look_left: float = 0.0         # quiet that was left when the last frame drew a look; 0 when it drew none
+# The decoder runs without a 3D pass. If even that cannot sustain 20 fps
+# for a full sample, avoid competing with it and draw only the actual room.
+var _film_sample_frames := 0
+var _film_sample_seconds := 0.0
+var _film_direct_draw := false
+const FILM_WARM_BUDGET_US := 750000
 var _film_frame: int = -1
 var _film_frame_us: int = 0
 var _film_played: bool = false
@@ -431,9 +435,13 @@ func _on_video_film_finished() -> void:
 	_film_played = true
 	_log_film_proof()
 	var drawn: bool = DisplayServer.get_name() != "headless"
+	if drawn and is_instance_valid(_vfilm):
+		_vfilm.layer = 100  # above the offline banner once the touch skip button is gone
 	if not _room_built and drawn:
 		_prebuild_room()              # skipped before the build began: it is still built in slices, under the moving picture
 	if _room_built and not _room_ready:
+		if is_instance_valid(_vfilm):
+			_vfilm.show_wait(0.05)
 		await room_ready              # the sliced pre-build is still finishing: wait, never build twice
 		if not is_inside_tree():
 			return
@@ -449,7 +457,8 @@ func _on_video_film_finished() -> void:
 		_bull.rotation.y = to_hero
 		_bull.face_yaw(to_hero)
 		_bull.play(BULL_IDLE, 1.0, 0.0)
-		_bull_rest_arm.resting = true
+		if is_instance_valid(_bull_rest_arm):
+			_bull_rest_arm.resting = true
 	_player_pos = HAND_MARK
 	_item_delivered("rifle")
 	_item_delivered("helmet")
@@ -464,6 +473,7 @@ func _on_video_film_finished() -> void:
 	if _vfilm and is_instance_valid(_vfilm) and _vfilm.is_inside_tree() and DisplayServer.get_name() != "headless":
 		# A streamed pack that finished downloading under the film was held back (Ep2Extras.mount_gate): it is mounted here, and the
 		# stand-ins built without it are swapped for its pieces, in the same black.
+		_vfilm.show_wait(0.25)
 		Ep2Extras.mount_now()
 		if Ep2KitProps.pending_count() > 0:
 			Ep2KitProps.upgrade_pending()
@@ -473,6 +483,7 @@ func _on_video_film_finished() -> void:
 			return
 	_restore_3d_after_film()
 	if _vfilm and is_instance_valid(_vfilm):
+		_vfilm.show_wait(1.0)
 		_vfilm.start_song()
 		_vfilm.release(FILM_DISSOLVE)
 	_vfilm = null
@@ -484,11 +495,22 @@ func _on_video_film_finished() -> void:
 ## on, then the rest. Nothing starts that the last look's cost says would outlast the quiet, and one that did is the film's last.
 ## `frame_s`: wall-clock seconds the last drawn frame took (a physics delta never shows a slow frame).
 func _warm_looks_behind_film(frame_s: float, film_s: float) -> void:
-	if not _room_ready or _film_looks_done or not Ep2LookWarm.wanted():
+	if not _room_ready or _film_looks_done or _film_direct_draw or not Ep2LookWarm.wanted():
 		return
+	if _film_looks == null:
+		_film_sample_seconds += minf(frame_s, 0.15)
+		_film_sample_frames += 1
+		if _film_sample_frames >= 30:
+			_film_direct_draw = _film_sample_seconds / _film_sample_frames > 0.05
+			_film_sample_frames = 0
+			_film_sample_seconds = 0.0
+			if _film_direct_draw:
+				return
 	var left: float = quiet_left(film_s)
 	if _film_look_left > 0.0:
-		if frame_s > _film_look_left:
+		if frame_s > 0.4:
+			_film_direct_draw = true
+		if _film_direct_draw or frame_s > _film_look_left:
 			_film_looks_done = true
 			return
 		_film_look_left = 0.0
@@ -555,29 +577,47 @@ func _drop_film_looks_view() -> void:
 ## Draw what he will see when the film's held picture lifts, a few looks at a time under it, so the dissolve starts on a room
 ## that already runs. The film's quiet moments have done their share (_warm_looks_behind_film).
 func _draw_room_behind_film() -> void:
-	_open_film_looks_view()
-	var looks: Ep2LookWarm = _film_looks
-	if looks == null:
-		looks = Ep2LookWarm.new()
-		looks.begin(self)
-	_film_looks = null
-	_aim_film_looks_cam()
-	looks.aim(_camera)
-	var total: int = looks.waiting()
-	var share: int = ceili(float(total) / float(FILM_LOOK_FRAMES))
-	var began: int = Time.get_ticks_msec()
-	while looks.waiting() > 0 and is_inside_tree() and Time.get_ticks_msec() - began < FILM_LOOKS_LIMIT_MS:
-		for i in maxi(share, looks.next_batch()):
-			looks.reveal()
-		_film_looks_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-		_vfilm.show_wait(1.0 - float(looks.waiting()) / float(total))
-		await get_tree().process_frame
-	looks.finish()
+	if not _film_direct_draw:
+		await _prepare_landing_view()
+	if not is_inside_tree():
+		return
+	if _film_looks != null:
+		_film_looks.finish()
+		_film_looks = null
+	if _film_direct_draw:
+		_vfilm.show_wait(0.9, true)
+		await RenderingServer.frame_post_draw
 	_drop_film_looks_view()
 	_restore_3d_after_film()
-	for i in 2:
-		if is_inside_tree():
-			await get_tree().process_frame
+	# A process tick can precede the draw. Keep the cover through a real room frame.
+	if is_inside_tree():
+		await RenderingServer.frame_post_draw
+
+
+## The preview is optional. Each pass also draws all visible
+## meshes. Bound the entire preview, including skips before the first sample.
+func _prepare_landing_view() -> void:
+	_open_film_looks_view()
+	if _film_looks == null:
+		_film_looks = Ep2LookWarm.new()
+		_film_looks.begin(self)
+	_aim_film_looks_cam()
+	_film_looks.aim(_camera)
+	var total := _film_looks.waiting()
+	if total == 0:
+		return
+	_vfilm.show_wait(0.3, true)
+	await RenderingServer.frame_post_draw
+	var started := Time.get_ticks_usec()
+	while is_inside_tree() and _film_looks.waiting() > 0:
+		for i in _film_looks.next_batch():
+			_film_looks.reveal()
+		_film_looks_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		_vfilm.show_wait(0.9 - 0.6 * float(_film_looks.waiting()) / float(total))
+		await RenderingServer.frame_post_draw
+		if Time.get_ticks_usec() - started >= FILM_WARM_BUDGET_US:
+			_film_direct_draw = true
+			break
 
 
 ## The film is a child far away from the room; the room's sun is off while it plays (a directional light
@@ -1639,6 +1679,7 @@ func _build_visuals() -> void:
 		steam.scale_amount_max = 2.2
 		steam.preprocess = 3.0
 		_visuals.add_child(steam)
+		if _build_slice: await get_tree().process_frame
 
 	# --- the furnace in the back wall: a brick mass with a white-hot mouth.
 	_box(Vector3(4.8, 4.6, 2.6), Vector3(-6.3, 2.3, 17.4), rock_dark)
@@ -1654,20 +1695,30 @@ func _build_visuals() -> void:
 	_visuals.add_child(fl)
 
 	if _build_slice: await get_tree().process_frame
+	if _build_slice and is_instance_valid(_vfilm): _vfilm.show_wait(0.1)
 	# --- the gold: ingot racks, piles, crates.
 	for spec2 in [Vector3(8.4, 0.0, 4.0), Vector3(-8.4, 0.0, 6.5)]:
 		if _prop(INGOT_RACK_MODEL, spec2, 1.2) == null:
 			var rm := BoxMesh.new()
 			rm.size = Vector3(1.9, 1.5, 0.7)
 			_mesh(rm, Ep2Palette.make("gold"), spec2 + Vector3(0, 0.75, 0))
+	if _build_slice: await get_tree().process_frame
 	for gp in [Vector3(7.2, 0.0, 9.5), Vector3(-7.6, 0.0, 1.0), Vector3(4.6, 0.0, 12.6)]:
 		_prop(GOLD_PILE_MODEL, gp, 1.3)
+		if _build_slice: await get_tree().process_frame
+	if _build_slice and Ep2KitProps.available("Kit_Crate") and Ep2Pbr.available():
+		var maps := Ep2Slice.new()
+		for tone in HideoutDressing.CRATE_TONE.values():
+			var read_maps := Ep2Pbr.warm_set.bind(str(tone[0]))
+			while not maps.advance(read_maps, 2.0):
+				await get_tree().process_frame
 	for k in 3:
 		var cp: Vector3 = [Vector3(-7.0, 0.0, -4.5), Vector3(7.4, 0.0, -2.8), Vector3(-6.2, 0.0, 12.8)][k]
 		Ep2KitProps.place(_visuals, "Kit_Crate", Transform3D(Basis(Vector3.UP, 0.35 * float(k) - 0.2), cp),
 			Transform3D(Basis.IDENTITY.scaled(Vector3(1.1, 1.0, 1.1)), Vector3.ZERO), func(h: Node3D) -> void:
 				_box(Vector3(1.1, 1.0, 1.1), Vector3(0.0, 0.5, 0.0), timber).reparent(h, false), false, HideoutDressing.CRATE_TONE)
 
+	if _build_slice: await get_tree().process_frame
 	# Lanterns on the frames, a cooler counterpoint to the pours.
 	for lz in [-4.0, 2.0, 9.0]:
 		for lsx in [-1.0, 1.0]:
@@ -1677,6 +1728,7 @@ func _build_visuals() -> void:
 			var lp: Node3D = _prop(LANTERN_MODEL, Vector3(8.9 * lsx, 3.2, lz), 1.2)
 			if lp:
 				HideoutDressing.finish_lantern(lp)
+		if _build_slice: await get_tree().process_frame
 
 	_camera = get_node_or_null("Camera3D") as Camera3D
 	if _camera:
@@ -1698,10 +1750,18 @@ func _build_visuals() -> void:
 	if _build_slice:
 		for path in [BULL_RIG_MODEL, BULL_WALK_CLIP, BULL_RUN_CLIP, BULL_SIT_CLIPS]:
 			if not ResourceLoader.has_cached(path) and ResourceLoader.exists(path):
+				# A single cold rig load also reads every external texture.
+				# Retain each dependency until the packed scene owns it.
+				for entry in ResourceLoader.get_dependencies(path):
+					var dep := entry.get_slice("::", 2) if entry.contains("::") else entry
+					if ResourceLoader.exists(dep) and not ResourceLoader.has_cached(dep):
+						rig_assets.append(load(dep))
+						await get_tree().process_frame
 				rig_assets.append(load(path))
 				await get_tree().process_frame
 	await _build_bull(timber)
 	rig_assets.clear()
+	if _build_slice and is_instance_valid(_vfilm): _vfilm.show_wait(0.15)
 	if _build_slice: await get_tree().process_frame
 
 	# --- TARGET PRACTICE (skill ep2-range-lesson): three steel plates at 5.8 / 8.8 / 11.8 m down a marked lane.
@@ -1720,6 +1780,7 @@ func _build_visuals() -> void:
 	_visuals.add_child(_helmet_node)
 
 	# --- the hangout: alcove, trophies, armory, Gatling, poster, braziers (see HideoutDressing).
+	if _build_slice and is_instance_valid(_vfilm): _vfilm.show_wait(0.2)
 	_dressing = await HideoutDressing.build(_visuals, _build_slice)
 	_blockers = (_dressing.get("blockers", []) as Array).duplicate()
 	for sx in [-1.0, 1.0]:

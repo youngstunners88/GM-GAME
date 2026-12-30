@@ -46,7 +46,6 @@ const WOMEN: Array = [
 ## The approved Meshy window cast carries its own hair and costume silhouettes. All three are
 ## mounted together; the shipped fallback art stays usable if the streamed cast is incomplete.
 const WINDOW_CAST: Array[String] = ["hotel_window_garnet", "hotel_window_peacock", "hotel_window_violet"]
-const WINDOW_HANDS: Array = ["clasp", "half", "clasp"]      # how each one's hands rest (Ep2TalkArms.RESTS)
 const CAST_Z := -0.42
 const DOORMAN_AT := Vector3(1.3, 0.44, 0.75)
 const CLERK_MODEL := "hotel_receptionist"
@@ -115,15 +114,16 @@ const HOUSE_VOICE_MAX_DB := 2.0
 const HOUSE_HEARD_M := 14.0
 
 const PARLOUR_GIRLS: Array = [
-	# [model, name, height, local position, yaw, how her hands rest (Ep2TalkArms.RESTS)]
-	["hotel_scarlett", "Scarlett", 1.68, Vector3(-1.55, FLOOR_UP, -7.45), -0.15, "half"],   # framed in the doorway, seen from the corridor
-	["hotel_daisy", "Daisy", 1.64, Vector3(-3.1, FLOOR_UP, -7.25), 0.7, "clasp"],
+	# [model, name, height, local position, yaw]
+	["hotel_scarlett", "Scarlett", 1.68, Vector3(-1.55, FLOOR_UP, -7.45), -0.15],   # framed in the doorway, seen from the corridor
+	["hotel_daisy", "Daisy", 1.64, Vector3(-3.1, FLOOR_UP, -7.25), 0.7],
 ]
-## Per girl: the spot she strolls to and back from, the ground speed her walk clip was captured at, and the speed she strolls at.
+## Per girl: the spot she strolls to and back from, and the speed she strolls at.
 const GIRL_STROLL: Array = [
-	[Vector3(-0.95, FLOOR_UP, -7.0), 0.7, 0.6],
-	[Vector3(-2.75, FLOOR_UP, -6.8), 1.28, 0.8],
+	[Vector3(-0.95, FLOOR_UP, -7.0), 0.72],
+	[Vector3(-2.75, FLOOR_UP, -6.8), 0.8],
 ]
+const LADY_PACE := 0.85                                 # m/s the women's walk is built for
 const GIRL_IDLE_GAP := Vector2(6.0, 11.0)               # s between one girl's idle variations
 const GIRL_STROLL_GAP := Vector2(11.0, 19.0)            # s between her strolls
 const GIRL_ROOM := 0.95                                 # m kept between a stroll's end and Lil Blunt
@@ -767,6 +767,20 @@ func _keep_gestures_in_window(folk: Ep2TownFolk) -> void:
 	folk.play_clip("Idle")
 
 
+## Her own stand, gestures and walk; `model` is one of the five women's.
+static func teach(f: Ep2TownFolk, model: String) -> bool:
+	return Ep2LadyMoves.install(f, way_of(model), LADY_PACE)
+
+
+static func way_of(model: String) -> String:
+	return model.trim_prefix("hotel_window_").trim_prefix("hotel_")
+
+
+## The five women's models.
+static func ladies() -> Array:
+	return WINDOW_CAST + PARLOUR_GIRLS.map(func(row: Array) -> String: return row[0])
+
+
 func _spawn_girl(i: int) -> void:
 	var row: Array = PARLOUR_GIRLS[i]
 	var f: Ep2TownFolk = _person(PEOPLE + str(row[0]) + ".glb", row[3], float(row[2]))
@@ -776,8 +790,7 @@ func _spawn_girl(i: int) -> void:
 	f.procedural_bob = false
 	f.turn_rate = 3.5
 	f.max_turn_deg_s = 100.0
-	f.walk_clip_speed = float(GIRL_STROLL[i][1])
-	Ep2TalkArms.install(f, str(row[5]), 1.0, ["Idle", "Talk", "Greet", "Shift"])
+	teach(f, str(row[0]))
 	f.play_clip("Idle")
 	var player: AnimationPlayer = f.anim_player()
 	if player != null and player.current_animation != "":
@@ -789,7 +802,7 @@ func _spawn_girl(i: int) -> void:
 		(sk as Skeleton3D).add_child(look)
 		break
 	girls.append({"folk": f, "name": str(row[1]), "look": look, "voice": _voice_player((row[3] as Vector3) + Vector3(0, 1.5, 0), 4.0),
-		"spots": [row[3], GIRL_STROLL[i][0]], "at": 0, "pace": float(GIRL_STROLL[i][2]), "home_yaw": float(row[4]), "turning": false, "talk_left": 0.0,
+		"spots": [row[3], GIRL_STROLL[i][0]], "at": 0, "pace": float(GIRL_STROLL[i][1]), "home_yaw": float(row[4]), "turning": false, "talk_left": 0.0,
 		"idle_in": 3.0 + 3.5 * float(i), "stroll_in": 8.0 + 6.0 * float(i)})
 
 
@@ -813,7 +826,7 @@ func _spawn_woman(i: int) -> void:
 		f.clip_blend = 0.24
 		f.turn_rate = 3.2
 		f.max_turn_deg_s = 95.0
-		Ep2TalkArms.install(f, str(WINDOW_HANDS[i]))
+		teach(f, asset)
 	f.name = "WindowWoman%d" % i
 	f.face_yaw(0.0)                                  # out of the window, toward the street
 	var look := Ep2HeadTrack.new()
@@ -884,6 +897,7 @@ func tick(delta: float, player: Vector3, look_yaw: float, story_busy: bool = fal
 			f.face_point(l)                       # he came up: she turns round from the window to him
 		else:
 			f.face_yaw(0.0)
+		Ep2LadyMoves.step_round(f)
 		wm.cd = maxf(0.0, float(wm.cd) - delta)
 		var to_win: Vector3 = (win - eye)
 		var flat := Vector3(to_win.x, 0.0, to_win.z)
@@ -1010,8 +1024,7 @@ func _call(wm: Dictionary) -> void:
 	var f: Ep2TownFolk = wm.folk
 	var pick: int = _rng.randi_range(0, 3)
 	if window_cast_ready:
-		# The window is narrow: a compact wave or talking gesture reads better than a broad cheer.
-		f.gesture("Talk" if pick == 2 else "Greet", 0.86 + 0.04 * float(wm.window), 0.22)
+		f.gesture(["Greet", "Kiss", "Beckon", "Shift"][pick], 0.92 + 0.05 * float(wm.window), 0.3)
 	else:
 		f.gesture(["Greet", "Greet", "Cheer", "Clap"][pick])
 	if _audio != null:
@@ -1320,7 +1333,7 @@ func _girl_life(g: Dictionary, delta: float, l: Vector3, near: bool) -> void:
 			f.hold_clip("Idle")
 	elif off > GIRL_TURN_START and free:
 		g.turning = true
-		f.hold_clip("Walk")
+		f.hold_clip("StepRound")
 	else:
 		f.face_yaw(f.rotation.y)
 	if speaking and free and not g.turning:

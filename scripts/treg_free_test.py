@@ -3,7 +3,7 @@
 import base64
 import json
 
-from treg_free import expiry, free_id, key_problem, page_text, read_options
+from treg_free import compact, expiry, free_id, key_problem, page_text, read_options
 
 
 def key(claims):
@@ -39,4 +39,10 @@ for bad in (["--max"], ["--max", "x"], ["--all", "1"]):
         raise AssertionError("accepted " + str(bad))
     except ValueError:
         pass
+videos = [{"url": "https://v/" + "x" * 400, "avatarUrl": "a", "desc": "d" * 500, "thumbnail": "t", "n": 0}] * 12
+slimmed = json.loads(compact(json.dumps({"output": {"videos": videos}, "raw": {"a": 1}, "_treg": {}})))
+assert list(slimmed) == ["output"] and len(slimmed["output"]["videos"]) == 10
+first = slimmed["output"]["videos"][0]
+assert sorted(first) == ["desc", "n", "url"] and len(first["desc"]) == 303 and len(first["url"]) == 410
+assert compact("not json") == "not json"
 print("treg_free: ok")

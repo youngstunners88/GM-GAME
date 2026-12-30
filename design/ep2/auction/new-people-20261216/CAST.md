@@ -22,3 +22,10 @@
 | auction_browndress | auction_browndress.glb | kept founder GLB `auction chick3.glb`: older brown dress and hat, cameo brooch, 1.60 m | auction_dowager | porch | 3.00, 3.92 |
 | auction_greysuit | auction_greysuit.glb | kept founder GLB `auctionchick4.glb`: grey skirt suit, white hat, gold locket, 1.66 m | auction_bankerwife | women_right | 7.10, 10.90 |
 | auction_gothic | auction_gothic.glb | kept founder GLB `auction chick5.glb`: black gothic tiered dress, feathered veiled hat, 1.67 m | auction_bankerwife | benches_left | -7.10, 16.50 |
+
+## 2026-12-29: the seven built at home are now Tripo people
+auction_baron, auction_banker, auction_magnate, auction_dowager, auction_heiress, auction_bankerwife and auction_widow were
+replaced under the same file names with founder-account Tripo H3.5 models (4K, Ultra Mesh), 2048 px colour texture,
+re-rigged and retargeted (skill `ep2-tripo-crowd-rig`). Ids, marks, voices and heights are unchanged. The descriptions above
+are of the earlier MPFB2 versions where they differ. Standing clips keep hips and legs still; Rest replays Idle.
+Proof: `tripo7-20261229/`.

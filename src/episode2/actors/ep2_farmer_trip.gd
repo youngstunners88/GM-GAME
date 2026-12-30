@@ -18,6 +18,15 @@ var worker: Ep2TownPeople.Person
 var parcel: Node3D
 var _crowd: Ep2TownPeople
 var _collision: Array=[]
+var _his_circle: Array=[]                          # him on foot beside her, in the town survey only while he stands there
+var _said: AudioStreamPlayer3D
+var _met: int=0
+var _word_due: bool=false                       # he has looked up at him and waits for whoever is talking to finish
+const HIS_R := .28
+## What he says when Lil Blunt walks up: the recorded greeting that remembers him, or until that take exists the end of his line from the road.
+const REMEMBERS := "town_farmer_remembers"
+const FROM_THE_ROAD := "res://src/episode2/extras/audio/town/vo_cart_man_room.ogg"
+const ANSWER := "vo_lb_cart.mp3"
 
 func enter_town(room: GoldTownChamber,woods: Node,saved: Dictionary={}) -> void:
 	if phase==AWAY or (town==room and is_instance_valid(cart)):return
@@ -66,6 +75,8 @@ func leave_for_auction() -> Ep2RoadCart:
 			_set_on_counter()
 			if worker!=null and is_instance_valid(worker.folk):worker.folk.drop_prop("FarmerDelivery")
 	if leaving!=null:
+		if is_instance_valid(_said):_said.queue_free()
+		leaving.reset_seat()
 		leaving.drink_at_trough=false
 		if leaving.get_parent()!=null:leaving.get_parent().remove_child(leaving)
 	var home: GoldTownChamber=town
@@ -144,9 +155,48 @@ func tick(session: Node,delta: float) -> void:
 	else:
 		cart.advance_motion(delta,0)
 		_business(delta)
+		_neighbourly(session,delta)
 	_update_collision()
 
+## Lil Blunt comes up to him at the trough: he looks up from the brush, lifts a hand and has a word; Lil Blunt answers the first time.
+func _neighbourly(session: Node,delta: float) -> void:
+	var here: bool=session._active==town and town.has_player_control()
+	var him: Vector3=cart.to_local(town._player_pos) if here and absf(town._player_pos.y-cart.position.y)<1.0 else Vector3.INF
+	if cart.attend(delta,him):
+		_met+=1
+		_word_due=true
+	if not him.is_finite() or not cart.on_foot() or him.distance_to(cart.groom.spot())>Ep2FarmerGroom.FORGETS_M:_word_due=false
+	if not _word_due:return
+	var am: Node=town.get_node_or_null("/root/AudioManager")
+	if am!=null and am.is_voice_playing() or Ep2LbSays.busy(town):return
+	if not is_instance_valid(_said):
+		_said=AudioStreamPlayer3D.new()
+		_said.name="FarmerSays"
+		_said.unit_size=6.0
+		_said.max_distance=22.0
+		cart.add_child(_said)
+	if _said.playing:return
+	_word_due=false
+	_said.position=cart.groom.spot()+Vector3(0,1.6,0)
+	var take: AudioStream=Ep2TownVoiceBank.stream(REMEMBERS)
+	if take==null and ResourceLoader.exists(FROM_THE_ROAD):take=load(FROM_THE_ROAD)
+	if take==null:return
+	cart.groom.talk_left=maxf(cart.groom.talk_left,take.get_length()+2.0)
+	Ep2Speech.play_3d(_said,take,him.distance_to(cart.groom.spot()))
+	if _met==1:
+		town.get_tree().create_timer(take.get_length()+.25,false).timeout.connect(_answer)
+
+func _answer() -> void:
+	if not is_instance_valid(town) or not is_instance_valid(cart) or not town.has_player_control():return
+	var am: Node=town.get_node_or_null("/root/AudioManager")
+	if am!=null and not am.is_voice_playing() and not Ep2LbSays.busy(town):am.play_voice(ANSWER)
+
 func _update_collision() -> void:
+	if cart.on_foot() and cart.groom.clock>=Ep2FarmerGroom.settled():
+		var spot: Vector3=cart.transform*cart.groom.spot()
+		if _his_circle.is_empty() and Vector2(town._player_pos.x-spot.x,town._player_pos.z-spot.z).length()>HIS_R+.4:
+			_his_circle=[Vector2(spot.x,spot.z),HIS_R]
+			town._town_col.props.append(_his_circle)
 	for row in _collision:
 		var at: Vector3=cart.position+cart.basis*Vector3(0,0,row[1])
 		row[0][0]=Vector2(at.x,at.z)
@@ -276,7 +326,7 @@ func _carry() -> void:
 func snapshot() -> Dictionary:
 	var path: Array=[]
 	for point in points:path.append([point.x,point.y,point.z])
-	var record: Dictionary={"id":"road_farmer","phase":phase,"s":travelled,"timer":timer,"path":path,"distance":cart.distance_m,"clock":cart._time,"greeting":cart.greeting_time,"delivered":delivered}
+	var record: Dictionary={"id":"road_farmer","phase":phase,"s":travelled,"timer":timer,"path":path,"distance":cart.distance_m,"clock":cart._time,"greeting":cart.greeting_time,"delivered":delivered,"on_foot":cart.groom.clock if cart.groom!=null else 0.0,"met":_met}
 	if phase=="interrupted" and is_instance_valid(parcel):record["dropped_position"]=[parcel.position.x,parcel.position.y,parcel.position.z]
 	if worker!=null and is_instance_valid(worker.folk):
 		var goals: Array=[]
@@ -322,6 +372,9 @@ func _restore(data: Dictionary) -> void:
 	cart.distance_m=_number(data.get("distance",0),0,0,10000000)
 	cart._time=_number(data.get("clock",0),0,0,10000000)
 	cart.greeting_time=_number(data.get("greeting",-1),-1,-1,3)
+	_met=int(_number(data.get("met",0),0,0,1000))
+	if cart.groom!=null and phase!="inbound":          # a save from before he ever climbed down finds him already at her side
+		cart.groom.clock=_number(data.get("on_foot",Ep2FarmerGroom.settled()),Ep2FarmerGroom.settled(),0,1e7)
 	if delivered:
 		parcel.reparent(town._visuals,false)
 		parcel.position=Ep2GoldTown.local_to_world("Bldg_A",Ep2GoldTown.WALKIN_SHOPS.Bldg_A[1]+Vector3(0,1.10,-.05))
@@ -358,6 +411,10 @@ func clear() -> void:
 	if worker!=null and _crowd!=null:_crowd.release_delivery(worker)
 	if is_instance_valid(town):
 		for row in _collision:town._town_col.props.erase(row[0])
+		if not _his_circle.is_empty():town._town_col.props.erase(_his_circle)
+	_his_circle=[]
+	_met=0
+	_word_due=false
 	worker=null
 	cart=null
 	town=null

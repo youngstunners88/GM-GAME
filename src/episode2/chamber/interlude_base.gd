@@ -1000,11 +1000,36 @@ func _move_player(delta: float) -> void:
 	if not _moving:
 		return
 	var speed: float = _current_speed()
-	var next: Vector3 = _collide(_player_pos + wish * speed * delta)
+	var next: Vector3 = _kept_near(_player_pos, _collide(_player_pos + wish * speed * delta))
 	_player_pos.x = next.x
 	_player_pos.z = next.z
 	_player_yaw = lerp_angle(_player_yaw, atan2(wish.x, wish.z), clampf(12.0 * delta, 0.0, 1.0))
 	_walk_phase += delta * (13.0 if _run_input else 9.5)
+
+
+## A man who is speaking to Lil Blunt keeps him: he may look about, step round him and come closer, and no step takes him away.
+const KEEP_R := 3.2                        # m from the speaker he moves freely in; from further off he can only come nearer
+const PRESENCE_R := 10.0                   # further off than this nobody is speaking to him face to face
+
+
+## Where the man who keeps Lil Blunt now stands (world), or Vector3.INF. A room with such people overrides it.
+func _kept_by() -> Vector3:
+	return Vector3.INF
+
+
+func _kept_near(from: Vector3, to: Vector3) -> Vector3:
+	var who: Vector3 = _kept_by()
+	if who == Vector3.INF:
+		return to
+	var at := Vector2(who.x, who.z)
+	var was: float = at.distance_to(Vector2(from.x, from.z))
+	var most: float = maxf(KEEP_R, was)
+	var out: Vector2 = Vector2(to.x, to.z) - at
+	if was > PRESENCE_R or out.length() <= most:
+		return to
+	var round_him: Vector2 = at + out.normalized() * most
+	var held: Vector3 = _collide(Vector3(round_him.x, to.y, round_him.y))
+	return held if at.distance_to(Vector2(held.x, held.z)) <= most + 0.01 else from
 
 
 ## Shift on horseback pushes the horse into a gallop: its own pace times this.

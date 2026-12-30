@@ -245,16 +245,18 @@ static func _in_hand(hand: Node3D, node: Node3D) -> Transform3D:
 
 ## The first finger is torn and burnt dark where the trigger was cut away: that part comes off and a whole leather
 ## finger rises out of the knuckle in its place.
-static func mend_finger(hand: Node3D, left: bool) -> void:
+static func mend_finger(hand: Node3D, left: bool, reach: float = 1.0) -> void:
 	var a: Vector3 = Ep2ArmoryGunView._side(FINGER[0], left)
 	var b: Vector3 = Ep2ArmoryGunView._side(FINGER[1], left)
 	var along: Vector3 = (b - a).normalized()
 	var root: float = a.distance_to(b) * 0.12
-	_drop(hand, func(p: Vector3) -> bool:
-		var t: float = (p - a).dot(along)
-		return t > root and (p - a - along * t).length() < FINGER_R * 2.1,
-	func(p: Vector3) -> bool:
-		return (p - Geometry3D.get_closest_point_to_segment(p, a, b)).length() < BURNT_R)
+	if reach >= 1.0:                                     # a trigger hand comes with its finger already off
+		_drop(hand, func(p: Vector3) -> bool:
+			var t: float = (p - a).dot(along)
+			return t > root and (p - a - along * t).length() < FINGER_R * 2.1,
+		func(p: Vector3) -> bool:
+			return (p - Geometry3D.get_closest_point_to_segment(p, a, b)).length() < BURNT_R)
+	b = a.lerp(b, reach)
 	var x: Vector3 = along.cross(Vector3.UP).normalized()
 	var y: Vector3 = x.cross(along)
 	var rings: Array = []
@@ -362,7 +364,33 @@ static func warm_bare_fist(left: bool) -> void:
 	hand.free()
 
 
-static func _fill_first_finger(hand: Node3D, left: bool) -> MeshInstance3D:
+## A fist closed round a fore-end: the pistol's left-over pieces come off and the burnt leather is clean.
+static func support_fist(hand: Node3D, left: bool) -> void:
+	var glove_mesh: MeshInstance3D = hand.find_children("*", "MeshInstance3D", true, false)[0]
+	if not _support.has(left):
+		_support[left] = _without_gun(glove_mesh.mesh, _in_hand(hand, glove_mesh), left)
+	glove_mesh.set_meta("glove", glove_mesh.get_meta("glove", glove_mesh.mesh))
+	glove_mesh.mesh = _support[left]
+
+
+## How far along the straight first finger a hand on a trigger reaches: the tip bends just past the blade.
+const TRIGGER_REACH := 0.42
+
+
+## The hand on a trigger: the pistol's left-over pieces come off, and the first finger is whole and straight.
+static func trigger_fist(hand: Node3D, left: bool) -> void:
+	var glove_mesh: MeshInstance3D = hand.find_children("*", "MeshInstance3D", true, false)[0]
+	if not _support.has(left):
+		_support[left] = _without_gun(glove_mesh.mesh, _in_hand(hand, glove_mesh), left, true)
+	glove_mesh.set_meta("glove", glove_mesh.get_meta("glove", glove_mesh.mesh))
+	glove_mesh.mesh = _support[left]
+	mend_finger(hand, left, TRIGGER_REACH)
+
+
+static var _support: Dictionary = {}
+
+
+static func _fill_first_finger(hand: Node3D, left: bool, size: float = 1.0) -> MeshInstance3D:
 	var rings: Array = []
 	var last: int = FIRST_FINGER.size() - 1
 	for i in FIRST_FINGER.size():
@@ -372,12 +400,12 @@ static func _fill_first_finger(hand: Node3D, left: bool) -> MeshInstance3D:
 		var ring := PackedVector3Array()
 		for k in 12:
 			var turn: float = TAU * float(k) / 12.0
-			ring.append(Ep2ArmoryGunView._side(FIRST_FINGER[i] + (side * cos(turn) * FIRST_FINGER_R.x + Vector3.UP * sin(turn) * FIRST_FINGER_R.y) * full, left))
+			ring.append(Ep2ArmoryGunView._side(FIRST_FINGER[i] + (side * cos(turn) * FIRST_FINGER_R.x + Vector3.UP * sin(turn) * FIRST_FINGER_R.y) * full * size, left))
 		rings.append(ring)
 	return _leather_piece(hand, "FingerLeather", rings)
 
 
-static func _without_gun(mesh: Mesh, to_hand: Transform3D, left: bool) -> ArrayMesh:
+static func _without_gun(mesh: Mesh, to_hand: Transform3D, left: bool, no_finger: bool = false) -> ArrayMesh:
 	var a: Array = mesh.surface_get_arrays(0)
 	var own: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var v: PackedVector3Array = to_hand * own
@@ -399,6 +427,8 @@ static func _without_gun(mesh: Mesh, to_hand: Transform3D, left: bool) -> ArrayM
 		var c: Array[int] = [i0, idx[t + 1], idx[t + 2]]
 		if not (box.has_point(v[c[0]]) and box.has_point(v[c[1]]) and box.has_point(v[c[2]])):
 			kept.append_array(c)
+			continue
+		if no_finger:
 			continue
 		var n: Vector3 = (v[c[1]] - v[c[0]]).cross(v[c[2]] - v[c[0]]).abs()
 		for i in c:
@@ -803,6 +833,7 @@ static func _cut_at_bracer(hand: Node3D, from: Vector3, out: Vector3) -> void:
 			a[Mesh.ARRAY_INDEX] = kept
 			trimmed.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 			trimmed.surface_set_material(s, mi.mesh.surface_get_material(s))
+		trimmed.set_meta("glove", mi.mesh)                          # the whole glove this one is cut from
 		_cuts[mi.mesh] = trimmed
 		mi.mesh = trimmed
 

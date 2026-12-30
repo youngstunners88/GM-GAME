@@ -26,6 +26,22 @@ const LINES: Dictionary = {
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/trail_lb_unhorse.ogg"
 	},
+	"trail_lb_take_horse": {
+		"speaker": "lil_blunt",
+		"text": "One of Hammer's horses, huh? Finders keepers, Jack. Come on, girl, you ride with the chill side now.",
+		"seconds": 6.705042,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/trail_lb_take_horse.ogg"
+	},
+	"trail_lb_take_horse_hurt": {
+		"speaker": "lil_blunt",
+		"text": "Hammer's horse, my ride. Thanks, Jack! Sorry about the bullet, girl. Let's get you to Logan.",
+		"seconds": 6.605,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/trail_lb_take_horse_hurt.ogg"
+	},
 	"trail_lb_lake": {
 		"speaker": "lil_blunt",
 		"text": "Logan's Lake. Easy now. Drink, then I go see Logan.",
@@ -1617,6 +1633,30 @@ const LINES: Dictionary = {
 		"start_seconds": 0.030167,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/river_rich_dock.ogg"
+	},
+	"river_rich_board": {
+		"speaker": "rich",
+		"text": "This one's for you, Lil Blunt. Wheels like a 4x4, she'll climb that ridge and have you at Logan's Lake in no time. Two BTC and she's yours.",
+		"seconds": 10.005042,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/river_rich_board.ogg"
+	},
+	"river_rich_board_short": {
+		"speaker": "rich",
+		"text": "Two BTC, Lil Blunt. She'll be right here when you've got it.",
+		"seconds": 4.505,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/river_rich_board_short.ogg"
+	},
+	"river_rich_board_sold": {
+		"speaker": "rich",
+		"text": "She's all yours. Mind the bends.",
+		"seconds": 2.319625,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/river_rich_board_sold.ogg"
 	},
 	"auction_renegade_1": {
 		"speaker": "renegade",

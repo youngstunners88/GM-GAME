@@ -89,6 +89,7 @@ same commit — a manifest that lies is worse than none.
 **Before starting any task, find its row in `.claude/ROUTING.md`** (task -> files to open -> skills to load). Rows are long, so search
 with two or three words from the request instead of reading the whole file, and try other words before deciding there is no row:
 `python3 scripts/find-route.py horse saddle stable`. New rows go in that file, never here.
+Which file owns a system, a landmark's true place, a character's model, faults already repaired: `docs/repository-intelligence/START-HERE.md`.
 
 **Most skills are not listed, to save tokens.** A skill named anywhere but missing from your skill list is still on disk: Read
 `.claude/skills/<name>/SKILL.md`. The `route-*` skills cover the groups. After adding or renaming a skill run

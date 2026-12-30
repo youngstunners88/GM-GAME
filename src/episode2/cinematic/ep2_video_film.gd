@@ -27,8 +27,15 @@ const HOLD_PUSH_IN := 1.06
 const HOLD_PUSH_SECONDS := 5.0
 const WAIT_BAR_AFTER := 0.5
 const WAIT_BAR_SIZE := Vector2(260.0, 6.0)
+## A browser-played film that stops advancing this long (real seconds, tab in view) is given up.
+const NATIVE_STALL := 10.0
+var _html: JavaScriptObject = null    # set = the browser draws this film (Ep2HtmlVideo)
+var _html_src: String = ""
+var _moved_at_ms: int = 0
 var _last_frame: TextureRect = null
 var _wait_bar: ColorRect = null
+var _wait_fraction := 0.0
+var _waiting := false
 var _wait_since_ms: int = 0
 var _video: VideoStreamPlayer = null
 var _t: float = 0.0
@@ -76,7 +83,18 @@ func prepare_file(file_path: String, length_seconds: float) -> bool:
 	return _build(stream)
 
 
-func _build(stream: VideoStream) -> bool:
+## A film the browser plays itself, over the canvas. Same contract as prepare().
+func prepare_html(src: String, length_seconds: float) -> bool:
+	seconds = length_seconds
+	_html = Ep2HtmlVideo.api()
+	if _html == null:
+		return false
+	_html_src = src
+	_add_backdrop()
+	return true
+
+
+func _add_backdrop() -> void:
 	layer = 40                       # above the HUD and every gameplay layer
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var bg := ColorRect.new()
@@ -85,6 +103,10 @@ func _build(stream: VideoStream) -> bool:
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 	_bg = bg
+
+
+func _build(stream: VideoStream) -> bool:
+	_add_backdrop()
 	_video = VideoStreamPlayer.new()
 	_video.name = "Ep2Film"
 	_video.stream = stream
@@ -125,18 +147,35 @@ func _letterbox() -> void:
 	if _last_frame != null:
 		_last_frame.position = _video.position
 		_last_frame.size = _video.size
+		_last_frame.pivot_offset = _last_frame.size * 0.5
+	if _wait_bar != null:
+		_layout_wait_bar()
 
 
 func start() -> void:
-	if _done or _video == null:
+	if _done or (_video == null and _html == null):
 		return
 	_mute_music()
 	_letterbox()
 	_real_start_ms = Time.get_ticks_msec()
+	if _html != null:
+		_moved_at_ms = _real_start_ms
+		_html.open(_html_src)
+		_html_volume()
+		_html.play()
+		return
 	_video.play()
 
 
+## The browser's sound is outside the engine's mixer: it follows the Master bus.
+func _html_volume() -> void:
+	var muted: bool = AudioServer.is_bus_mute(0)
+	_html.volume(0.0 if muted else db_to_linear(AudioServer.get_bus_volume_db(0)))
+
+
 func _process(delta: float) -> void:
+	if _waiting:
+		show_wait(0.0)
 	if _finishing:
 		_black_frames += 1
 		_try_emit_finished()
@@ -158,7 +197,10 @@ func step(delta: float) -> void:
 	if _done:
 		return
 	_t += delta
-	if Input.is_action_pressed(SKIP_ACTION):
+	var held: bool = Input.is_action_pressed(SKIP_ACTION)
+	if _html != null:
+		held = held or bool(_html.skipHeld())
+	if held:
 		if _skip_armed:
 			_skip_held += delta
 			if _skip_held >= SKIP_HOLD:
@@ -171,6 +213,9 @@ func step(delta: float) -> void:
 			_skip_armed = true
 	if _video and is_instance_valid(_video) and _video.is_playing():
 		_last_pos = maxf(_last_pos, _video.stream_position)
+	if _html != null:
+		_step_html()
+		return
 	_check_stall()
 	if _stall_at >= 0.0 and _t >= _stall_at + 2.5:
 		finish_reason = "stall"
@@ -178,6 +223,30 @@ func step(delta: float) -> void:
 		return
 	if _t >= seconds + GRACE:
 		finish_reason = "clock_guard"
+		_finish()
+
+
+## The browser's clock is the film's clock: a film that is buffering is waited for, not cut off by the game's.
+func _step_html() -> void:
+	var now: int = Time.get_ticks_msec()
+	var pos: float = float(_html.position())
+	if pos > _last_pos + 0.01:
+		_last_pos = pos
+		_moved_at_ms = now
+	_html_volume()
+	var touch: bool = not TouchUi.keys_shown()
+	var mode: int = Ep2HtmlVideo.SKIP_OFF
+	if _t >= SKIP_SHOW_AT:
+		if touch:
+			mode = Ep2HtmlVideo.SKIP_BUTTON
+		elif _t < 5.0:
+			mode = Ep2HtmlVideo.SKIP_HINT
+	_html.skip(mode)
+	if bool(_html.ended()):
+		_on_player_finished()
+	elif bool(_html.broken()) or now - _moved_at_ms > int(NATIVE_STALL * 1000.0):
+		print("[VIDEO] Ep2 film: the browser could not play it (stopped at %.1f s). Continuing." % _last_pos)
+		finish_reason = "stall"
 		_finish()
 
 
@@ -197,7 +266,7 @@ func is_finishing() -> bool: return _finishing
 ## True while a deliberate skip is possible: the picture is up, the film is not ending, and SKIP_SHOW_AT seconds have run.
 ## The touch layer shows its one SKIP button (profile `ep2_film`, action `jump`, hold ring SKIP_HOLD long) exactly then.
 func is_skippable() -> bool:
-	return not _done and not _finishing and _video != null and _t >= SKIP_SHOW_AT
+	return not _done and not _finishing and (_video != null or _html != null) and _t >= SKIP_SHOW_AT
 func elapsed() -> float: return _t
 
 
@@ -238,9 +307,20 @@ func _finish() -> void:
 	_done = true
 	print("[VIDEO] Ep2 film: finished at clock %.1f s, stream pos %.1f s" % [_t, _video.stream_position if _video and is_instance_valid(_video) else -1.0])
 	var video_t: float = film_end_position()
+	if _html != null:
+		_html.close()
+		if hold_picture:
+			_waiting = true
+			_wait_since_ms = Time.get_ticks_msec()
 	if _video and is_instance_valid(_video):
 		if hold_picture:
-			_keep_picture()
+			_waiting = true
+			_wait_since_ms = Time.get_ticks_msec()
+			# The decoder rewinds on EOS. Never bind its cleared texture as a still.
+			if finish_reason in ["end", "decoder_early", "stall"]:
+				_video.visible = false
+			else:
+				_keep_picture()
 		else:
 			_video.stop()
 			_video.visible = false
@@ -277,22 +357,32 @@ func is_holding_picture() -> bool:
 
 
 ## 0..1 of what the owner is making ready behind the held picture. A thin bar shows it once the wait is long enough to notice.
-func show_wait(fraction: float) -> void:
-	if _last_frame == null or Time.get_ticks_msec() - _wait_since_ms < int(WAIT_BAR_AFTER * 1000.0):
+func show_wait(fraction: float, draw_now: bool = false) -> void:
+	if not _waiting:
+		return
+	_wait_fraction = maxf(_wait_fraction, clampf(fraction, 0.0, 1.0))
+	if not draw_now and Time.get_ticks_msec() - _wait_since_ms < int(WAIT_BAR_AFTER * 1000.0):
 		return
 	if _wait_bar == null:
 		var back := ColorRect.new()
 		back.color = Color(0.18, 0.12, 0.08)
-		back.size = WAIT_BAR_SIZE
-		var view: Vector2 = get_viewport().get_visible_rect().size
-		back.position = Vector2((view.x - WAIT_BAR_SIZE.x) * 0.5, view.y - 42.0)
 		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_wait_bar = ColorRect.new()
 		_wait_bar.color = Color(1.0, 0.72, 0.25)
 		_wait_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		back.add_child(_wait_bar)
 		add_child(back)
-	_wait_bar.size = Vector2(maxf(_wait_bar.size.x, WAIT_BAR_SIZE.x * clampf(fraction, 0.0, 1.0)), WAIT_BAR_SIZE.y)
+		_layout_wait_bar()
+	var width: float = _wait_bar.get_parent().size.x
+	_wait_bar.size = Vector2(width * _wait_fraction, WAIT_BAR_SIZE.y)
+
+
+func _layout_wait_bar() -> void:
+	var back := _wait_bar.get_parent() as ColorRect
+	var view := get_viewport().get_visible_rect().size
+	back.size = Vector2(minf(WAIT_BAR_SIZE.x, view.x * 0.8), WAIT_BAR_SIZE.y)
+	back.position = Vector2((view.x - back.size.x) * 0.5, maxf(0.0, view.y - 42.0))
+	_wait_bar.size.x = _wait_fraction * back.size.x
 
 
 ## Where the film's picture/sound is right now, in film seconds. Uses the decoder's own clock while it is still
@@ -303,7 +393,9 @@ func film_end_position() -> float:
 	if _video and is_instance_valid(_video):
 		pos = maxf(_video.stream_position, 0.0)
 	if pos < 0.25:
-		pos = minf(_t, seconds)
+		# Theora resets to zero before emitting finished. Physics time can
+		# lag behind the last decoded frame on a busy machine.
+		pos = _last_pos if _last_pos >= 0.25 else minf(_t, seconds)
 	return pos
 
 
@@ -344,6 +436,7 @@ func _try_emit_finished() -> void:
 
 ## After the owner has built its scene behind the film: dissolve the black (or the held picture) and free the film.
 func release(seconds: float = 0.8) -> void:
+	_waiting = false
 	if _bg == null or not is_inside_tree():
 		queue_free()
 		return
@@ -387,5 +480,7 @@ func _unmute_music() -> void:
 
 func _exit_tree() -> void:
 	# Never leave the Music bus muted if we are torn down off the normal path.
+	if _html != null and not _done:
+		_html.close()
 	_unmute_music()
 	start_song()        # ...nor the room silent: a deferred theme nobody started still comes in
