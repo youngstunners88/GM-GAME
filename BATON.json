@@ -1411,7 +1411,7 @@
       "since": 1798296450.5199106
     },
     "acct-dc90a8": {
-      "seen": 1798628848.1309457,
+      "seen": 1798633736.9627504,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0,
@@ -1442,6 +1442,13 @@
       "session": "d970ad93-3332-57c9-975e-70d23eb88f8b",
       "state": "working",
       "at": 1798628848.130949
+    },
+    "claude/sleepy-archimedes-fezl2d": {
+      "brief": "Task: fix the founder's 2026-12-30 doc 'Inferno issues in bar' (Drive 1VKYmuKL_EPX-1XxK-MfR_SlXDBVDXBjuWV-JQ3iMbGI). (A) At the bar Inferno drinks through the man/woman drinking there, and he still walks through the back end of the horse and through the bar floor. (B) Logan's Lake music must play on until the river battle is done AND the horse is mounted again (river_cover.gd _on_setup calls leave_lake). (C) Rich and Utah look spastic. (D) Replace the new ridge-to-dock ramp: the board is heaved up with the crane rope; give the board golden edging; a rolling sound; Lil Blunt walks up and gets on it; he says thank you when he buys it, is excited riding (it reminds him of home on Uranus), more excited and doing skater kicks down the steep hill, sad when he leaves it at Logan's by his horse. Context: src/episode2; skills gm-game-episode2-cowboy-skateboard-return, ep2-bar-fixes-1226, ep2-town-solids. Constraints: front page locked; spoken lines recorded in existing voices; no comment history. Done: a gate with a number per item, before/after captures, STATUS.md, ship.py ready. One commit per step.",
+      "holder": "acct-dc90a8",
+      "session": "d39c5b28-a445-5c85-a393-8620da87142b",
+      "state": "working",
+      "at": 1798633736.9627542
     }
   },
   "playtest": {
