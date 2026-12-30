@@ -1175,6 +1175,10 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_look_warm_test.tscn > ep2-look-warm.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-look-warm.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-look-warm.log | head -40; tail -12 ep2-look-warm.log; exit 1; }
           grep -q 'EP2_LOOK_WARM: ALL PASS' ep2-look-warm.log || { echo "GATE_MISSING ep2-look-warm.log: EP2_LOOK_WARM: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-look-warm.log | head -30; tail -8 ep2-look-warm.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-look-warm.log; then exit 1; fi
+          # the lift, woods and town are built while the loading picture is up, and the lift's forest casts no shadows from down the shaft
+          timeout 400 "$GODOT_BIN" --headless res://tests/ep2_rooms_ahead_test.tscn > ep2-rooms-ahead.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-rooms-ahead.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-rooms-ahead.log | head -40; tail -12 ep2-rooms-ahead.log; exit 1; }
+          grep -q 'EP2_ROOMS_AHEAD: 12 checks, 0 FAIL' ep2-rooms-ahead.log || { echo "GATE_MISSING ep2-rooms-ahead.log: EP2_ROOMS_AHEAD: 12 checks, 0 FAIL"; tail -8 ep2-rooms-ahead.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-rooms-ahead.log; then exit 1; fi
           # every horse's planted hooves stay put at the pace it travels (walk, long walk, trot, gallop), carriage teams included
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_horse_gait_test.tscn > ep2-horse-gait.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-horse-gait.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-horse-gait.log | head -40; tail -12 ep2-horse-gait.log; exit 1; }
           grep -q 'EP2_HORSE_GAIT: 30 checks, 0 FAIL' ep2-horse-gait.log || { echo "GATE_MISSING ep2-horse-gait.log: EP2_HORSE_GAIT: 30 checks, 0 FAIL"; tail -8 ep2-horse-gait.log; exit 1; }

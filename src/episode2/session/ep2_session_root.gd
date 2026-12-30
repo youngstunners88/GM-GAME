@@ -438,7 +438,7 @@ var _pb_vp: SubViewport = null
 var _surface: WoodsQuadChamber
 var _surface_view: SubViewport
 
-func _prepare_surface() -> void:
+func _prepare_surface(budget_ms: float = 1.0) -> void:
 	if not is_instance_valid(_surface):
 		_surface_view = SubViewport.new()
 		_surface_view.own_world_3d = true
@@ -450,9 +450,63 @@ func _prepare_surface() -> void:
 		_surface_view.add_child(_surface)
 		_surface.prebuild_begin()
 	elif _surface.is_prebuilding():
-		_surface.prebuild_step(1.0)
+		_surface.prebuild_step(budget_ms)
 		if not _surface.has_build_steps():
 			_draw_hidden_room(_surface_view, _surface, false)
+
+
+## The longest the loading picture is held for the rooms ahead, and the longest of that spent waiting for the streamed pack.
+const AHEAD_LIMIT_MS := 240000
+const AHEAD_PACK_MS := 30000
+var _ahead_since_ms: int = 0
+var _ahead_lift_draws: int = 0
+
+## Builds the lift, then the woods and town, while a still picture covers the screen, so neither is built while he walks or rides.
+## Call once a frame until it returns 1.0.
+func build_ahead() -> float:
+	var now: int = Time.get_ticks_msec()
+	if _ahead_since_ms == 0:
+		_ahead_since_ms = now
+	if now - _ahead_since_ms >= AHEAD_LIMIT_MS:
+		return 1.0
+	if not is_prebuilt("mine_lift"):
+		if _pb_id != "mine_lift":
+			_on_prebuild_requested("mine_lift")
+		if _pb_id != "mine_lift":
+			return 1.0
+		(_pb_node as Ep2Interlude).covered = true
+		_pb_settle = 0.0
+		_drive_prebuild(PREBUILD_MS_WAITING)
+		return 0.2 * float(_pb_node.call("build_progress"))
+	if _draw_lift_ahead():
+		return 0.2
+	if Ep2Extras.state() == "loading":
+		Ep2Extras.mount_now()             # the woods and town draw their people from the pack
+		if Ep2Extras.state() == "loading":
+			return 0.2 if now - _ahead_since_ms < AHEAD_PACK_MS else 1.0
+	_prepare_surface(PREBUILD_MS_WAITING)
+	_surface.covered = true
+	if _surface.is_prebuilt():
+		return 1.0
+	return 0.2 + 0.79 * _surface.build_progress()
+
+
+## One view of the built lift a frame, so its shaders are ready however it was built. True while views remain.
+func _draw_lift_ahead() -> bool:
+	var lift := _pb_node as MineLiftChamber
+	if lift == null or _pb_vp == null or not Ep2LookWarm.wanted():
+		return false
+	var views: Array = lift._warm_views()
+	var states: Array = lift._warm_states()
+	if _ahead_lift_draws >= views.size() + states.size():
+		return false
+	if _ahead_lift_draws < views.size():
+		lift._apply_warm_view(views[_ahead_lift_draws])
+	else:
+		(states[_ahead_lift_draws - views.size()] as Callable).call()
+	_ahead_lift_draws += 1
+	_pb_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	return true
 
 
 func _on_prebuild_requested(chamber_id: String) -> void:
@@ -655,6 +709,10 @@ func _wire_chamber(c: Node) -> void:
 		c.lift_restart_requested.connect(_restart_at_elevator, CONNECT_DEFERRED)
 	if c is LakeTrailChamber:
 		c.road_ready = func() -> bool: return is_prebuilt("auction_road")
+	if "rooms_ahead" in c:
+		_ahead_since_ms = 0
+		_ahead_lift_draws = 0
+		c.set("rooms_ahead", build_ahead)
 	if "handoff_ready" in c:
 		c.set("handoff_ready", func() -> bool: return _pb_node == null or not is_instance_valid(_pb_node) or bool(_pb_node.call("is_prebuilt")))
 
