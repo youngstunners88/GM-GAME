@@ -5,11 +5,21 @@
   "session": "github-robot",
   "seen": 1798628172.8670392,
   "lease_until": 1798632672.8670392,
-  "train": "codex/dialogue-still",
+  "train": "codex/gm-targeted-repairs",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "codex/gm-targeted-repairs",
+      "sha": "24dd93dfa758a2dc00868215cd1862a254f15ac9",
+      "aboard": [
+        [
+          "codex/gm-targeted-repairs",
+          "24dd93dfa758a2dc00868215cd1862a254f15ac9"
+        ]
+      ],
+      "own": true
+    },
     "landed": {
       "sha": "08d647a6c3d3113a714b8f43570e4f276f5d356a",
       "branches": [
