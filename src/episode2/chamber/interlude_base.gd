@@ -64,6 +64,8 @@ var _room_built: bool = false
 ## Background build (see prebuild_begin): the room is built hidden, a few steps per frame, while the previous chamber is still played.
 var _pb_steps: Array = []
 var _pb_i: int = 0
+## A still picture covers the screen: long frames are unseen, so the warm-up shows several looks per draw.
+var covered: bool = false
 var _pb_slice := Ep2Slice.new()
 var _pb_active: bool = false
 var _pb_warm_i: int = 0
@@ -289,7 +291,11 @@ func _warm_looks(budget_ms: float) -> bool:
 	if budget_ms < LOOK_FULL_PACE_MS and _pb_look_calls % LOOK_REST_CALLS != 0:
 		return false
 	_pb_look_changed = true
-	var batch: int = _pb_looks.next_batch() if budget_ms >= LOOK_FULL_PACE_MS else 1
+	var batch: int = 1
+	if covered:
+		batch = Ep2LookWarm.MAX_BATCH
+	elif budget_ms >= LOOK_FULL_PACE_MS:
+		batch = _pb_looks.next_batch()
 	if _pb_looks.reveal():
 		for i in batch - 1:
 			_pb_looks.reveal()

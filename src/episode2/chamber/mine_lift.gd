@@ -48,6 +48,8 @@ var _surface_environment: Environment = null
 var _surface_sun: DirectionalLight3D = null
 var _mine_environment: Environment = null
 var _surface_daylight := false
+var _vista_trees: Array = []
+var _trees_cast: bool = true
 const LEVER_POS := Vector3(-1.42, 1.15, 0.35)
 const LEVER_WALL_X := -1.80          # the inner face of the cage's left bars
 
@@ -60,6 +62,7 @@ var _mouth_open: bool = false
 
 ## The hideout's doorway is about to look into this room: open the mouth, keep Inferno hidden until the hideout's Inferno walks through.
 func portal_begin() -> void:
+	_surface_light()
 	_set_mouth_open(true)
 	_hide_unentered_body()      # the doorway must show an EMPTY cage: Lil Blunt is still in the hideout holding his rifle
 	if _vm != null: _vm.set_shown(false)
@@ -183,6 +186,23 @@ func _warm_views() -> Array:
 	var eye: Vector3 = START_POS + Vector3(0.0, 1.55, 0.0)
 	return [{"eye": eye, "yaw": 0.0, "pitch": -0.04}, {"eye": eye, "yaw": 0.7, "pitch": -0.1}, {"eye": eye, "yaw": -0.7, "pitch": -0.1},
 		{"eye": Vector3(0.0, 1.55, -2.0), "yaw": 0.0, "pitch": 0.5}, {"eye": Vector3(0.0, 1.55, 2.0), "yaw": 0.4, "pitch": 0.0}]
+
+
+## Each light the ride passes through, seen all round, then the start again: daylight changes the shaders part way up.
+func _warm_states() -> Array:
+	var states: Array = []
+	for y in [TOP_Y - SURFACE_BLEND_M * 0.5, TOP_Y - 1.3, TOP_Y]:
+		for yaw in [0.0, PI * 0.5, PI, -PI * 0.5]:
+			states.append(_warm_at.bind(y, yaw))
+	states.append(_warm_at.bind(0.0, 0.0))
+	return states
+
+
+func _warm_at(y: float, yaw: float) -> void:
+	_cage_y = y
+	_cage.position.y = y
+	_surface_light()
+	_apply_warm_view({"eye": Vector3(0.0, y + 1.6, -0.6), "yaw": yaw, "pitch": -0.1})
 
 
 func _step_bull() -> void:
@@ -603,6 +623,8 @@ func _surface_outside() -> void:
 	vista.name = "SurfaceWoods"
 	vista.position = SURFACE_OFFSET
 	_visuals.add_child(vista)
+	_vista_trees = vista.find_children("*", "MultiMeshInstance3D", true, false).filter(
+		func(t: Node) -> bool: return (t as MultiMeshInstance3D).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
 	_surface_environment = source._env_node.environment
 	_surface_sun = source._sun
 	source.remove_child(_surface_sun)
@@ -625,10 +647,25 @@ var _surface_sun_energy: float = 1.0
 func surface_light_k() -> float:
 	return maxf(_surface_k, 0.0)
 
+## The blend at which the wood's sun has taken over from the shaft's.
+const SURFACE_TAKEN := 0.9
+
+## The wood's trees cast shadows only near the top (and while warming up): from down the shaft they are millions of unseen triangles.
+func _tree_shadows(cast: bool) -> void:
+	if cast == _trees_cast:
+		return
+	_trees_cast = cast
+	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for tree in _vista_trees:
+		(tree as MultiMeshInstance3D).cast_shadow = mode
+
+
 func _surface_light() -> void:
 	if _surface_environment == null:
 		return
 	var k: float = smoothstep(TOP_Y - SURFACE_BLEND_M, TOP_Y - 0.25, _cage_y)
+	_tree_shadows(k >= SURFACE_TAKEN or is_prebuilding())
+	_sun.shadow_enabled = k < SURFACE_TAKEN
 	# skip negligible steps, but always land exactly on either end (the shaft's own light, the wood's own daylight)
 	if _surface_k >= 0.0 and absf(k - _surface_k) < 0.002 and not ((k == 1.0 or k == 0.0) and k != _surface_k):
 		return
