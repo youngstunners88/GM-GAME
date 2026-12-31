@@ -64,6 +64,8 @@ const HORSES: Array = [
 	[-4.5, 1418.0, PI, "horse_stand"], [4.5, 1431.0, 0.0, "horse_graze"], [-4.5, 1441.0, PI, "horse_stand"],
 	[-27.0, 1462.5, 2.4, "horse_graze"],
 ]
+const HORSE_END := 0.72                                               # m from a horse's middle to its chest / rump
+const HORSE_END_R := 0.4
 const WALK_FROM := Vector3(8.0, 0.0, 1453.5)                          # past the Grand Hotel porch end (z 1451.2): his whole length stays off the boards
 const WALK_TO := Vector3(8.0, 0.0, 1472.0)
 
@@ -299,8 +301,12 @@ func _build_horses(props: Array) -> void:
 		_register_horse(horse)
 		_attach_health(horse, Ep2ArmoryState.HORSE_WOUNDS_MAX)
 		var row: Array = [Vector2(float(h[0]), float(h[1])), 1.0]
-		props.append(row)                                              # solid: Lil Blunt walks around a horse
-		_horse_rows[horse.get_instance_id()] = row
+		var rows: Array = [row]                                        # solid: nobody walks through a horse, rump to nose
+		var along: Vector3 = horse.basis.x * HORSE_END
+		for end in [-1.0, 1.0]:
+			rows.append([Vector2(float(h[0]) + along.x * end, float(h[1]) + along.z * end), HORSE_END_R])
+		props.append_array(rows)
+		_horse_rows[horse.get_instance_id()] = rows
 		_restore_dead(horse)
 	_walker = _horse(scene, "horse_walk")
 	_walker.name = "HorseRoaming"
@@ -360,9 +366,9 @@ func _on_horse_died(_at: Vector3, horse: Node3D) -> void:
 	horse.set_meta("law_dead", true)
 	GameManager.note_dead_horse("town:" + horse.name)
 	if _horse_rows.has(id):
-		var row: Array = _horse_rows[id]
 		if _props != null:
-			_props.erase(row)
+			for row in _horse_rows[id]:
+				_props.erase(row)
 		_horse_rows.erase(id)
 	for ap in horse.find_children("*", "AnimationPlayer", true, false):
 		(ap as AnimationPlayer).pause()

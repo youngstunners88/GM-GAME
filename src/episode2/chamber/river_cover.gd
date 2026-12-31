@@ -5145,7 +5145,7 @@ func _tick_carry(delta: float) -> void:
 		_ease_reach(ik, 1.0 if _facing_off(hd[1], (hd[1] as Node3D).global_position + _carry_dir) < 8.0 or ik.reaching else 0.0, delta)
 		ik.influence = 1.0 if ik.reaching else 0.0
 		ik.target_world = _grip(float(hd[4]), hd[3])
-		ik.pole_out = 0.55
+		ik.pole_out = 0.15 if float(hd[4]) < 0.0 else 0.55       # the front man reaches behind him: elbows in, not winged out
 		ik.pole_down = 0.8
 	if _rich_state == "carry":
 		var gap: float = 0.0
