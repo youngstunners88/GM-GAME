@@ -1,6 +1,6 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
-- **2026-12-31 Your "Inferno issues in bar" notes** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2026-12-31/`.
+- **2026-12-31 Your "Inferno issues in bar" notes** (LIVE on itch since about 20:40 KST; not founder-verified). Pictures: `docs/founder-feedback/2026-12-31/`.
   - **Bar:** drinkers now stand clear of your place and Inferno's. He walks on the boards, not through them, and horses at the rail are solid along their whole body.
   - **Logan's Lake music:** it now plays on through the river battle until you are back on the horse. This replaces the 27 December "lake song only at the lake".
   - **Rich and Utah:** their heads no longer roll and swing about, and Rich's elbows stay in while carrying.
