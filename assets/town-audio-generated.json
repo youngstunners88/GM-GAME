@@ -7308,5 +7308,17 @@
     "model_id": "eleven_v4",
     "seconds": 2.319625,
     "start_seconds": 0
+  },
+  "town_farmer_remembers": {
+    "source_hash": "0048522bea7e86ee82de803db58c91719a0dbba2117dad2fb4fbd6626963c24c",
+    "processing_version": 2,
+    "sha256": "ba9088ef5920a25463d1061f74cfc4b07a7653a00c8626d69ac9918aa70808a0",
+    "bytes": 42028,
+    "text": "Well now, I know you! Inferno's little friend, from the road. Pull up a minute. The old girl's just having herself a drink.",
+    "speaker": "farmer",
+    "voice_id": "2EiwWnXFnvU5JabPnv8n",
+    "model_id": "eleven_v4",
+    "seconds": 7.905,
+    "start_seconds": 0
   }
 }

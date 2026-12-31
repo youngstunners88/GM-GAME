@@ -4433,6 +4433,14 @@ const LINES: Dictionary = {
 		"start_seconds": 0.005812,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/assay_bye.ogg"
+	},
+	"town_farmer_remembers": {
+		"speaker": "farmer",
+		"text": "Well now, I know you! Inferno's little friend, from the road. Pull up a minute. The old girl's just having herself a drink.",
+		"seconds": 7.905,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/town_farmer_remembers.ogg"
 	}
 }
 const GREETINGS: Dictionary = {

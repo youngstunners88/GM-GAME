@@ -12,4 +12,4 @@ His four notes and the three items of the brief that came with them. Causes and 
 | GM-002: the auction house in sight | on the town's horizon at its true place, no mesa in front | `auction_from_town.jpg` |
 | GM-003: lips | checked: every recorded speaker's mouth moves; the farmer's new line too | |
 
-Open: `town_farmer_remembers` ("Well now, I know you! ...") needs a recording. Until then he says the end of his line from the road.
+`town_farmer_remembers` ("Well now, I know you! ...") was recorded in his own voice on 2026-12-31.

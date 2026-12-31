@@ -117,7 +117,7 @@ func _in_town() -> void:
 	trip.tick(session, 0.1)
 	check("near him, the farmer speaks", trip._met == 1 and is_instance_valid(trip._said) and trip._said.stream != null, "control %s" % town.has_player_control())
 	var mouth: Ep2Mouth = Ep2Mouth.of(trip.cart._farmer)
-	check("his own mouth says it, with the lips of those words", mouth != null and mouth.is_talking() and Ep2LipTracks.LINES.has(mouth.line), mouth.line if mouth != null else "no mouth")
+	check("his own mouth says that he knows him, with the lips of those words", mouth != null and mouth.is_talking() and mouth.line == Ep2FarmerTrip.REMEMBERS and Ep2LipTracks.LINES.has(mouth.line), mouth.line if mouth != null else "no mouth")
 	var saved: Dictionary = trip.snapshot()
 	check("a save keeps him on his feet and remembers they have met", float(saved.on_foot) > Ep2FarmerGroom.settled() and int(saved.met) == 1)
 	var left: Ep2RoadCart = trip.leave_for_auction()

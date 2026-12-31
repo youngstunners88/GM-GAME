@@ -31,6 +31,7 @@
   - **Auction, exact fix:** at the AUCTION GROUNDS sign he was held until the road was built, and the game gave that work to another room. Now the road is built first and he rides on while it finishes: about 3 seconds instead of 16.
   - **Sharps:** the torn finger, the torn stump on the barrel and the scrap of glove behind it (your two circles) are gone.
   - **Tested:** three new tests (53 checks), two new Sharps checks. Not checked: a browser, a phone, the board's rolling sound by ear.
+- 2026-12-31 (newest): **The farmer knows Lil Blunt** (ready, ships on the next train). At the trough he now says "Well now, I know you! Inferno's little friend, from the road. Pull up a minute. The old girl's just having herself a drink.", in his own voice, with his lips moving to it. Not checked by ear.
 - 2026-12-29 (newest): **When Inferno makes the kill, his gun goes off** (ready, ships on the next train). Before / after: `docs/founder-feedback/2026-12-29_inferno_gun_goes_off/`.
   - **You were right:** a timer fired the shot, not his gun. A bear that came while he was still on guard could be shot with the rifle pointing at the sky. The flash was a tiny dot behind his own body, and in a browser the crack of the shot could be lost when the game ran slowly.
   - **Now:** no bear is hurt unless his rifle is up and pointing at it, on foot and on the quad. Then a big flash, smoke, a kick you can see, a bang as loud as Lil Blunt's own gun from Inferno's side, and only then the bear is hit.
@@ -53,7 +54,6 @@
   - **Pickaxe:** it no longer shows the rounds of the gun he put down.
   - **Auction house:** seen on the horizon from the town, where the road really leads. A mesa that stood in front moved south.
   - **Lips:** every recorded speaker's mouth moves, checked again.
-  - **Not done:** the farmer's own "I know you" line is written but needs a recording. Until then he uses the end of his line from the road.
   - **Not checked:** a browser, a phone, the sounds by ear.
 - 2026-12-29: **Video research** (tooling only, nothing changes in the game). `treg-free-research` finds videos free on TikTok, Instagram and X and trims the replies. Spoken words need the TranscriptX connector (`https://transcriptx.ai/mcp`), not yet connected; transcription is untested.
 - 2026-12-29 (newest): **Your four notes: the Sharps, Hattie, the Stockpile, the cows** (ready, ships on the next train). Before / after: `docs/founder-feedback/2026-12-29_sharps_hattie_stockpile_cow/`.

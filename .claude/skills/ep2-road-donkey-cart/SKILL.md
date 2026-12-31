@@ -29,6 +29,6 @@ description: The farmer on his donkey cart on the desert road (founder's own Dri
 - **On foot** (`Ep2FarmerGroom`): only while `parked and drink_at_trough`. He climbs down, walks round the shaft in planted footsteps, and brushes her
   shoulder. Every pose comes from `clock`, so a save needs only that number.
 - **He knows Lil Blunt** (`Ep2FarmerTrip._neighbourly`): within 3.4 m he turns, lifts his hand and has a word, once per visit; past 4.8 m he brushes on.
-  He waits while anyone else is speaking. The line written for it, `town_farmer_remembers`, waits in `lines_pending_rerecord` for a recording;
-  until then the end of his road line plays (`vo_cart_man_room.ogg`). When the take is in the voice bank it is used by itself.
+  He waits while anyone else is speaking. His line is `town_farmer_remembers` in the voice bank (speaker `farmer`, the voice of
+  `vo_cart_man`).
 - `leave_for_auction()` puts him back on the seat. Pictures: `tools/ep2_shots/farmer_groom_shot.tscn`, `farmer_trip_review.tscn -- out=<dir>`.
