@@ -9,7 +9,7 @@ lease:  until 2026-12-31 12:53 UTC
 train:  claude/train-20261231-1153-b54f4e03
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
-landed: b54f4e03 claude/sleepy-archimedes-fezl2d (deploy not proven yet)
+landed: b54f4e03 claude/sleepy-archimedes-fezl2d (live)
 checks: last 15 checks: 0 failed, 3.5 min typical. Slowest: Checkout code (152s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
