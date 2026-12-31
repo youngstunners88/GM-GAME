@@ -274,6 +274,11 @@
     "similarity_boost": 0.8,
     "style": 0.55
    }
+  },
+  "farmer": {
+   "voice_id": "2EiwWnXFnvU5JabPnv8n",
+   "name": "The farmer on the cart",
+   "source": "The voice of vo_cart_man, his line on the auction road"
   }
  },
  "lines_pending_second_account": [],
@@ -4375,6 +4380,12 @@
     "q": 1,
     "pitch": 0.84
    }
+  },
+  {
+   "id": "town_farmer_remembers",
+   "speaker": "farmer",
+   "text": "Well now, I know you! Inferno's little friend, from the road. Pull up a minute. The old girl's just having herself a drink.",
+   "note": "The farmer brushing his donkey at the trough, when Lil Blunt walks up (Ep2FarmerTrip.REMEMBERS). Same voice as vo_cart_man."
   }
  ],
  "greetings": {
@@ -4801,13 +4812,6 @@
   }
  ],
  "lines_pending_rerecord": [
-  {
-   "id": "town_farmer_remembers",
-   "speaker": "farmer",
-   "voice_id": "2EiwWnXFnvU5JabPnv8n",
-   "text": "Well now, I know you! Inferno's little friend, from the road. Pull up a minute. The old girl's just having herself a drink.",
-   "note": "The farmer brushing his donkey at the trough, when Lil Blunt walks up (Ep2FarmerTrip.REMEMBERS). Same voice as vo_cart_man."
-  },
   {
    "id": "town_rich_hotel_favour",
    "speaker": "rich",

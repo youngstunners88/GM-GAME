@@ -23,9 +23,8 @@ var _said: AudioStreamPlayer3D
 var _met: int=0
 var _word_due: bool=false                       # he has looked up at him and waits for whoever is talking to finish
 const HIS_R := .28
-## What he says when Lil Blunt walks up: the recorded greeting that remembers him, or until that take exists the end of his line from the road.
+## What he says when Lil Blunt walks up: the greeting that remembers him.
 const REMEMBERS := "town_farmer_remembers"
-const FROM_THE_ROAD := "res://src/episode2/extras/audio/town/vo_cart_man_room.ogg"
 const ANSWER := "vo_lb_cart.mp3"
 
 func enter_town(room: GoldTownChamber,woods: Node,saved: Dictionary={}) -> void:
@@ -179,7 +178,6 @@ func _neighbourly(session: Node,delta: float) -> void:
 	_word_due=false
 	_said.position=cart.groom.spot()+Vector3(0,1.6,0)
 	var take: AudioStream=Ep2TownVoiceBank.stream(REMEMBERS)
-	if take==null and ResourceLoader.exists(FROM_THE_ROAD):take=load(FROM_THE_ROAD)
 	if take==null:return
 	cart.groom.talk_left=maxf(cart.groom.talk_left,take.get_length()+2.0)
 	Ep2Speech.play_3d(_said,take,him.distance_to(cart.groom.spot()))
