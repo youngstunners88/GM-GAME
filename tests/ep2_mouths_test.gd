@@ -158,7 +158,7 @@ func _opens(m: Ep2Mouth, actor: Node3D) -> String:
 		m.shape = want.y
 		var got: Array = []
 		var grab := func() -> void:
-			got.assign(ids.map(func(b: int) -> Transform3D: return sk.global_transform * sk.get_bone_global_pose(b)))
+			got.assign((ids + [sk.get_bone_parent(ids[0])]).map(func(b: int) -> Transform3D: return sk.global_transform * sk.get_bone_global_pose(b)))
 		sk.skeleton_updated.connect(grab)
 		for i in 3:
 			await get_tree().process_frame
@@ -167,7 +167,7 @@ func _opens(m: Ep2Mouth, actor: Node3D) -> String:
 			return "the lips never move"
 		var jaw_rest: Transform3D = sk.get_bone_rest(ids[0])
 		var lip_in_jaw: Vector3 = jaw_rest.affine_inverse() * sk.get_bone_rest(ids[1]).origin
-		var head: Transform3D = sk.global_transform * sk.get_bone_global_pose(sk.get_bone_parent(ids[0]))
+		var head: Transform3D = got[ids.size()]           # sampled with the lips, after every skeleton modifier
 		var up: Vector3 = ((got[1] as Transform3D).basis.y).normalized()
 		chin[want] = ((got[0] as Transform3D) * lip_in_jaw - head * sk.get_bone_rest(ids[1]).origin).dot(up)
 		gap[want] = (got[2] as Transform3D).origin.distance_to((got[3] as Transform3D).origin)

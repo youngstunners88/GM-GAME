@@ -2410,6 +2410,14 @@ func _tick_bull_route() -> void:
 			_bull.position = _quad.dismount_spot()
 			_ride_off()
 
+## Inferno's soles on the porch boards and their steps, never down through them.
+func _stand_bull_on_boards(delta: float) -> void:
+	if _bull == null or _bull_task not in ["to_lb", "greeted", "to_body", "at_body", "to_bar", "at_bar", "leaving"]:
+		return
+	var ground: float = Ep2GoldTown.ground_y(_bull.position)
+	var want: float = ground if ground > 0.1 else 0.0
+	_bull.position.y = move_toward(_bull.position.y, want, (8.0 if want > _bull.position.y else 2.5) * delta)
+
 const BULL_BLOCK_REACH := 1.3      # m ahead of Inferno on foot that must be clear of bodies
 const BULL_BLOCK_HALF := 0.6       # m either side of his line
 const BULL_WAIT_S := 1.6           # he waits this long for someone to move, then steps round them
@@ -3153,6 +3161,7 @@ func _tick(delta: float) -> void:
 	_tick_people(delta)
 	_tick_minister(delta)
 	_tick_bull_route()
+	_stand_bull_on_boards(delta)
 	_tick_ride_off(delta)
 	if _gatling != null:
 		_gatling.step(delta)

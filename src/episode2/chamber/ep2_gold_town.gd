@@ -56,9 +56,10 @@ const BALCONY_CHAIRS: Array = [Vector3(-2.6, 0.0, 0.45), Vector3(-0.7, 0.0, 0.45
 const BALCONY_TABLE := Vector3(-1.65, 0.0, 0.45)
 
 
-const BAR_SPOTS := [-3.6, -2.2, -0.8, 0.6]         # saloon-local x of the places at the bar
+const BAR_SPOTS := [-5.0, -3.6, -2.2, 2.7]         # saloon-local x of the drinkers' places; the middle is Lil Blunt's and Inferno's
 const BAR_Z := -8.15                               # standing at the bar (its front is at z -8.6)
 const BAR_ROW_Z := -7.4                            # the walking row in front of the drinkers there
+const BAR_FAR_ROW_Z := -6.4                        # the row to the far end, behind Inferno's back
 ## Porch floor height (kit porch(): planks 0.22 thick centred at 0.33) and its depth / steps, for anyone walking in or out.
 const PORCH_Y := 0.44
 const PORCH_DEPTH := 2.6
@@ -104,8 +105,9 @@ static func _work_out_seats() -> Array:
 			"route": [_saloon_w(Vector3(0.0, 0.0, row_z)), _saloon_w(Vector3(approach.x, 0.0, row_z)), _saloon_w(approach)]})
 	for bx in BAR_SPOTS:
 		var spot := Vector3(float(bx), 0.0, BAR_Z)
+		var row: float = BAR_ROW_Z if float(bx) < 0.0 else BAR_FAR_ROW_Z
 		out.append({"kind": "bar", "pos": _saloon_w(spot), "face": _saloon_w(Vector3(float(bx), 1.0, -9.0)), "y": 0.06, "approach": _saloon_w(spot),
-			"route": [_saloon_w(Vector3(0.0, 0.0, BAR_ROW_Z)), _saloon_w(Vector3(float(bx), 0.0, BAR_ROW_Z)), _saloon_w(spot)]})
+			"route": [_saloon_w(Vector3(0.0, 0.0, row)), _saloon_w(Vector3(float(bx), 0.0, row)), _saloon_w(spot)]})
 	for bs in BALCONY_SEATS:
 		out.append({"kind": "balcony", "pos": _saloon_w(bs), "face": _saloon_w((bs as Vector3) + Vector3(0, 0, 3.0)), "y": BALCONY_Y,
 			"approach": _saloon_w(bs), "route": []})
