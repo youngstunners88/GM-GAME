@@ -9,23 +9,12 @@
   "auto": {
     "held": {},
     "suspects": [],
-    "train": {
-      "branch": "claude/epic-tesla-pv42hh",
-      "sha": "e73e81a83a226e72e5d8d0d590b8d670c11193de",
-      "aboard": [
-        [
-          "claude/epic-tesla-pv42hh",
-          "e73e81a83a226e72e5d8d0d590b8d670c11193de"
-        ]
-      ],
-      "own": true
-    },
+    "train": null,
     "landed": {
-      "sha": "7a1573606b1209b1c453bb34c1ba7b748c16b6e1",
+      "sha": "e73e81a83a226e72e5d8d0d590b8d670c11193de",
       "branches": [
-        "claude/vibrant-shannon-xh2obe"
-      ],
-      "live": true
+        "claude/epic-tesla-pv42hh"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
