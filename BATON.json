@@ -17,7 +17,8 @@
           "claude/sleepy-archimedes-fezl2d",
           "af7dbd4fdfa5989f522e64c8a9019970866abd5e"
         ]
-      ]
+      ],
+      "retried": true
     },
     "landed": {
       "sha": "e73e81a83a226e72e5d8d0d590b8d670c11193de",
