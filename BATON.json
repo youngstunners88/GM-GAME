@@ -14,7 +14,8 @@
       "sha": "946561dedd35f0d3617fbfc0df85b24969175390",
       "branches": [
         "claude/sleepy-archimedes-fezl2d"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
