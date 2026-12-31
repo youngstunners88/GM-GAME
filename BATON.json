@@ -1448,18 +1448,6 @@
   },
   "runs": [
     {
-      "id": 52226674166,
-      "at": 1798433231,
-      "branch": "master",
-      "result": "success",
-      "min": 4.0,
-      "failed": [],
-      "slow": [
-        "Secret scan (gitleaks)",
-        72
-      ]
-    },
-    {
       "id": 52233313456,
       "at": 1798436395,
       "branch": "master",
@@ -1925,6 +1913,18 @@
       "slow": [
         "Checkout code",
         123
+      ]
+    },
+    {
+      "id": 52954391963,
+      "at": 1798716670,
+      "branch": "claude/train-20261231-1113-946561de",
+      "result": "success",
+      "min": 7.0,
+      "failed": [],
+      "slow": [
+        "Export game to Web",
+        69
       ]
     }
   ]
