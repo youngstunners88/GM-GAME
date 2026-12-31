@@ -22,7 +22,9 @@ player who does is turned back, and the gentlemen there tell him he is way too e
 3. **"Not yet" is a person, not an absence.** A closed place is drawn, and somebody there stops him, says why, and he is led back in the
    same world: no wall in the desert, no fade, no teleport. He can try again and hear it again. If the men are dead the bar still closes the road.
 4. **A copy never shares a MultiMesh with its original.** Two rooms on one MultiMesh can lose their trees together.
-5. **A thing he reaches for from afar must read from afar.** Look at the picture at 400 m: haze bleached the auction hall into the sky.
+5. **The last room of a ride is checked too.** The auction road owns a rim of mesas (`auction_road.gd` `_build_rim`) and hides it only while a
+   lent room is drawing its own. Entered by Continue or from Logan's Lake, it once had a bare horizon. Test each way in.
+6. **A thing he reaches for from afar must read from afar.** Look at the picture at 400 m: haze bleached the auction hall into the sky.
 
 ## Where it lives
 | What | Where |
@@ -46,4 +48,6 @@ he had visited, and do not call it solved because the gate passes.
   the swap to the real road, trees after coming back with every piece removed.
 - Pictures: `tools/ep2_shots/one_world_trail_shot.tscn -- resume=1 only=trail at=20,110,150` (after Continue), `only=branch` (the turn-back),
   `only=woods`. Look at every direction, not only ahead.
+- `tests/ep2_horizon_post_smoke_doorman_test.tscn`: mesas on the auction road entered on its own. Pictures all round, by way in:
+  `tools/ep2_shots/horizon_1230_shot.tscn -- route=trail|lake|alone`.
 - Adding a landmark: add it to this table, to the gate, and look at it from the town, three trail stations and the lake.

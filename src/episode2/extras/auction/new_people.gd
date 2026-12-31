@@ -10,7 +10,6 @@ const PEOPLE := [
 	[Ep2Extras.AUCTION_BARON, Vector3(5.30, FLOOR_Y, 13.20), 1.86, "block", "gold_front", "auction_baron", "gold_men"],
 	[Ep2Extras.AUCTION_BANKER, Vector3(6.15, FLOOR_Y, 13.25), 1.68, "block", "gold_front", "auction_banker", "gold_men"],
 	[Ep2Extras.AUCTION_MAGNATE, Vector3(5.70, FLOOR_Y, 14.10), 1.84, "block", "gold_front", "auction_magnate", "gold_men"],
-	[Ep2Extras.AUCTION_FROCK, Vector3(-6.30, FLOOR_Y, 13.00), 1.79, "block", "gold_left", "auction_baron", "founder_men"],
 	[Ep2Extras.AUCTION_GREYWATCH, Vector3(-7.10, FLOOR_Y, 13.30), 1.74, "block", "gold_left", "auction_banker", "founder_men"],
 	[Ep2Extras.AUCTION_GOLDWAISTCOAT, Vector3(-6.70, FLOOR_Y, 14.00), 1.76, "block", "gold_left", "auction_magnate", "founder_men"],
 	# --- cluster just inside the porch doors, talking before they go in ---

@@ -279,27 +279,25 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_check("cover mode: the cover is freed after the dissolve", not is_instance_valid(cover) or not cover.is_inside_tree())
 
-	# 2b. Enter stage three immediately. The next episode loads during play.
+	# 2b. Stage three is played with nothing loading behind it; the boss's bar then loads it all.
 	Ep2HideoutWarm.release()
 	Ep2HideoutWarm.force = true
 	SceneRouter.warm_ahead_forced = true
-	var before_stage := Engine.get_process_frames()
+	td._reset_warm()
 	SceneRouter._warm_next_episode(GameManager.LEVEL_SEQUENCE[2])
-	_check("stage three starts without waiting for Episode 2", before_stage == Engine.get_process_frames() and not Ep2HideoutWarm.done())
-	var interrupted := false
-	for i in 3000:
-		interrupted = interrupted or get_tree().paused or td._prog.visible
-		if td.is_ready_for(ep2) and td._render_queue.is_empty() and Ep2HideoutWarm.done():
-			break
+	var read_in_play := false
+	for i in 30:
 		await get_tree().process_frame
-	_check("background loading never pauses play or adds a bar", not interrupted)
-	_check("...all of it: scripts, models and the hideout's files", td.is_ready_for(ep2) and td._packed != null and td._render_queue.is_empty() and Ep2HideoutWarm.done())
-	_check("...and the stage starts unpaused, without the bar", not get_tree().paused and not td._prog.visible)
+		read_in_play = read_in_play or td.state != td.S.IDLE or Ep2HideoutWarm.held_count() > 0
+	_check("stage three is played with nothing loading in the background", not read_in_play)
+	td.prewarm(ep2)
+	await td.compile_with_bar()
+	_check("the boss's bar loads it all: scripts, models and the hideout's files", td.is_ready_for(ep2) and td._packed != null and td._render_queue.is_empty() and Ep2HideoutWarm.done())
+	_check("...and leaves the bar gone and the game unpaused", not get_tree().paused and not td._prog.visible)
 	var frame_then: int = Engine.get_process_frames()
 	td.prewarm(ep2)
 	await td.compile_with_bar()
-	SceneRouter._warm_next_episode(GameManager.LEVEL_SEQUENCE[2])
-	_check("so the boss's own warm-up and a retry of the stage cost no frame", Engine.get_process_frames() == frame_then)
+	_check("a second boss warm-up costs no frame", Engine.get_process_frames() == frame_then)
 	SceneRouter._warm_next_episode(GameManager.LEVEL_SEQUENCE[0])
 	_check("an earlier stage lets go of it", td._hold.is_empty() and td.state == td.S.IDLE and Ep2HideoutWarm.held_count() == 0)
 	SceneRouter.warm_ahead_forced = false

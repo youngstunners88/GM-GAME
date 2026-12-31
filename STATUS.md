@@ -1,5 +1,23 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-30: **Level 3's opening no longer freezes** (LIVE on itch since 22:43 KST; not founder-verified).
+  - **Cause:** since 28 December, Episode 2 was loaded while you played Level 3. In a browser each piece froze the picture, up to about 0.6 s, for the first 20 seconds or so.
+  - **Now:** nothing loads while you play. It all loads behind the progress bar after the boss dies.
+  - **Measured** (browser on a slow cloud computer, 2 to 30 s into the level): frames over 0.1 s went from 18 to 1; time frozen from 7.2 s to 0.6 s.
+  - **The cost:** after the boss there is a longer wait with the bar, about 9 s on that computer. Boss to film to mine cart checked in the same browser. Not checked: a phone.
+- **2026-12-30 Your four auction notes** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2026-12-30_horizon_post_smoke_doorman/`.
+  - **Horizon:** after Continue, and coming from Logan's Lake, the auction road had nothing on the horizon. Mesas and forest now stand there.
+  - **Horse and post:** the post by the hitching rail is moved. Your horse walks round posts and carriages to the rail, and cannot be ridden through a lamp post.
+  - **The smoke:** it is now a hog on a spit over a fire with a HOG ROAST sign. The other smoke is a kettle over a fire.
+  - **Doorman:** your man in the black frock coat, holding a Winchester in both hands. He left his seat in the hall, so there is one of him.
+  - **Not checked:** a browser, a phone. His open hands lie over the rifle; his model has no finger bones to close them.
+
+
+- 2026-12-30 (newest): **The stop/start stutter in the smelting facility and on the elevator** (LIVE on itch since 22:58 KST; not founder-verified).
+  - **Why:** the game was still building the elevator, the woods and the town while you walked and rode. The elevator also drew the whole forest's shadows while you were still underground.
+  - **Now:** all of that is built while the loading picture after the film is up, and the underground forest casts no shadows.
+  - **Cost:** the loading picture after the film stays up longer.
+  - **Measured** in a browser on a slow cloud computer with no graphics card: walking in the facility still had two or three stops of about 3 seconds in its first seconds, and none after that; the elevator ride's typical frame went from about 2.1 to 0.5 seconds. **Two one-off pauses remain on the ride**, one where daylight starts and one near the top. These times are far slower than on your machine and are only good for before/after. Not checked: a real computer with graphics, a phone.
 - **2026-12-30 Pickaxe, skyline and Stockpile voices** (pushed / deploying). The tool shows swing recovery, the town shares the auction porch and smoke, and the scale workers reset their lips between turns. See docs/repository-intelligence/VERIFICATION.md.
 
 - **2026-12-30 Dialogue movement.** Players can look around but cannot walk, run or jump during lines from the Sheriff, Mike Dean, Rich, Dude, Logan or Inferno at the bar. The cargo and horse routes now test the walk after Logan finishes speaking. The local cargo walk passed the movement checks but exceeded the frame budget during asset import. Release verification pending.

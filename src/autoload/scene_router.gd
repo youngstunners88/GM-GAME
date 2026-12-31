@@ -158,14 +158,13 @@ func _divert_to_director(path: String) -> bool:
 ## Tests set this: Episode 2 is only read ahead where loading and playing share one thread (the web build).
 var warm_ahead_forced: bool = false
 
-## Stage three gives us the whole level to prepare the next episode.
+## Nothing is read ahead while a stage is played: one thread, so each load is a frozen frame. The last
+## stage's boss loads Episode 2 behind its bar; an earlier stage lets go of what is held.
 func _warm_next_episode(path: String) -> void:
     if not (warm_ahead_forced or OS.has_feature("web")):
         return
     var stage: int = GameManager.LEVEL_SEQUENCE.find(path)
-    if stage == GameManager.LEVEL_SEQUENCE.size() - 1:
-        TransitionDirector.warm_during_stage(GameManager.EPISODE2_SCENE)
-    elif stage >= 0:
+    if stage >= 0 and stage < GameManager.LEVEL_SEQUENCE.size() - 1:
         TransitionDirector.forget_warm()
 
 func _abort_load() -> void:
