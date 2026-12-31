@@ -4444,7 +4444,7 @@
  },
  "sfx": [
   {
-     "id": "board_roll",
+     "id": "board_roll_loop",
      "seconds": 6,
      "loop": true,
      "prompt": "Seamlessly looping close recording of a wooden skateboard with four big hard wheels rolling fast over a dirt trail and timber planks: continuous rumbling roll, gritty gravel texture, small wooden rattles. No voices, no music, no wind."

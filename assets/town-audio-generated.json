@@ -7381,7 +7381,7 @@
     "seconds": 5.605042,
     "start_seconds": 0
   },
-  "board_roll": {
+  "board_roll_loop": {
     "source_hash": "44a2686a0275fc273667ce24001bb8097634117c8cc7f84208bc625cd614c585",
     "processing_version": 2,
     "sha256": "a8d288f6d0c74e9e7fa33784002147424e3d10151be313672fbf9fb824577954",

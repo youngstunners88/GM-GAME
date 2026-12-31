@@ -189,8 +189,7 @@ func _say(id: String) -> void:
 
 
 func _length(id: String, line: String) -> float:
-	var take: AudioStream = Ep2TownVoiceBank.stream(id)
-	return take.get_length() + 0.2 if take != null else Ep2Speech.pace(id, line)
+	return Ep2TownVoiceBank.seconds(id, Ep2Speech.pace(id, line))
 
 
 ## Lil Blunt's own lines, one at a time and each only once, `after` seconds from now at the earliest.
@@ -421,18 +420,19 @@ func _leg_pose(k: float) -> void:
 
 func _play_kick() -> void:
 	if _kick_sound == null:
-		_kick_sound = _player("board_kick", false)
+		_kick_sound = _player("board_kick.wav")
 	if _kick_sound.stream != null and is_inside_tree():
 		_kick_sound.play()
 
 
-func _player(id: String, loop: bool) -> AudioStreamPlayer:
+func _player(file: String) -> AudioStreamPlayer:
 	var out := AudioStreamPlayer.new()
 	out.bus = "SFX"
-	var path: String = "res://src/episode2/extras/audio/town/%s.ogg" % id
+	var path: String = "res://src/episode2/extras/audio/town/" + file
 	if ResourceLoader.exists(path):
-		var stream: AudioStreamOggVorbis = (load(path) as AudioStreamOggVorbis).duplicate()
-		stream.loop = loop
+		var stream: AudioStream = (load(path) as AudioStream).duplicate()
+		if stream is AudioStreamOggVorbis:
+			(stream as AudioStreamOggVorbis).loop = true
 		out.stream = stream
 	add_child(out)
 	return out
@@ -453,7 +453,7 @@ func _tick_glance(delta: float) -> void:
 
 func _tick_rumble(speed: float) -> void:
 	if _rumble == null:
-		_rumble = _player("board_roll", true)
+		_rumble = _player("board_roll_loop.ogg")
 	if _rumble.stream == null:
 		return
 	if speed < 0.3:

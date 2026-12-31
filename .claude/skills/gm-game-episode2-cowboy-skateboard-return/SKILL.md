@@ -19,7 +19,7 @@ description: Rich's cowboy trail board on the day-88 dock - the steps up to the 
 | Steps, rope rig, sale, haul, ride, lines | `src/episode2/chamber/ep2_dock_ride.gd` |
 | Where he may walk beyond the ridge | `Ep2DockRide.stand`, `RiverCoverChamber.floor_at` |
 | The kicking leg | `src/episode2/actors/ep2_board_leg.gd` |
-| Roll and kick sounds | `board_roll`, `board_kick` in `assets/town-audio.json` (sfx) |
+| Roll and kick sounds | `board_roll_loop`, `board_kick` in `assets/town-audio.json` (sfx) |
 | Saved | the armory snapshot, `trail_board` |
 
 - Rich and Utah stay at the dock, Logan stays at the lake. Walking back still works without the board.
