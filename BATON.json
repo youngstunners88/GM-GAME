@@ -1437,18 +1437,6 @@
   },
   "runs": [
     {
-      "id": 52233313456,
-      "at": 1798436395,
-      "branch": "master",
-      "result": "success",
-      "min": 3.4,
-      "failed": [],
-      "slow": [
-        "Checkout code",
-        55
-      ]
-    },
-    {
       "id": 52235006666,
       "at": 1798437193,
       "branch": "master",
@@ -1914,6 +1902,18 @@
       "slow": [
         "Export game to Web",
         69
+      ]
+    },
+    {
+      "id": 52957806333,
+      "at": 1798717113,
+      "branch": "master",
+      "result": "success",
+      "min": 3.2,
+      "failed": [],
+      "slow": [
+        "Checkout code",
+        67
       ]
     }
   ]
