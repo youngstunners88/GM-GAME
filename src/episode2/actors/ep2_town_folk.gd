@@ -73,6 +73,9 @@ var gesture_yaw: float = NAN
 
 const SIDEWAYS_EXPORTS := ["auction_band_lead.glb", "auction_band_fiddle.glb", "auction_band_guitar.glb", "auction_band_bass.glb",
 	"auction_band_harmonica.glb", "auction_checker_a.glb", "auction_checker_b.glb"]
+const STEADY_HEAD := preload("res://src/episode2/actors/ep2_steady_head.gd")
+## These rigs' clips roll and throw the head about; a steadier sits after them.
+const LOOSE_HEADS := ["rich_armory2.glb", "utah_armory2.glb"]
 ## Load `path` (a GLB), scale it to `height`, put its feet on the origin. Falls back to a plain figure so a build without the art still plays.
 func setup(path: String, height: float, fallback_tint: Color = Color(0.4, 0.3, 0.2), center_xz: bool = true) -> bool:
 	height_m = height
@@ -96,6 +99,11 @@ func setup(path: String, height: float, fallback_tint: Color = Color(0.4, 0.3, 0
 	model.position = Vector3(-(bb.position.x + bb.size.x * 0.5) * s if center_xz else 0.0, -bb.position.y * s, -(bb.position.z + bb.size.z * 0.5) * s if center_xz else 0.0)
 	_bind_clips()
 	set_pose("idle")
+	if path.get_file() in LOOSE_HEADS:
+		for sk in model.find_children("*", "Skeleton3D", true, false):
+			var steady: SkeletonModifier3D = STEADY_HEAD.new()
+			steady.name = "SteadyHead"
+			sk.add_child(steady)
 	return true
 
 

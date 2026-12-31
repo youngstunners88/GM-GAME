@@ -6924,7 +6924,7 @@
     "voice_id": "FGY2WhTYpPnrIDTdsKH5",
     "model_id": "eleven_v4",
     "seconds": 3.704938,
-    "start_seconds": 0.000063
+    "start_seconds": 6.3e-05
   },
   "hotel_lb_rent": {
     "source_hash": "99bed0d4c1d803f70ebf236073a3a9b2d4f682eb343db7b06e88a3cd636e6f28",
@@ -7319,6 +7319,88 @@
     "voice_id": "2EiwWnXFnvU5JabPnv8n",
     "model_id": "eleven_v4",
     "seconds": 7.905,
+    "start_seconds": 0
+  },
+  "river_lb_board_thanks": {
+    "source_hash": "ffcfe3fdf19b5212fb9e86a44e39ead7d49766ff7c4e833fc936b57ca18d13c4",
+    "processing_version": 2,
+    "sha256": "3d94cf665f579e8d32bc6b35f893f2b80d01cb8ff58e22dd21d30419c0d0274a",
+    "bytes": 27119,
+    "text": "Aww, thank you, Rich! She's a beauty, gold trim and all!",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 5.005042,
+    "start_seconds": 0
+  },
+  "river_lb_board_home": {
+    "source_hash": "c5fad744236b024b9e8eb2f8e2adceca85cbee4ca3fb92a9f74b7db0830950f0",
+    "processing_version": 2,
+    "sha256": "28f5613ba9f0fd7c722db9e6bc32b3bc32bbfa6442f34b65b30b88bc79373601",
+    "bytes": 33477,
+    "text": "Whoa-ho! This feels just like home on Uranus. We rode all day back there!",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 6.305,
+    "start_seconds": 0
+  },
+  "river_lb_board_hill": {
+    "source_hash": "2bd041ebeea55cd6998114ff668f57f67c797b5abf36489c70c5bb2a7062b72a",
+    "processing_version": 2,
+    "sha256": "a57c8ce82b5511e6623b1039cf9a2b48be7973a31d3a694a41f59a7fd5392822",
+    "bytes": 30875,
+    "text": "Yeahhh! Here comes the steep one! Faster, faster! Uranus style!",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 5.605042,
+    "start_seconds": 0
+  },
+  "river_lb_board_fly": {
+    "source_hash": "db222391e4ce1a6fccdf2e5f2a578b7805afa083a64bb06c0babe4052c91874c",
+    "processing_version": 2,
+    "sha256": "d1da16c9043016c3de65032337e3d3a67ae24d96109262ffb4fc0ee9e3fec62d",
+    "bytes": 33149,
+    "text": "Woo-hoo! Ha ha! I'm flying! Nothing in the whole galaxy beats this!",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 6.105,
+    "start_seconds": 0
+  },
+  "river_lb_board_bye": {
+    "source_hash": "1b33e54a35b8326a39a3e62a08ab39525fb42cbd58a2f26ebab04aa76ce85e7a",
+    "processing_version": 2,
+    "sha256": "01572c83c4860c11f1088c685e9503b477fb04372295edd081e99fc718e69e75",
+    "bytes": 29869,
+    "text": "Aw... so long, little board. You made me miss home. I'll come back for you.",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 5.605042,
+    "start_seconds": 0
+  },
+  "board_roll_loop": {
+    "source_hash": "44a2686a0275fc273667ce24001bb8097634117c8cc7f84208bc625cd614c585",
+    "processing_version": 2,
+    "sha256": "a8d288f6d0c74e9e7fa33784002147424e3d10151be313672fbf9fb824577954",
+    "bytes": 57499,
+    "prompt": "Seamlessly looping close recording of a wooden skateboard with four big hard wheels rolling fast over a dirt trail and timber planks: continuous rumbling roll, gritty gravel texture, small wooden rattles. No voices, no music, no wind.",
+    "seconds": 6,
+    "loop": true,
+    "model_id": "eleven_text_to_sound_v2",
+    "start_seconds": 0
+  },
+  "board_kick": {
+    "source_hash": "5dea64b92576a68b5a1a25fc27dcde91fd8742beee25c111701f57a7562a5131",
+    "processing_version": 2,
+    "sha256": "92b59c96b72ad2d2491a162eb8fbef31101a96b9233f3c7cf338362d040e7ce3",
+    "bytes": 9057,
+    "prompt": "One skateboard push: a leather boot sole slaps the dirt and scrapes hard backwards once, with a short wooden board creak. Close dry foley, immediate attack, no voice, no music.",
+    "seconds": 0.707642,
+    "loop": false,
+    "model_id": "eleven_text_to_sound_v2",
     "start_seconds": 0
   }
 }

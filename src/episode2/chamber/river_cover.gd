@@ -1386,7 +1386,7 @@ func _shipment_at() -> Vector3:
 
 func is_rich_collecting() -> bool: return _rich_state in ["to_crate", "lift", "carry", "set"]
 func rich_state() -> String: return _rich_state
-func crate_collected() -> bool: return _rich_state in ["gone", "sell"]
+func crate_collected() -> bool: return _rich_state in ["gone", "sell", "haul"]
 func get_rich() -> Ep2TownFolk: return _rich
 
 func lend_lake(lake: Node3D) -> void:
@@ -1656,7 +1656,7 @@ func _on_ridge(p: Vector3) -> Vector3:
 
 func _on_setup() -> void:
 	_rng.seed = 88
-	Ep2DrawMusic.leave_lake(self)
+	Ep2DrawMusic.keep_lake(self)
 	# he is still mid-stride on Logan's path: same point, same way he was looking, the same river on his left
 	_player_pos = (handoff["ridge_from"] as Vector3) + LAKE_OFFSET if handoff.has("ridge_from") else SPAWN
 	_player_pos = _collide(_player_pos)
@@ -5145,7 +5145,7 @@ func _tick_carry(delta: float) -> void:
 		_ease_reach(ik, 1.0 if _facing_off(hd[1], (hd[1] as Node3D).global_position + _carry_dir) < 8.0 or ik.reaching else 0.0, delta)
 		ik.influence = 1.0 if ik.reaching else 0.0
 		ik.target_world = _grip(float(hd[4]), hd[3])
-		ik.pole_out = 0.55
+		ik.pole_out = 0.15 if float(hd[4]) < 0.0 else 0.55       # the front man reaches behind him: elbows in, not winged out
 		ik.pole_down = 0.8
 	if _rich_state == "carry":
 		var gap: float = 0.0

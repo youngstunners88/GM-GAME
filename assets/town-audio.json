@@ -284,6 +284,54 @@
  "lines_pending_second_account": [],
  "lines": [
   {
+     "id": "river_lb_board_thanks",
+     "speaker": "lil_blunt",
+     "text": "Aww, thank you, Rich! She's a beauty, gold trim and all!",
+     "voice_settings": {
+        "stability": 0.4,
+        "style": 0.45
+     }
+  },
+  {
+     "id": "river_lb_board_home",
+     "speaker": "lil_blunt",
+     "text": "Whoa-ho! This feels just like home on Uranus. We rode all day back there!",
+     "voice_settings": {
+        "stability": 0.35,
+        "style": 0.55
+     }
+  },
+  {
+     "id": "river_lb_board_hill",
+     "speaker": "lil_blunt",
+     "text": "Yeahhh! Here comes the steep one! Faster, faster! Uranus style!",
+     "voice_settings": {
+        "stability": 0.25,
+        "style": 0.7,
+        "speed": 1.08
+     }
+  },
+  {
+     "id": "river_lb_board_fly",
+     "speaker": "lil_blunt",
+     "text": "Woo-hoo! Ha ha! I'm flying! Nothing in the whole galaxy beats this!",
+     "voice_settings": {
+        "stability": 0.25,
+        "style": 0.7,
+        "speed": 1.05
+     }
+  },
+  {
+     "id": "river_lb_board_bye",
+     "speaker": "lil_blunt",
+     "text": "Aw... so long, little board. You made me miss home. I'll come back for you.",
+     "voice_settings": {
+        "stability": 0.45,
+        "style": 0.45,
+        "speed": 0.9
+     }
+  },
+  {
    "id": "trail_lb_start",
    "speaker": "lil_blunt",
    "text": "Logan's Lake first. Dude's horse needs water in this heat."
@@ -4395,6 +4443,18 @@
   ]
  },
  "sfx": [
+  {
+     "id": "board_roll_loop",
+     "seconds": 6,
+     "loop": true,
+     "prompt": "Seamlessly looping close recording of a wooden skateboard with four big hard wheels rolling fast over a dirt trail and timber planks: continuous rumbling roll, gritty gravel texture, small wooden rattles. No voices, no music, no wind."
+  },
+  {
+     "id": "board_kick",
+     "seconds": 0.8,
+     "loop": false,
+     "prompt": "One skateboard push: a leather boot sole slaps the dirt and scrapes hard backwards once, with a short wooden board creak. Close dry foley, immediate attack, no voice, no music."
+  },
   {
    "id": "town_wind",
    "seconds": 16,

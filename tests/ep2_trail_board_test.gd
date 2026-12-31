@@ -1,7 +1,8 @@
 extends Node
-## Rich's trail board: once the Shipment is in, the ramp's bar lifts, Rich stands by the board on the dock and offers it for exactly
-## 2 BTC. Short of that he keeps his money and the board stays Rich's; bought, it is saved with his things, E mounts it, and it carries
-## him from the dock to the lake's hand-over far faster than his boots, never off the ramp, the deck or the ridge.
+## Rich's trail board: once the Shipment is in, the bar at the head of the steps lifts, Rich stands by the board on the dock and offers
+## it for exactly 2 BTC. Short of that he keeps his money and the board stays Rich's; bought, it is saved with his things, Rich heaves it
+## up to the ridge on a rope, Lil Blunt climbs the steps to it, and it carries him to the lake's hand-over far faster than his boots,
+## kicking on the flat, never down the steps. He thanks Rich and whoops on the way down, every line recorded.
 ## Run: godot --headless --path . res://tests/ep2_trail_board_test.tscn -> "EP2_TRAIL_BOARD: N checks, 0 FAIL"
 const RIVER := preload("res://src/episode2/chamber/river_cover.tscn")
 const DT := 1.0 / 30.0
@@ -54,7 +55,7 @@ func _ready() -> void:
 	c._beat = RiverCoverChamber.Beat.RUN
 	c._player_pos = end
 	c._ground_y = end.y
-	check("while the Shipment is still on the river the ramp is shut", c._collide(end + Vector3(0.5, 0, 6.0)).distance_to(end) < 3.2)
+	check("while the Shipment is still on the river the steps are shut", c._collide(end + Vector3(0.5, 0, 6.0)).distance_to(end) < 3.2)
 	c._beat = RiverCoverChamber.Beat.DONE
 	c._rich.visible = true
 	c._rich.place(c._on_dock(Vector3(-8.0, 0, 2.9)))
@@ -68,7 +69,7 @@ func _ready() -> void:
 	for p in [Ep2DockRide.RAMP[1], Ep2DockRide.RAMP[2], c._ride.board.position]:
 		var leg: Array = _go(c, p, 1.9 if p == c._ride.board.position else 0.6, 20.0)
 		down = [down[0] + leg[0], maxf(down[1], leg[1]), maxf(down[2], leg[2])]
-	check("he walks down the ramp to the board on the dock, no jump and never off the boards", c._ride.at_board() and down[1] < 0.4 and down[2] < 0.25,
+	check("he walks down the steps to the board on the dock, no jump and never off the boards", c._ride.at_board() and down[1] < 0.4 and down[2] < 0.25,
 		"%.0f s, longest step %.2f m, %.2f m off the ground" % down)
 	for i in 30 * 14:
 		c.step(DT)
@@ -85,12 +86,35 @@ func _ready() -> void:
 	var again := Ep2ArmoryState.new()
 	again.restore(st.snapshot())
 	check("it is saved with his things", again.trail_board_owned)
+	check("a sold board is not ridden off the dock: up it goes first", not (c.start_rig() and c._ride.mounted) and c._ride.haul < 1.0)
+	var lifted: float = 0.0
+	var roped: bool = false
+	var hauler: bool = false
+	for i in 30 * 14:
+		c.step(DT)
+		lifted = maxf(lifted, c._ride.board.position.y)
+		roped = roped or c._ride._rope[0].visible
+		hauler = hauler or c._rich_state == "haul"
+	check("Rich heaves it up to the ridge on the rope", hauler and roped and c._ride.haul >= 1.0 and lifted > 8.0
+		and c._ride.board.position.distance_to(Ep2DockRide.TOP_SPOT) < 0.05 and not c._ride._rope[0].visible, "rose to %.1f m" % lifted)
+	check("he thanks Rich for it", c._ride.said.has("river_lb_board_thanks"))
+	var up: Array = [0.0, 0.0, 0.0]
+	for p in [Ep2DockRide.RAMP[2], Ep2DockRide.RAMP[1], Ep2DockRide.RAMP[0], c._ride.board.position]:
+		var leg: Array = _go(c, p, 1.6 if p == c._ride.board.position else 0.6, 30.0)
+		up = [up[0] + leg[0], maxf(up[1], leg[1]), maxf(up[2], leg[2])]
+	check("he climbs the steps to it on foot", c._ride.at_board() and up[1] < 0.4 and up[2] < 0.25, "%.0f s, longest step %.2f m, %.2f m off" % up)
 	check("E puts him on it, his gun still in his hands", c.start_rig() and c._ride.mounted and absf(GameManager.purse_btc_balance() - 0.5) < 0.001 and not c._on_foot())
 	var ride: float = 0.0
 	var step: float = 0.0
 	var off: float = 0.0
 	var under: float = 0.0
-	var way: Array = [Ep2DockRide.RAMP[2], Ep2DockRide.RAMP[1]]
+	var way: Array = [Ep2DockRide.RAMP[1]]                      # first turn him back at the steps: the board will not take them
+	var back: Array = _go(c, way[0], 1.0, 3.0, true)
+	check("the board will not ride down the steps", c._player_pos.y > 7.8 and c._player_pos.z < 242.0, "at %s" % c._player_pos)
+	way = []
+	var top_v: float = 0.0
+	var booted: bool = false
+	var heard: bool = false
 	for i in range(RiverCoverChamber.RIDGE_POINTS.size() - 1, -1, -1):
 		way.append(RiverCoverChamber.RIDGE_POINTS[i])
 	for p in way:
@@ -99,11 +123,25 @@ func _ready() -> void:
 		step = maxf(step, leg[1])
 		off = maxf(off, leg[2])
 		under = maxf(under, Vector2(c._ride.board.position.x - c._player_pos.x, c._ride.board.position.z - c._player_pos.z).length())
+		top_v = maxf(top_v, c._ride.v)
+		booted = booted or c._ride.kicks >= 3
+		heard = heard or (c._ride._rumble != null and c._ride._rumble.stream != null)
 		if c._resolved: break
 	var metres: float = c._ridge_arc[-1]
-	check("it carries him up the ramp and the whole ridge into Logan's Lake", out.get("next_chamber", "") == "logans_lake", "%.0f s, at ridge %.0f m" % [ride, c.ridge_s(c._player_pos)])
+	check("it carries him the whole ridge into Logan's Lake", out.get("next_chamber", "") == "logans_lake", "%.0f s, at ridge %.0f m" % [ride, c.ridge_s(c._player_pos)])
 	check("...at least twice as fast as his boots can run it", ride < metres / c.RUN_SPEED * 0.5, "%.0f s against %.0f s" % [ride, metres / c.RUN_SPEED])
 	check("...with no jump, on the ground all the way, the board under his boots", step < 0.75 and off < 0.12 and under < 0.6, "%.2f m a step, %.2f m off, %.2f m under" % [step, off, under])
+	check("he kicks it along, and it makes a sound", booted and heard and c._ride._kick_sound != null and c._ride._kick_sound.stream != null, "%d kicks" % c._ride.kicks)
+	check("it flies down the big hill", top_v > Ep2DockRide.FLAT_OUT + 1.5, "%.1f m/s" % top_v)
+	check("he thinks of home and whoops on the way down", ["river_lb_board_home", "river_lb_board_hill", "river_lb_board_fly"].all(
+		func(id: String) -> bool: return c._ride.said.has(id)), str(c._ride.said.keys()))
+	var mute: Array = Ep2DockRide.HIS.keys().filter(func(id: String) -> bool:
+		return Ep2TownVoiceBank.stream(id) == null or Ep2TownVoiceBank.LINES[id]["text"] != Ep2DockRide.HIS[id])
+	var bye: String = Ep2TownVoiceBank.id_for("lil_blunt", LogansLakeChamber.BOARD_BYE)
+	check("all his board lines are recorded, the goodbye too", mute.is_empty() and Ep2TownVoiceBank.stream(bye) != null, str(mute))
+	check("the deck wears a golden lining", c._ride.board.find_children("Deck*", "MeshInstance3D", true, false).any(func(m: Node) -> bool:
+		var mat := (m as MeshInstance3D).material_override as StandardMaterial3D
+		return mat != null and mat.metallic >= 0.99))
 	check("he rolls into the lake at a walk", c._ride.v < 5.0, "%.1f m/s" % c._ride.v)
 	var hand: Dictionary = c.get_handoff()
 	check("the board goes with him and stands where he stopped", hand.get("trail_board") is Vector3

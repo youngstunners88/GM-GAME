@@ -329,6 +329,8 @@ func _build_skiff() -> void:
 
 ## Moored at the dock for the first visit; already out fishing when he comes back from the ridge after day-88 (never reset to rowing).
 var _trail_board: Ep2TrailBoard = null
+const BOARD_BYE := "Aw... so long, little board. You made me miss home. I'll come back for you."
+var _board_bid: bool = false               # he has said goodbye to it
 
 ## The board he rode in on stands where it stopped.
 func _park_trail_board() -> void:
@@ -1617,6 +1619,9 @@ func _foot_surface() -> String:
 
 
 func _mount() -> void:
+	if _trail_board != null and not _board_bid:
+		_board_bid = true
+		_say("LIL BLUNT: " + BOARD_BYE, 5.6)
 	_riding = true
 	_horse_state = "ridden"
 	_mount_from = _player_pos
