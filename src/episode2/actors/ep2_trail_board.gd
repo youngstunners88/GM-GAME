@@ -47,6 +47,19 @@ func build() -> void:
 		for sx in [-1.0, 1.0]:
 			for t in 5:
 				_ball(parts, brass, Vector3(sx * 0.128, DECK_Y + 0.009, z - 0.09 + 0.045 * float(t)), 0.0075)
+	# golden lining: a rail round the deck's whole edge, rounded across the nose and tail
+	var gold: Material = _material("brass_worn", Color(1.0, 0.78, 0.30), 0.3, 1.0)
+	for sx in [-1.0, 1.0]:
+		for i in z_at.size() - 1:
+			var a := Vector3(sx * 0.141, DECK_Y - 0.014 + float(y_at[i]), float(z_at[i]) + (0.030 if i == 0 else 0.0))
+			var b := Vector3(sx * 0.141, DECK_Y - 0.014 + float(y_at[i + 1]), float(z_at[i + 1]) - (0.030 if i == last else 0.0))
+			_beam(parts, gold, a, b, 0.018, 0.036, 0.004)
+		for end in [[0, 1.0], [z_at.size() - 1, -1.0]]:
+			var y: float = DECK_Y - 0.014 + float(y_at[end[0]])
+			var corner := Vector3(sx * 0.141, y, float(z_at[end[0]]) + 0.030 * float(end[1]))
+			var tip := Vector3(sx * 0.048, y, float(z_at[end[0]]))
+			_beam(parts, gold, corner, tip, 0.018, 0.036, 0.006)
+			_beam(parts, gold, tip, Vector3(0, y, float(z_at[end[0]])), 0.018, 0.036, 0.006)
 	# iron straps across the bends, a horseshoe nailed on the nose
 	for z in [-0.40, 0.40]:
 		_beam(parts, iron, Vector3(0, DECK_Y - 0.013, z - 0.016), Vector3(0, DECK_Y - 0.013, z + 0.016), 0.288, 0.036)

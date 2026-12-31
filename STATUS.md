@@ -1,5 +1,13 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2026-12-31 Your "Inferno issues in bar" notes** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2026-12-31/`.
+  - **Bar:** drinkers now stand clear of your place and Inferno's. He walks on the boards, not through them, and horses at the rail are solid along their whole body.
+  - **Logan's Lake music:** it now plays on through the river battle until you are back on the horse. This replaces the 27 December "lake song only at the lake".
+  - **Rich and Utah:** their heads no longer roll and swing about, and Rich's elbows stay in while carrying.
+  - **Skateboard:** golden edges. After you buy it Rich heaves it up to the ridge on a rope, and you walk up new timber steps (the ramp is gone). It rolls and kicks with sound, you see your boot push, and it runs faster down the big hill.
+  - **Lil Blunt:** thanks Rich, talks of home on Uranus, whoops on the hill, and says goodbye to the board when you mount your horse at Logan's.
+  - **Not checked:** a browser, a phone, or the new sounds and voice lines by ear.
+
 - 2026-12-30: **Level 3's opening no longer freezes** (LIVE on itch since 22:43 KST; not founder-verified).
   - **Cause:** since 28 December, Episode 2 was loaded while you played Level 3. In a browser each piece froze the picture, up to about 0.6 s, for the first 20 seconds or so.
   - **Now:** nothing loads while you play. It all loads behind the progress bar after the boss dies.

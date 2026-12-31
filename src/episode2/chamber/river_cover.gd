@@ -1386,7 +1386,7 @@ func _shipment_at() -> Vector3:
 
 func is_rich_collecting() -> bool: return _rich_state in ["to_crate", "lift", "carry", "set"]
 func rich_state() -> String: return _rich_state
-func crate_collected() -> bool: return _rich_state in ["gone", "sell"]
+func crate_collected() -> bool: return _rich_state in ["gone", "sell", "haul"]
 func get_rich() -> Ep2TownFolk: return _rich
 
 func lend_lake(lake: Node3D) -> void:
