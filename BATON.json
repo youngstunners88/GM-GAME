@@ -5,11 +5,20 @@
   "session": "github-robot",
   "seen": 1798713405.0010798,
   "lease_until": 1798717905.0010798,
-  "train": "claude/epic-tesla-pv42hh",
+  "train": "claude/train-20261231-1101-7e717db8",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261231-1101-7e717db8",
+      "sha": "7e717db803864778deedc69f7b03b77575f10312",
+      "aboard": [
+        [
+          "claude/sleepy-archimedes-fezl2d",
+          "a2a7717a9a73acd05f294eae6d717ec293688319"
+        ]
+      ]
+    },
     "landed": {
       "sha": "e73e81a83a226e72e5d8d0d590b8d670c11193de",
       "branches": [
