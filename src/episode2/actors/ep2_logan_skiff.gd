@@ -415,6 +415,7 @@ func advance(delta: float, may_depart: bool, may_board: bool = true) -> void:
 			if not actor.is_walking():
 				state = State.MOORED
 				actor.face_yaw(PI)
+	if not state in [State.SETTLE, State.FISH, State.UNSETTLE]: _reel_in()      # the float is at the tip wherever the boat goes
 	_tick_song()
 	_update_water_cut()
 

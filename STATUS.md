@@ -1,5 +1,13 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-01 Your note on Logan, the shot horse and the fishing rod** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-01_logan_rod/`.
+  - **Walking the horse:** Lil Blunt holds the reins in his hand and his gun is put away. The same gun comes back up when he lets go or the horse is mended.
+  - **Logan's work:** he shows a flat hand, takes a cloth out of the satchel on his hip, wipes the neck, puts the cloth back, takes out a linen pad and roll, and bandages it. Then he steps across and does the same at the flank. It takes about 18 seconds.
+  - **Healed at once:** the horse has full health the moment the last bandage is tied. If the work is interrupted, Logan starts it again for free.
+  - **The patches stay on** while it drinks, after a saved game is loaded, and on the trail and the auction road, until the horse is shot again or swapped.
+  - **The rod glitch:** the speck by the dock was Logan's float. It stayed in the air when he rowed off; now it stays at the tip of his rod.
+  - **Not checked:** a browser, a phone, or by ear. Logan's spoken line is the old recording; it still says salve.
+
 - **2027-01-01 Your note about bodies and the cemetery** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-01_bodies_cemetery/`.
   - **The body goes, the blood stays.** An undertaker in black and his helper come from behind the church with a donkey cart. They wrap the dead man in canvas, carry him to the cart on a stretcher and drive him out of town.
   - **The cemetery** is past the auction house, on the side the train is on: arch, fence, old graves and a bare tree. Turn left at the CEMETERY sign just before the auction gate; you can ride or walk in.

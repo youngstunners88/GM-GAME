@@ -1342,7 +1342,8 @@ func _on_setup() -> void:
 	_lake_music = false
 	Ep2DrawMusic.begin_trail(self)
 	if handoff.has("horse_coat") and not bool(handoff.get("lake_end", false)):     # straight from Dude's yard: that horse is his
-		armory.take_horse(str(handoff["horse_coat"]), Ep2ArmoryState.FROM_DUDE, armory.horse_wounds)
+		armory.take_horse(str(handoff["horse_coat"]), Ep2ArmoryState.FROM_DUDE, armory.horse_wounds,
+			armory.horse_dressed if str(handoff["horse_coat"]) == armory.horse_coat else 0)
 	_armory_snapshot = armory.snapshot()
 	_checkpoint_take(Ep2DrawMusic.TRACK)     # the purse and tallies at the trail start, and the trail's own song
 	_beat = Beat.RIDE
@@ -2413,7 +2414,7 @@ func _wound_mount() -> void:
 func _show_horse_blood() -> void:
 	if _horse == null or armory == null: return
 	var blood: Ep2HorseWound = Ep2HorseWound.of(_horse)
-	if blood != null: blood.show_wounds(armory.horse_wounds)
+	if blood != null: blood.wear(armory.horse_wounds, armory.horse_dressed)
 
 func _unhorse() -> void:
 	if _unhorse_active or not _mounted:

@@ -79,6 +79,7 @@ func test_logan_skiff_row_to_fish_settle_is_readable_chain() -> void:
 	_until(c, func(): return c.push_state() == c.Push.SHOVED or c.staging_complete(), 12.0)
 	c.set_move_input(Vector2.ZERO)
 	check("Logan rows out", _until(c, func(): return b.state == b.State.ROW, 40.0))
+	var adrift := 0.0
 	check("the rod stays visible, stowed, the whole row", b._rod.visible and b._rod_raise == 0.0)
 	var at: Vector3 = b.boat.position
 	var way := Vector3.ZERO
@@ -89,6 +90,7 @@ func test_logan_skiff_row_to_fish_settle_is_readable_chain() -> void:
 	var in_ramp := 0
 	for i in int(20.0 / DT):                                 # the weight of the boat: she gathers way, runs on, and goes where she points
 		c.step(DT)
+		adrift = maxf(adrift, b.bobber_world().distance_to(b.rod_tip_world()))
 		var now: Vector3 = (b.boat.position - at) / DT * Vector3(1, 0, 1)
 		at = b.boat.position
 		jolt = maxf(jolt, (now - way).length() / DT)
@@ -101,6 +103,7 @@ func test_logan_skiff_row_to_fish_settle_is_readable_chain() -> void:
 		if way.length() > .1: slide = maxf(slide, rad_to_deg(way.angle_to(ahead)))
 		if i > int(8.0 / DT):
 			fastest = maxf(fastest, way.length()); slowest = minf(slowest, way.length())
+	check("the float goes with the rod, it never hangs in the air by the dock", adrift < .1, "%.2f m from the tip" % adrift)
 	check("the boat gathers way instead of starting at full speed", jolt < 1.5, "%.2f m/s2" % jolt)
 	check("she goes where her bow points, never sideways", slide < 15.0, "%.1f degrees" % slide)
 	check("no oar goes through the cargo ramp", in_ramp == 0, str(in_ramp))
@@ -207,6 +210,8 @@ func test_logan_skiff_row_to_fish_settle_is_readable_chain() -> void:
 		if not b._rod.visible: reverse_hidden = true
 		reverse_tip = maxf(reverse_tip, b.rod_tip_world().distance_to(tip)); tip = b.rod_tip_world()
 	check("fishing -> rowing plays the chain backwards (reel in, rod down, oars out) over seconds", t > 4.5 and not reverse_hidden and reverse_tip < .25, "%.1f s" % t)
+	c.step(DT)
+	check("the float is at the tip again as he rows on", b.bobber_world().distance_to(b.rod_tip_world()) < .1)
 	check("he rows on with the rod stowed and the line in", b.state == b.State.ROW and b._rod_raise == 0.0 and not b.line_visible())
 	c.queue_free()
 	await get_tree().process_frame

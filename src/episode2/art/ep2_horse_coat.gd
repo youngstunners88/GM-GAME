@@ -94,10 +94,10 @@ static func wear_his(horse: Node3D, armory: Ep2ArmoryState) -> void:
 	ridden = armory.horse_coat
 	apply(horse, ridden)
 	var blood: Ep2HorseWound = horse.get_node_or_null("HorseWound") as Ep2HorseWound
-	if blood == null and armory.horse_wounds > 0:
+	if blood == null and (armory.horse_wounds > 0 or armory.horse_dressed > 0):
 		blood = Ep2HorseWound.of(horse)
 	if blood != null:
-		blood.show_wounds(armory.horse_wounds)
+		blood.wear(armory.horse_wounds, armory.horse_dressed)
 
 
 static func coat_of(horse: Node) -> String:

@@ -391,7 +391,8 @@ func _patched_in_view(where: String, from: Vector3) -> void:
 			var to_hips := Vector2(hips.x - me.x, hips.z - me.z)
 			var off_line: float = absf(line.normalized().cross(to_hips))
 			if out.dot(me - spot) <= 0.25 or (off_line < 0.17 and to_hips.length() < line.length()): hidden += 0.033
-			if p._t > p.WASH_TO and p._t < p.DRESS_ON: washed = p.get_wound().blood_left("flank_l" if p._side < 0.0 else "flank_r")
+			var s: float = p._t - p.FLANK_FROM
+			if s > p.WASH_TO and s < p.DRESS_ON: washed = p.get_wound().blood_left("flank_l" if p._side < 0.0 else "flank_r")
 	_check("he sees the wound and the hands all the while", worked > 8.0 and hidden < 0.6, "hidden %.1f of %.1f s" % [hidden, worked])
 	_check("the horse steps round, it is not spun", worst_turn < 0.03, "%.3f rad/frame" % worst_turn)
 	_check("...and not into him", nose_near > 0.6, "%.2f m" % nose_near)
