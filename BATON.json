@@ -1613,18 +1613,6 @@
   },
   "runs": [
     {
-      "id": 52290954008,
-      "at": 1798459428,
-      "branch": "master",
-      "result": "success",
-      "min": 3.7,
-      "failed": [],
-      "slow": [
-        "Checkout code",
-        99
-      ]
-    },
-    {
       "id": 52306942639,
       "at": 1798465244,
       "branch": "master",
@@ -2090,6 +2078,18 @@
       "slow": [
         "Import what changed",
         66
+      ]
+    },
+    {
+      "id": 53143425538,
+      "at": 1798809197,
+      "branch": "master",
+      "result": "success",
+      "min": 3.1,
+      "failed": [],
+      "slow": [
+        "Import what changed",
+        61
       ]
     }
   ]

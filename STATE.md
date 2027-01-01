@@ -12,7 +12,7 @@ note:   The founder moved shipping to GitHub. The robot conducts from here; sess
 aboard: claude/gm27-09
 HELD:   claude/gm27-05 (conflicts in src/episode2/chamber/gold_town.gd). Its builder fixes it, then runs ship-train.py ready
 landed: d74e9dfc claude/gm27-03 (deploy not proven yet)
-checks: last 15 checks: 0 failed, 3.4 min typical. Slowest: Checkout code (152s)
+checks: last 15 checks: 0 failed, 3.4 min typical. Slowest: Checkout code (123s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
 account: acct-unknown working; cannot be woken yet (ship.py setup)
