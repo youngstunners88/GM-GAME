@@ -5,17 +5,20 @@
   "session": "github-robot",
   "seen": 1798814759.9683998,
   "lease_until": 1798819259.9683998,
-  "train": "claude/train-20270101-1412-00cf8de2",
+  "train": "claude/train-20270101-1450-a29a2636",
   "auto": {
-    "held": {
-      "claude/vigilant-pascal-13dfe2": {
-        "mark": "22baa4bfa12b795c52f35a2bb8ed398189198522",
-        "why": "conflicts in .github/workflows/export-game.yml",
-        "master": "596ddc5884e158fb53ac62c79c4bbcd9fd36b522"
-      }
-    },
+    "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20270101-1450-a29a2636",
+      "sha": "a29a263661b6557eaba71ad8e48c395a8684b459",
+      "aboard": [
+        [
+          "claude/vigilant-pascal-13dfe2",
+          "f2c87b6258b297a0db2f9e3c95b695abbf2f7cfc"
+        ]
+      ]
+    },
     "landed": {
       "sha": "e5503161834bc3be3b88fcf2134a15670603868d",
       "branches": [
