@@ -1565,13 +1565,6 @@
       "state": "working",
       "at": 1798803138.4736702
     },
-    "claude/gm27-05": {
-      "brief": "Task: GM27 05 jam seller. Nobody heard over her, buy jam for 1/888 BTC, he eats it and hops. Context: repair packet session 05; Codex patch for gold_town.gd, ep2_back_lot_miners.gd, new chamber/ep2_service.gd, tests/ep2_audio_mix_test.gd. Constraints: touch only that, keep ep2_service.gd interface for session 06 (bath). Done: proven on Godot 4.3 with the real purse, save, miners and seller, checks green, ready.",
-      "holder": "acct-9e9d83",
-      "session": "3ff66d92-6c2f-5a35-b8c4-23fb323b610a",
-      "state": "working",
-      "at": 1798805174.9570832
-    },
     "claude/keen-johnson-0uhn3c": {
       "brief": "Task: rebuild the trail board ride from the day-88 ridge to Logan's shore. Rope haul only (no ramp, steps or stairs), no leg on screen, no kicks on plank steps, kicks faster downhill, new recorded Lil Blunt lines, ride continues into logans_lake.gd to the shore by the skiff, new Logan line on reaching him, trade the board for 2 BTC, Logan stays on the water until the trade is done. Context: ep2_dock_ride.gd, river_cover.gd, logans_lake.gd, ep2_logan_skiff.gd, assets/town-audio.json; undoes parts of 09c63006. Constraints: add no steps of any kind, no text-only lines, ask the founder when unclear. Done: ep2_trail_board_test covers every step's check, CI counts, skill and STATUS updated.",
       "holder": "acct-9e9d83",
