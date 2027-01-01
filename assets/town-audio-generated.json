@@ -2659,18 +2659,6 @@
     "seconds": 5.205,
     "start_seconds": 0
   },
-  "logan_day88_in": {
-    "source_hash": "fd8710aa4a9e3a9925008c9ec374f86e10ac8796239119edabffb1646b17e55a",
-    "processing_version": 2,
-    "sha256": "6c242fb1ad9e0637ede797bf735b4aed0b4e965c5bff31641bb47395524ee583",
-    "bytes": 50474,
-    "text": "Day-eighty-eight's in, then. Your horse found the water before you did. The auction's back down the trail - take the fork south, you'll see their smoke. Go see who's taking numbers.",
-    "speaker": "logan",
-    "voice_id": "01s40UXbrIC3SwHf5nUh",
-    "model_id": "eleven_v4",
-    "seconds": 10.605042,
-    "start_seconds": 0
-  },
   "logan_easy": {
     "source_hash": "911f25c8bb3dc215165e60374991800f2b736bee10606ebaf2b22901b9078db1",
     "processing_version": 2,
@@ -7367,18 +7355,6 @@
     "voice_id": "HMGfKwZCRujgXyRDUW0b",
     "model_id": "eleven_v4",
     "seconds": 6.105,
-    "start_seconds": 0
-  },
-  "river_lb_board_bye": {
-    "source_hash": "1b33e54a35b8326a39a3e62a08ab39525fb42cbd58a2f26ebab04aa76ce85e7a",
-    "processing_version": 2,
-    "sha256": "01572c83c4860c11f1088c685e9503b477fb04372295edd081e99fc718e69e75",
-    "bytes": 29869,
-    "text": "Aw... so long, little board. You made me miss home. I'll come back for you.",
-    "speaker": "lil_blunt",
-    "voice_id": "HMGfKwZCRujgXyRDUW0b",
-    "model_id": "eleven_v4",
-    "seconds": 5.605042,
     "start_seconds": 0
   },
   "board_roll_loop": {

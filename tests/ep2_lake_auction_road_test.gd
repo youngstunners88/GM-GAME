@@ -445,6 +445,10 @@ func _ready() -> void:
 	check("a shot horse comes back to the lake and stands hurt", lake.get_horse_state() == "hurt", lake.get_horse_state())
 	lake._player_pos = lake.get_horse_node().position + Vector3(-1.5, 0, 0)
 	check("away from Logan there is no patching: he takes the reins", not lake._can_offer_salve() and lake._can_take_reins())
+	var t := 0.0
+	while not lake._skiff.is_ashore() and t < 80.0:        # reached on the shore, Logan has his say and rows in
+		_advance(lake, 0.5)
+		t += 0.5
 	lake._place_horse(lake._collide(Vector3(-5.6, 0, 7.0)), 0.0)
 	lake._player_pos = lake._collide(Vector3(-6.6, 0, 8.6))
 	check("Logan is ashore for it and patches it once it stands beside him", lake._can_offer_salve())
