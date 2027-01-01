@@ -13,6 +13,7 @@ const LOOPING_CLIPS := ["Idle", "Walk", "Observe", "Rest", "Talk", "Inspect", "A
 ## The celebration after the draw (celebrate()): the ring's radius round Lil Blunt, how far people come from to join, the room kept round
 ## the fallen stranger, the cheering and the dancing (seconds), and the grace before a stray celebrant simply carries on.
 const CEL_STATES := ["cel_go", "cel_cheer", "cel_dance"]
+const BRAWL := preload("res://src/episode2/actors/ep2_town_brawl.gd")
 const CEL_R := 4.6
 const CEL_REACH := 26.0
 const CEL_PAIR_GAP := 1.25                # metres between dance partners' ring spots
@@ -141,6 +142,8 @@ var _configured: bool = false
 var _mode: String = "normal" # normal | quiet | duel
 var _cel: Dictionary = {}     # the celebration after the draw while it runs (celebrate()); empty otherwise
 var _story_was_duel: bool = false
+var brawl := BRAWL.new()      # two men who fall out, and everyone who reacts to it
+var quarrels: bool = false    # men may fall out on their own (the town on foot, nobody else speaking)
 ## Radius around the player that people keep clear of (0.68 on foot; the woods ride raises it for the quad).
 var player_clearance: float = 0.68
 var keep_clear: Dictionary = {}
@@ -170,6 +173,7 @@ func begin_build(parent: Node3D, seed_value: int = 4101) -> void:
 	reservations.clear()
 	elapsed = 0.0
 	_seed = seed_value
+	brawl.setup(seed_value)
 	if not _configured:
 		# Compatibility fixtures pass no info; derive the same town collision using a temporary holder.
 		var geometry := Node3D.new()
@@ -267,6 +271,8 @@ func set_context(mode: String) -> void:
 	if mode not in ["normal", "quiet", "duel"]: mode = "normal"
 	if _mode == mode: return
 	_mode = mode
+	if mode != "normal":
+		brawl.stop(self, mode)
 	if mode == "duel":
 		_story_was_duel = true
 		for p in people:
@@ -285,6 +291,8 @@ func set_context(mode: String) -> void:
 func notify_danger(where: Vector3, radius: float = 24.0, kind: String = "shot") -> void:
 	var w2 := Vector2(where.x, where.z)
 	var heard: Array = []                                  # [distance, person] within this kind's earshot, for the startle and voices
+	if brawl.phase != "" and brawl.centre.distance_to(w2) < maxf(radius, float(REACT_R.get(kind, 18.0))) + 6.0:
+		brawl.stop(self, "danger")
 	for p in people:
 		var d: float = _pos(p).distance_to(w2)
 		if d > maxf(radius, float(REACT_R.get(kind, 18.0))) or p.folk.dead: continue
@@ -403,12 +411,14 @@ func step(delta: float, player_world: Vector3) -> void:
 		var dt: float = minf(remaining, 0.05)
 		elapsed += dt
 		_tick_celebration(dt)
+		brawl.step(self, dt, player_world)
 		for p in people: _step_one(p, dt, player_world)
 		remaining -= dt
 
 
 func celebrate(centre: Vector3, avoid: Vector3, cheer_s: float = CHEER_S, dance_s: float = DANCE_S) -> int:
 	var c2 := Vector2(centre.x, centre.z)
+	brawl.stop(self, "celebration")
 	var joined: Array = people.filter(func(p: Person) -> bool:
 		return p.external_owner=="" and p.state not in SHOP_STATES and not p.folk.use_height and _pos(p).distance_to(c2) < CEL_REACH)
 	# grown-up neighbours round him are partners (k, k+1) on adjacent loose spots, the children after them; only some couples dance,
@@ -858,13 +868,17 @@ func _step_one(p: Person, dt: float, player: Vector3) -> void:
 	if not keep_clear.is_empty() and p.state in ["pause", "social", "greet"] and not is_on_bench(p) and _make_room(p):
 		p.folk.step(dt)
 		return
-	if _town_cold() and p.fear <= 0.0 and p.state not in SHOP_STATES and p.state not in CEL_STATES:
+	if _town_cold() and p.fear <= 0.0 and p.state not in SHOP_STATES and p.state not in CEL_STATES and p.state not in BRAWL.STATES:
 		if not is_on_bench(p) and _cold_avoid(p, dt, player):
 			return
 		if not hold_remarks and p.id in COLD_SPEAKERS and p.state != "greet" and p.greet_cd <= 0.0 and _pos(p).distance_to(Vector2(player.x, player.z)) < GREET_R:
 			_cold_greet(p, player)
 	if p.state in CEL_STATES:
 		_step_celebration(p, dt, player)
+		if before.distance_to(_pos(p)) < 0.000001: p.folk.step(dt)
+		return
+	if p.state in BRAWL.STATES:
+		brawl.step_person(self, p, dt, player)
 		if before.distance_to(_pos(p)) < 0.000001: p.folk.step(dt)
 		return
 	if p.state == "flee" and p.fear <= 0 and _mode != "duel":
@@ -944,7 +958,7 @@ func _release(p: Person) -> void:
 func reserve_delivery(id: String, restoring: bool = false) -> Person:
 	var p: Person=person(id)
 	if p==null or p.folk.dead or p.external_owner!="":return null
-	if not restoring and (_mode!="normal" or not _cel.is_empty() or p.state in SHOP_STATES or p.state in CEL_STATES or p.partner!="" or p.parcel_t>0):return null
+	if not restoring and (_mode!="normal" or not _cel.is_empty() or p.state in SHOP_STATES or p.state in CEL_STATES or p.state in BRAWL.STATES or p.partner!="" or p.parcel_t>0):return null
 	_release(p)
 	_leave_bench(p)
 	p.folk.stop()
@@ -1034,6 +1048,10 @@ func _choose(p: Person) -> void:
 func _arrive(p: Person) -> void:
 	if p.state == "cel_go":
 		_join_cheer(p)
+		return
+	if p.state == "brawl_go":                            # his place beside the fight, not his errand's end
+		p.folk.stop()
+		p.waypoints.clear()
 		return
 	if p.destination.begins_with("shop:"):
 		_enter_shop(p)
@@ -1623,7 +1641,7 @@ func _move(p: Person, dt: float, player: Vector3) -> void:
 				return
 		target = _steer_round(p, here, target)
 	var direction: Vector2 = (target - here).normalized()
-	var speed: float = p.speed * (1.45 if p.state == "flee" else (CEL_RUSH if p.state == "cel_go" else 1.0))
+	var speed: float = p.speed * (1.45 if p.state in ["flee", "brawl_go"] else (CEL_RUSH if p.state == "cel_go" else 1.0))
 	var distance: float = minf(speed * dt, here.distance_to(target))
 	var candidate: Vector2 = here + direction * distance
 	var moved: bool = _body_clear(candidate, p, player) and navigation.segment_clear(here, candidate)
@@ -1761,18 +1779,21 @@ func snapshot() -> Dictionary:
 			if p.folk.is_walking(): legs.append([p.folk._goal.x, p.folk._goal.y, p.folk._goal.z])
 			for g in p.folk._path: legs.append([(g as Vector3).x, (g as Vector3).y, (g as Vector3).z])
 		# the celebration after the draw is a moment, not a routine: it saves as a plain pause where they stand (restore() knows that)
-		if p.state in CEL_STATES:
+		# and so does a quarrel: whoever is in it is saved as standing there with nothing to do
+		var moment: bool = p.state in CEL_STATES or p.state in BRAWL.STATES
+		var quarrel: bool = p.state in BRAWL.STATES
+		if moment:
 			path = []
-		rows.append({"id": p.id, "position": [_pos(p).x, _pos(p).y], "activity": p.activity, "destination": p.destination,
-			"shop": p.shop, "seat": p.seat, "slot": p.slot, "height": p.folk.position.y if p.state in SHOP_STATES else 0.0, "shop_legs": legs, "parcel_t": p.parcel_t,
+		rows.append({"id": p.id, "position": [_pos(p).x, _pos(p).y], "activity": p.activity, "destination": "" if quarrel else p.destination,
+			"shop": "" if quarrel else p.shop, "seat": -1 if quarrel else p.seat, "slot": -1 if quarrel else p.slot, "height": p.folk.position.y if p.state in SHOP_STATES else 0.0, "shop_legs": legs, "parcel_t": p.parcel_t,
 			"recent": p.recent.duplicate(), "visits": p.visits.duplicate(), "memories": p.memories.duplicate(),
 			"greet_cd": p.greet_cd, "greets": p.greets, "walked_m": p.walked_m, "choices": p.choices,
 			"rng_state": str(p.rng.state), "fear": p.fear, "social_cd": p.social_cd,
-			"state": "pause" if p.state in CEL_STATES else p.state, "timer": clampf(p.timer, -1.0, 4.0) if p.state in CEL_STATES else p.timer,
-			"waypoints": path, "partner": "" if p.state in CEL_STATES else p.partner,
+			"state": "pause" if moment else p.state, "timer": clampf(p.timer, -1.0, 4.0) if moment else p.timer,
+			"waypoints": path, "partner": "" if moment else p.partner,
 			"threat": [p.threat.x, p.threat.y], "safety": [p.safety.x, p.safety.y],
 			"blocked": p.blocked, "recoveries": p.recoveries, "activity_time": p.activity_time,
-			"clip": "Idle" if p.state in CEL_STATES else _snapshot_clip(p)})
+			"clip": "Idle" if moment else _snapshot_clip(p)})
 		if p.external_owner=="road_farmer" and p.state not in ["flee","shelter"]:
 			# The trip saves its own 3D route. Represent its borrowed actor using
 			# the existing shop schema so one interior carrier cannot invalidate
@@ -1902,6 +1923,7 @@ func restore(data: Dictionary, replan_paths: bool = false) -> bool:
 	elapsed = float(data["elapsed"])
 	_mode = data["mode"]
 	_story_was_duel = _mode == "duel"
+	brawl.forget()
 	for row in rows:
 		var p: Person = person(row["id"])
 		var point: Vector2 = _vector(row["position"])

@@ -1,5 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-01 Your "make this a real community" note: fights and witnesses** (ready, ships on the next train; not founder-verified). Picture: `docs/captures/town-brawl-gm27-08/board.jpg`.
+  - **Two townsmen can now fall out** in Main Street while you walk it: the first after a minute or so, then every few minutes. Some only argue, others come to blows.
+  - **The street reacts:** one able person goes in and parts them, others cheer it on or stand back and watch, five at most, each from their own spot. Children only watch. An argument draws nobody.
+  - **Then life goes on:** everyone returns to the errand they were on. A shot, the draw, a story scene or the Sheriff needing the ground ends it at once.
+  - **Still to do:** the Stockpile men argue but do not fight, and nobody has recorded words for a town quarrel (only cheers, grunts and a shout).
+  - **Not checked:** a browser, a phone, or by ear.
+
 - **2027-01-01 Your "Meeting in the buildings" note, part 1: the talks** (ready, ships on the next train; not founder-verified).
   - **Nobody speaks to Lil Blunt outside the office any more.** The Sheriff only turns his head while he is on the porch or in the doorway. He and Mike Dean speak once Lil Blunt is 1.6 m inside.
   - **He can get close:** while they talk he can walk up to the man speaking, but cannot leave the building until the last line.
