@@ -1,6 +1,6 @@
 extends Node
 ## The bathhouse, the Assay Office's giant, the woman on the bed and the night, through Lil Blunt's eyes.
-## xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy --fixed-fps 60 --path . res://tools/ep2_shots/ladies_shot.tscn -- out=<dir> only=<bath|assay|bed|night|wash|shove>
+## xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy --fixed-fps 60 --path . res://tools/ep2_shots/ladies_shot.tscn -- out=<dir> only=<bath|soak|assay|bed|night|wash|shove>
 const DT := 1.0 / 30.0
 var out := "user://ladies"
 var only := ""
@@ -64,6 +64,48 @@ func _bath() -> void:
 		await _play(0.1)
 		_stand(_in("Bldg_B", v[1]), _in("Bldg_B", v[2]))
 		await _shot("bath_" + v[0])
+	_done()
+
+
+## One bath from her counter to the street side of the curtain, then the shut bay from the doorway, the porch window and inside.
+func _soak() -> void:
+	GameManager.token_purse["btc"] = 1
+	var b: RefCounted = town._bath
+	_stand(_in("Bldg_B", Vector3(-1.2, 0, -4.0)), _in("Bldg_B", Vector3(-1.4, 1.5, -6.2)))
+	await _play(1.0)
+	_stand(_in("Bldg_B", Vector3(-1.2, 0, -4.2)), _in("Bldg_B", Vector3(-1.4, 1.5, -6.2)))
+	await _shot("soak_hello", true)
+	var face: Vector3 = b.keeper.global_position + Vector3.UP * 1.52
+	for i in 3:
+		_stand(_in("Bldg_B", Vector3(-1.4, 0, -5.45)), face)
+		town._camera.position = face + (town._camera.position - face).normalized() * 0.55
+		town._vm.set_shown(false)
+		town._hud_layer.visible = false
+		RenderingServer.render_loop_enabled = true
+		for k in 4: await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg(out.path_join("soak_face%d.jpg" % i), 0.9)
+		RenderingServer.render_loop_enabled = false
+		print("mouth %.2f" % Ep2Mouth.of(b.keeper).opened)
+		_stand(_in("Bldg_B", Vector3(-1.2, 0, -4.2)), _in("Bldg_B", Vector3(-1.4, 1.5, -6.2)))
+		await _play(0.27)
+	await _play(4.0)
+	await _shot("soak_explain", true)
+	town.start_rig()
+	var seen := {}
+	while b.busy():
+		await _play(0.1)
+		var key: String = "%d_%d" % [b.part, int(b.t / 5.0)]
+		if not seen.has(key) and (b.t > 0.55 or b.part != 2):
+			seen[key] = true
+			await _shot("soak_part" + key, b.part == 4)
+	for v in [["door", Vector3(0.0, 0, -0.5), Vector3(2.6, 1.0, -4.2)], ["room", Vector3(-0.4, 0, -2.6), Vector3(2.6, 1.0, -4.2)], ["window", Vector3(2.0, 0, 1.4), Vector3(2.7, 1.1, -2.0)],
+			["boiler", Vector3(0.4, 0, -7.2), Vector3(2.6, 1.0, -4.2)]]:
+		for i in 3: b.hold(i, "guest")
+		for k in 2:
+			_stand(_in("Bldg_B", v[1]), _in("Bldg_B", v[2]))
+			await _play(1.3)
+		_stand(_in("Bldg_B", v[1]), _in("Bldg_B", v[2]))
+		await _shot("shut_" + v[0])
 	_done()
 
 

@@ -15,7 +15,7 @@ const CAST: Dictionary = {
 	"sheriff": ["sheriff_walk"], "minister": ["minister_mike_dean"], "rich": ["rich_armory2"], "utah": ["utah_armory2"],
 	"dude": ["dude_stable_owner"], "logan": ["logan"], "inferno": ["inferno_bull_rigged"], "prisoner": ["prisoner_accomplice"],
 	"bam": ["bam_bankman_free"], "bartender": ["bartender"], "stranger": ["cowboy_duel"], "farmer": ["farmer"],
-	"storekeeper": ["shopkeeper_general"], "assayer": ["assayer_giant"], "renegade": ["renegade"], "jack_hammer": ["jack_hammer"],
+	"storekeeper": ["shopkeeper_general"], "bath_attendant": ["shopkeeper_hotel"], "assayer": ["assayer_giant"], "renegade": ["renegade"], "jack_hammer": ["jack_hammer"],
 	"clerk": ["auction_checker_a", "townsman_clerk"], "bald_worker": ["auction_checker_b", "townsman_bald_worker"],
 	"rancher": ["townsman_rancher", "auction_checker_b", "auction_frock"], "bandit": ["hammer_outlaw", "townsman_rancher"],
 	"gate_chris": ["hammer_tommy_a"], "gate_wyatt": ["hammer_tommy_b"],
