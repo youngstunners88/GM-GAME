@@ -1615,7 +1615,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798812333.8974657,
+      "seen": 1798812729.9069068,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
       "since": 1798296450.5199106
     },
@@ -1658,6 +1658,13 @@
       "session": "093f55ec-60fe-5ff5-b6df-44d829ba8335",
       "state": "working",
       "at": 1798812333.897471
+    },
+    "claude/gm27-07": {
+      "brief": "Task: GM27 07, foreman and Dude answer each other at the stables and a work horse really changes hands. Context: Dude's branch of yard_errand.gd host_hears only turned him to the caller. New Ep2WorkHorse (stable yard) and yard_deal.gd (beats) on branch claude/gm27-07; lead rope reuses Ep2HorseTack straps (gm27-03). Constraints: no paid audio, never the player's horse, purse or credit; player has priority; every step has a timeout. Done: ep2_stockpile_life_test only=dude/dude_cuts/first/minister/rich pass, CI green, ship.py ready.",
+      "holder": "acct-9e9d83",
+      "session": "ce8ebfa2-2bb2-50f0-8f80-24e44252a70c",
+      "state": "working",
+      "at": 1798812729.9069111
     }
   },
   "playtest": {
