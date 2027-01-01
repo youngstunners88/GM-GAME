@@ -1,5 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-01 Your Wash House note** (ready, ships on the next train; not founder-verified). Picture: `docs/founder-feedback/2027-01-01_bathhouse/bathhouse.jpg` (top left is the old room).
+  - **Privacy:** red curtains on brass rails round all three tubs, modelled in FreeCAD. The two thin screens are gone. With the curtain drawn, nobody sees in from the door, the room or the windows.
+  - **A bath costs 1/88 BTC:** INTERACT / E at her counter. Lil Blunt walks in, the curtain shuts, he soaks, and the gun stays down until he is dressed.
+  - **He sings the chorus** from your own `goldmine.mp3` (20 seconds), with the town music hushed. Nobody talks over it.
+  - **The lady** greets him and explains. Her lips move, but **she has no recorded voice yet**: a notice gives the price meanwhile. Her three lines wait for you to choose her voice.
+  - **Not checked:** a browser, a phone, or by ear.
+
 - **2027-01-01 Your note about bodies and the cemetery** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-01_bodies_cemetery/`.
   - **The body goes, the blood stays.** An undertaker in black and his helper come from behind the church with a donkey cart. They wrap the dead man in canvas, carry him to the cart on a stretcher and drive him out of town.
   - **The cemetery** is past the auction house, on the side the train is on: arch, fence, old graves and a bare tree. Turn left at the CEMETERY sign just before the auction gate; you can ride or walk in.
