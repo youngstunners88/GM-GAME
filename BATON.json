@@ -5,11 +5,20 @@
   "session": "github-robot",
   "seen": 1798811137.4682887,
   "lease_until": 1798815637.4682887,
-  "train": "claude/train-20270101-1338-2791f184",
+  "train": "claude/train-20270101-1412-00cf8de2",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20270101-1412-00cf8de2",
+      "sha": "00cf8de223a72df4ce425817fa7fec7f875104a4",
+      "aboard": [
+        [
+          "claude/keen-johnson-0uhn3c",
+          "510eba187952097f509c3f273b4f7c0089d20a52"
+        ]
+      ]
+    },
     "landed": {
       "sha": "0ac69d6260b6e3325898e8a319059998513aef75",
       "branches": [
