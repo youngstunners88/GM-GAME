@@ -13,7 +13,6 @@ const WOUND_Y := 1.20
 const CALM_OFF := 0.30               # from the hole to his quiet hand, on the side he stands
 const STAND_ALONG := 0.34           # he stands this far along from the hole, so his back is never in front of the work
 const TURN_IN := 0.70               # radians he turns from the flank toward the hole
-const BRIDLE := Vector3(1.10, 1.52, -.07)
 const STAND_OFF := 0.62             # his hips from the horse's middle line
 const ANKLE := 0.124
 const STAND_HIP := 0.94
@@ -196,11 +195,6 @@ func cancel() -> void:
 	if phase == Phase.WORK: _by_hand(false, 0.0)
 	if _cloth != null: _cloth.hide()
 	phase = Phase.IDLE
-
-
-## Where the rein is tied, on the horse's cheek, in the yard.
-func bridle_point() -> Vector3:
-	return _horse.transform * (_frame.on("head") * BRIDLE)
 
 
 ## How far his working palm is from the coat, metres (the gate reads it).

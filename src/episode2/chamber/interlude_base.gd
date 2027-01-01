@@ -455,6 +455,7 @@ func setup(_gold_principal: int = 0, _bears: Array = [], _diamonds_paid: int = 0
 	_sync_visuals()
 	if handoff_seamless:
 		_tick_viewmodel(0.0)                        # and the held gun and its ammo count, not the build's defaults (a 0 / 0 flash)
+	_tick_reins(0.0)
 	beat_changed.emit(_beat)
 
 
@@ -499,6 +500,7 @@ func step(delta: float) -> void:
 	_update_camera(delta)
 	_animate(delta)
 	_sync_visuals()
+	_tick_reins(delta)
 
 
 # --- hooks a chamber overrides ----------------------------------------------------------------------------------------
@@ -1249,6 +1251,35 @@ func _tick_heartbeat() -> void:
 		_heartbeat = null
 	if _hud != null:
 		_hud.low_health = low
+
+
+## The horse he brought into a room that has none of its own (Ep2WorldRoutes), null when he came on foot.
+var ridden_in: Node3D = null
+var _rein_hand: Ep2ReinHand = null
+
+
+## The horse whose reins he has: [horse, is he leading it on foot]. Empty when he has none. A room with its own horse overrides it.
+func _reins() -> Array:
+	return [ridden_in, false] if is_instance_valid(ridden_in) else []
+
+
+func get_rein_hand() -> Ep2ReinHand:
+	return _rein_hand
+
+
+func _tick_reins(delta: float) -> void:
+	var r: Array = _reins()
+	if _rein_hand == null:
+		if r.is_empty() or _camera == null: return
+		_build_rein_hand()
+	_rein_hand.step(delta, r[0] if not r.is_empty() else null, not r.is_empty() and bool(r[1]), _vm, _camera, _look_yaw)
+
+
+func _build_rein_hand() -> void:
+	if _rein_hand != null: return
+	_rein_hand = Ep2ReinHand.new()
+	_rein_hand.build()
+	add_child(_rein_hand)
 
 
 ## Eye camera (rifle + HUD, no body) versus director camera (body + held rifle, no viewmodel, no HUD).

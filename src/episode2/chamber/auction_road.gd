@@ -1633,6 +1633,11 @@ func _build_horse() -> void:
 	else:
 		_box(Vector3(0.76, 0.82, 1.75), Vector3(0.0, 1.02, 0.0), _plain(Color(0.33, 0.2, 0.11)), _horse)
 	Ep2HorseCoat.apply(_horse, Ep2HorseCoat.ridden)          # the stable's pick carries to the road
+	Ep2HorseTack.put_on(_horse)
+
+
+func _reins() -> Array:
+	return [_horse, false] if _horse != null and _mounted and not _hitched else []
 
 
 func _on_setup() -> void:

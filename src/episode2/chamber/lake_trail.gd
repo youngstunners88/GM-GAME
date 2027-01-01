@@ -232,7 +232,7 @@ func _gun_in_the_sun() -> bool:
 
 func _build_steps() -> Array:
 	var steps := [_step_light, _step_path, _step_ground, _step_trail, _step_grass,
-		_build_lake_signpost, _build_camp_board, _step_lake, _step_horse]
+		_build_lake_signpost, _build_camp_board, _step_lake, _step_horse, _step_reins]
 	if not reuse_departure_town:
 		steps.append_array([_step_departure_yard, _step_desert, _step_departure_space, _step_departure_crowd])
 	early = Ep2AuctionEarly.new()
@@ -611,6 +611,15 @@ func _pace_horse(speed: float, blend: float = 0.28) -> void:
 	HORSE_GAIT.drive(_horse_anim, speed, blend)
 	_horse_clip = _horse_anim.current_animation.trim_prefix("gait/")
 
+## The reins are his while he sits in the saddle; thrown, down or walking they lie on the horse.
+func _reins() -> Array:
+	return [_horse, false] if _horse != null and _mounted and not _horse_left and not _unhorse_active and not _failing and _taking_horse < 0 else []
+
+func _step_reins() -> void:
+	Ep2HorseTack.put_on(_horse)
+	_build_rein_hand()
+	Ep2OneHand.warm(_vm)
+
 func _update_horse(_delta: float) -> void:
 	if _horse == null:
 		return
@@ -821,6 +830,7 @@ func _spawn_rider(spec: Dictionary) -> void:
 	root.visible = false
 	var horse: Node3D = _horse_instance(root)
 	horse.name = "BanditHorse"
+	Ep2HorseTack.put_on(horse)
 	if Ep2Slice.due(): await Ep2Slice.next()
 	Ep2CreatureHealth.attach(horse, Ep2ArmoryState.HORSE_WOUNDS_MAX - 1)
 	var anim: AnimationPlayer = _find_horse_anim(horse)

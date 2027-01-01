@@ -19,8 +19,6 @@ const FORK := Vector3(0.0, 1.57, -0.19)
 const CANTLE := Vector3(-0.45, 1.60, -0.20)
 const REIN_HAND := Vector3(0.03, 1.84, 0.02)
 const THIGH := Vector3(0.07, 1.67, 0.27)
-const BIT: Array = [Vector3(1.088, 1.428, -0.049), Vector3(1.066, 1.397, 0.102)]
-const HORN := Vector3(0.10, 1.73, 0.05)
 
 const HIPS: Array = [[-2.8, Vector3(-0.22, 0.86, -0.62)], [-2.1, Vector3(-0.14, 0.83, -0.58)], [-1.65, Vector3(-0.16, 0.77, -0.63)],
 	[-1.25, Vector3(-0.14, 0.83, -0.58)], [-0.8, Vector3(-0.16, 0.76, -0.64)], [-0.35, Vector3(-0.17, 0.84, -0.59)],
@@ -60,8 +58,7 @@ var frame: Ep2HorseFrame
 var attend_at := Vector3.ZERO
 var attend: float = 0.0
 const TWIST := 0.55                          # radians his chest turns to them; his neck does the rest
-var _reins: ImmediateMesh
-var _rein_mat: StandardMaterial3D
+var tack: Ep2HorseTack
 
 
 static func saddle_up(yard: Node3D, who: Ep2TownFolk, horse: Node3D) -> Ep2DudeRider:
@@ -70,17 +67,8 @@ static func saddle_up(yard: Node3D, who: Ep2TownFolk, horse: Node3D) -> Ep2DudeR
 	r.rig = Ep2ContactRig.of(who)
 	r.frame = Ep2HorseFrame.of(horse)
 	if r.rig == null or r.frame == null or not Ep2StableKit.ready(): return null
-	r.frame.wear(Ep2StableKit.piece("Saddle"), "spine")
-	r.frame.wear(Ep2StableKit.piece("Bridle"), "head")
-	r._reins = ImmediateMesh.new()
-	r._rein_mat = StandardMaterial3D.new()
-	r._rein_mat.albedo_color = Color(0.13, 0.07, 0.04)
-	r._rein_mat.roughness = 0.7
-	r._rein_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var mi := MeshInstance3D.new()
-	mi.name = "DudeReins"
-	mi.mesh = r._reins
-	yard.add_child(mi)
+	r.tack = Ep2HorseTack.put_on(horse)
+	if r.tack == null: return null
 	return r
 
 
@@ -150,28 +138,9 @@ func pose(clock: float, w: float, gait: float = 0.0, sway: float = 0.0, turning:
 
 ## Reins from both bit rings to his rein hand, or lying over the horn when nobody holds them. `held` blends between the two.
 func draw_reins(held: float) -> void:
-	if DisplayServer.get_name() == "headless": return
-	_reins.clear_surfaces()
-	var head: Transform3D = frame.on("head")
-	var on: Transform3D = frame.on("spine")
-	var end: Vector3 = on * HORN
 	if held > 0.0:
 		rig.begin()
 		var fist: Vector3 = rig.at("LeftHand").lerp(rig.at("LeftHandMiddle1"), 0.9) + rig.palm_normal("Left") * 0.02
-		end = end.lerp(fist, held)
-	_reins.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _rein_mat)
-	for i in 2:
-		var side: float = -1.0 if i == 0 else 1.0
-		var a: Vector3 = head * (BIT[i] as Vector3)
-		var mid: Vector3 = on * Vector3(0.42, 1.60, 0.03 + side * 0.13)       # they lie either side of the neck
-		var last := Vector3.INF
-		for k in 13:
-			var u: float = float(k) / 12.0
-			var p: Vector3 = a.lerp(mid, u).lerp(mid.lerp(end, u), u) - Vector3.UP * 0.05 * sin(PI * u)
-			if last != Vector3.INF:
-				var h := Vector3.UP * 0.009
-				for v in [last - h, last + h, p + h, last - h, p + h, p - h]:
-					_reins.surface_set_normal(Vector3.UP)
-					_reins.surface_add_vertex(v)
-			last = p
-	_reins.surface_end()
+		tack.hold(fist, Vector3.UP, held)
+	else:
+		tack.let_go()
