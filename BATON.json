@@ -1645,13 +1645,6 @@
       "state": "working",
       "at": 1798803138.4736702
     },
-    "claude/gm27-04": {
-      "brief": "Task: GM27 04, Logan treatment and fishing rod. Lil Blunt leads the shot horse with the lead in his hand and his gun put away; Logan takes supplies out of a visible pouch, cleans and dresses neck and flank, the horse is healed at the last dressing, patches stay (drinking, reload, other rooms); the float no longer hangs in the air by the dock while he rows. Context: src/episode2/chamber/logans_lake.gd, actors/ep2_horse_patch.gd, ep2_horse_wound.gd, ep2_logan_skiff.gd; builds on gm27-03 reins; PR 327 (keen-johnson) edits the same lake files, keep its side. Constraints: no paid assets, no push to master. Done: ep2_horse_patch, ep2_logan_fishing, ep2_lake_notes_1228 pass, pictures looked at, branch checks green, ship.py ready.",
-      "holder": "acct-9e9d83",
-      "session": "093f55ec-60fe-5ff5-b6df-44d829ba8335",
-      "state": "working",
-      "at": 1798812333.897471
-    },
     "claude/gm27-07": {
       "brief": "Task: GM27 07, foreman and Dude answer each other at the stables and a work horse really changes hands. Context: Dude's branch of yard_errand.gd host_hears only turned him to the caller. New Ep2WorkHorse (stable yard) and yard_deal.gd (beats) on branch claude/gm27-07; lead rope reuses Ep2HorseTack straps (gm27-03). Constraints: no paid audio, never the player's horse, purse or credit; player has priority; every step has a timeout. Done: ep2_stockpile_life_test only=dude/dude_cuts/first/minister/rich pass, CI green, ship.py ready.",
       "holder": "acct-9e9d83",
