@@ -289,7 +289,7 @@ func trace(eye: Vector3, direction: Vector3, in_draw: bool = false) -> Dictionar
 	if _people != null:
 		for person in _people.people:
 			var folk: Ep2TownFolk = person.folk
-			if folk == null:
+			if folk == null or not folk.visible:
 				continue
 			var t: float = _corpse_ray(eye,direction,folk) if folk.dead else _person_ray(eye, direction, folk, 0.34)
 			if t < best_t:
@@ -444,6 +444,8 @@ func _kill_person(hit: Dictionary, direction: Vector3) -> void:
 	folk.fall_dead()
 	_blood_pool(folk.global_position, 0.62, 5.0)
 	_play_sound("body_thud.wav", folk.global_position, -8.0)
+	if str(hit.get("id", "")) != "opponent" and _host is Ep2Interlude:
+		_host.person_died.emit("town_" + str(hit.get("id", "")), folk, false)
 	if _people != null:
 		_people.notify_danger(folk.global_position, 32.0, "kill")
 	GameManager.set_town_standing("cold")

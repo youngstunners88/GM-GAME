@@ -2058,7 +2058,7 @@ func _update_keep_clear() -> void:
 			_people.set_keep_clear(id + "_talk", mid, Vector2(who.position.x - mid.x, who.position.z - mid.z).length())
 		else:
 			_people.clear_keep_clear(id + "_talk")
-	if _opp != null and _opp.dead:
+	if _opp != null and _opp.dead and _opp.visible:
 		# he fell backwards from where he stood: his body lies along the line behind him
 		var back: Vector3 = Vector3(-sin(_opp.rotation.y), 0.0, -cos(_opp.rotation.y))
 		_people.set_keep_clear("fallen", _opp.position + back * 0.85, 1.0)
@@ -3783,6 +3783,7 @@ func _on_player_shot() -> void:
 		_opp.fall_dead()
 		_opp.hold_clip("Fall")                    # B7: his arms fly up as he goes over; the Borchardt leaves his hand
 		_drop_revolver()
+		person_died.emit("town_stranger", _opp, false)
 		if _hud:
 			_hud.objective = ""
 		return
