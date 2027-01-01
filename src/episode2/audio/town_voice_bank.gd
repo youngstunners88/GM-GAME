@@ -2092,8 +2092,8 @@ const LINES: Dictionary = {
 	},
 	"hotel_scarlett_offer": {
 		"speaker": "scarlett",
-		"text": "Half a Bitcoin, sugar, and Daisy and I will keep you company till sunrise.",
-		"seconds": 4.605,
+		"text": "Half a Bitcoin, sugar, and Daisy and I will give you a moment you won't forget.",
+		"seconds": 5.005,
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/audio/town_main/hotel_scarlett_offer.ogg"
@@ -2114,13 +2114,13 @@ const LINES: Dictionary = {
 		"ready": true,
 		"path": "res://src/episode2/audio/town_main/hotel_daisy_paid.ogg"
 	},
-	"hotel_daisy_morning": {
+	"hotel_daisy_after": {
 		"speaker": "daisy",
-		"text": "Mornin', cowboy. Say hello to Rich and Utah for us.",
-		"seconds": 3.4815,
-		"start_seconds": 0.0235,
+		"text": "That was sweet, cowboy. Say hello to Rich and Utah for us.",
+		"seconds": 3.776,
+		"start_seconds": 0.029,
 		"ready": true,
-		"path": "res://src/episode2/audio/town_main/hotel_daisy_morning.ogg"
+		"path": "res://src/episode2/audio/town_main/hotel_daisy_after.ogg"
 	},
 	"hotel_scarlett_after": {
 		"speaker": "scarlett",
@@ -2268,8 +2268,8 @@ const LINES: Dictionary = {
 	},
 	"hotel_scarlett_offer_2": {
 		"speaker": "scarlett",
-		"text": "The offer stands, sugar. Half a Bitcoin, and we'll talk till the rooster crows.",
-		"seconds": 5.105063,
+		"text": "The offer stands, sugar. Half a Bitcoin, and we'll give you a sweet little moment.",
+		"seconds": 5.405,
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/hotel_scarlett_offer_2.ogg"
@@ -4329,6 +4329,22 @@ const LINES: Dictionary = {
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/hotel_lb_yahoo.ogg"
+	},
+	"hotel_lb_alive": {
+		"speaker": "lil_blunt",
+		"text": "Yeehaw! I feel so alive. I'm ready for action!",
+		"seconds": 4.905,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_lb_alive.ogg"
+	},
+	"hotel_lb_all_three": {
+		"speaker": "lil_blunt",
+		"text": "Wow, that was amazing. I am so rejuvenated. It's the first time in my life! I can't wait to become a resident of Goldmine Town.",
+		"seconds": 9.705,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_lb_all_three.ogg"
 	},
 	"hotel_lb_morning": {
 		"speaker": "lil_blunt",

@@ -137,7 +137,7 @@ func _night() -> void:
 func _wash() -> void:
 	var h: Ep2GrandHotel = town._hotel
 	var g: Dictionary = h._girl("Daisy")
-	h.bath.start(h, g, town._street_way)
+	h.girls_go_to_wash()
 	var f: Ep2TownFolk = g.folk
 	town._player_pos = Vector3(0.0, 0.0, 1405.0)
 	var marks := {"stairs": false, "street": false, "cross": false}
@@ -160,7 +160,7 @@ func _wash() -> void:
 			marks.cross = true
 			_stand(w + Vector3(5.0, 0, 2.6), f.global_position + Vector3.UP * 1.6)
 			await _shot("wash_3_street")
-		if h.bath.leg == Ep2BathTrip.Leg.WASH and h.bath._t > 1.4: break
+		if h.bath.leg == Ep2BathTrip.Leg.WASH and float(h.bath.girl.t) > 1.4: break
 	print("at the basin, leg ", h.bath.leg)
 	for k in 4:
 		for i in 16:

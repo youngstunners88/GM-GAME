@@ -10,6 +10,8 @@ var xf: Transform3D
 var h: Node = null
 var refit_only := false
 var desk_only := false
+var door_only := false
+var hair_only := false
 
 
 func shot(label: String, eye_local: Vector3, target_local: Vector3, settle: float = 0.0) -> void:
@@ -34,6 +36,81 @@ func shot(label: String, eye_local: Vector3, target_local: Vector3, settle: floa
 	vp.get_texture().get_image().save_png(out.path_join(label + ".png"))
 
 
+## Each window woman from a few metres: before the night, on her way to the bathhouse, at the basin, and back at her window.
+func _hair() -> void:
+	var cam := Camera3D.new()
+	cam.fov = 32.0
+	vp.add_child(cam)
+	var lamp := OmniLight3D.new()
+	lamp.omni_range = 5.0
+	lamp.light_energy = 0.7
+	cam.add_child(lamp)
+	town._hud_layer.hide()
+	var away: Vector3 = xf * Vector3(-3.2, Ep2GrandHotel.FLOOR_UP, -8.2)
+	town._player_pos = away
+	h.level = 1
+	for i in 60: await _tick(away)
+	for i in 150: await _tick(away)
+	for g in h.guests: await _look(cam, g, "1_before")
+	h.nights_paid = 1
+	GameManager.token_purse["btc"] = 1
+	for i in 3:
+		h.level = 1
+		var p: Vector3 = xf * Vector3(Ep2GrandHotel.WINDOWS[i], Ep2GrandHotel.FLOOR_UP, -0.85)
+		town._player_pos = p
+		h.try_invite(p)
+	for i in 1800:
+		await _tick(away, false)
+		if h.guests.all(func(g): return g.is_seated()): break
+	h.try_sleep(xf * Ep2GrandHotel.BED_SPOT) if h.at_bed(xf * Ep2GrandHotel.BED_SPOT) else _sleep()
+	h.chosen_go_to_wash()
+	var seen: Dictionary = {}
+	for i in 14000:
+		await _tick(away, false)
+		for g in h.guests:
+			var w: Dictionary = h.bath.member(g.folk)
+			if w.is_empty(): continue
+			var p: Vector3 = h.local_of(g.folk.global_position)
+			if w.leg == Ep2BathTrip.Leg.OUT and p.z > 3.0 and p.y < 0.3 and not seen.has("s%d" % g.window):
+				seen["s%d" % g.window] = true
+				await _look(cam, g, "2_on_the_way")
+			if w.leg == Ep2BathTrip.Leg.WASH and float(w.t) > 3.0 and not seen.has("w%d" % g.window):
+				seen["w%d" % g.window] = true
+				await _look(cam, g, "3_washing")
+		if not h.bath.busy(): break
+	for k in 60: await _tick(away)
+	for g in h.guests: await _look(cam, g, "4_after")
+	print("GRAND_HOTEL_HAIR shots: ", out, " home=", h.guests.all(func(g): return g.is_home()))
+
+
+func _sleep() -> void:
+	h.level = 1
+	town._player_pos = xf * Ep2GrandHotel.BED_SPOT
+	h.try_sleep(town._player_pos)
+
+
+func _tick(stand: Vector3, drawn: bool = true) -> void:
+	town._player_pos = stand
+	town.step(1.0 / 30.0)
+	town._player_pos = stand
+	if drawn: await get_tree().process_frame
+
+
+func _look(cam: Camera3D, g: Ep2HotelGuest, label: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	var f: Ep2TownFolk = g.folk
+	var head: Vector3 = f.global_position + Vector3.UP * (f.height_m - 0.16)
+	var ahead: Vector3 = f.global_transform.basis.z.rotated(Vector3.UP, -0.5 if g.window == 0 else 0.5)
+	cam.global_position = head + ahead * 2.3 + Vector3.UP * 0.12
+	if label == "3_washing":                          # she faces the wall: from beside and behind her, inside the bathhouse
+		cam.global_position = Ep2ShopFit.world("Bldg_B", Vector3(-1.0, 1.75, float((Ep2ShopFit.WASH_SPOTS[h.bath.member(f).spot] as Vector3).z) + 0.9))
+	cam.look_at(head - Vector3.UP * 0.12)
+	cam.current = true
+	for i in 4: await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	vp.get_texture().get_image().get_region(Rect2i(300, 0, 600, 640)).save_png(out.path_join("%s_%s.png" % [Ep2GrandHotel.HOST_NAMES[g.window], label]))
+
+
 func _aim(eye: Vector3, target: Vector3) -> void:
 	var d: Vector3 = target - (eye + Vector3.UP * town.eye_height)
 	town._look_yaw = atan2(d.x, d.z)
@@ -46,6 +123,8 @@ func _ready() -> void:
 			out = a.substr(4)
 		refit_only = refit_only or a == "refit"
 		desk_only = desk_only or a == "desk"
+		door_only = door_only or a == "door"
+		hair_only = hair_only or a == "hair"
 	DirAccess.make_dir_recursive_absolute(out)
 	vp = SubViewport.new()
 	vp.size = Vector2i(1000, 560) if refit_only else Vector2i(1200, 640)
@@ -72,6 +151,21 @@ func _ready() -> void:
 	h = town.get("_hotel")
 	if h != null:
 		h.spawn_all()
+	if door_only and h != null:
+		var up: float = Ep2GrandHotel.FLOOR_UP
+		await shot("door_corridor", Vector3(-1.9, up, -3.6), Vector3(-2.1, up + 1.15, -6.0), 1.0)
+		await shot("door_from_landing", Vector3(0.48, up, -2.65), Vector3(-1.6, up + 1.1, -6.0), 0.5)
+		await shot("door_at_doorway", Vector3(-1.5, up, -4.9), Vector3(-2.4, up + 1.1, -6.2), 0.5)
+		await shot("door_from_inside", Ep2GrandHotel.NIGHT_STAND, Vector3(-1.75, up + 1.2, -6.0), 0.3)
+		h._swing_parlour(0.5)
+		await shot("door_half_shut", Ep2GrandHotel.NIGHT_STAND, Vector3(-1.75, up + 1.2, -6.0))
+		print("GRAND_HOTEL_DOOR shots: ", out)
+		get_tree().quit()
+		return
+	if hair_only and h != null:
+		await _hair()
+		get_tree().quit()
+		return
 	if desk_only and h != null:
 		await shot("desk_welcome", Vector3(-1.0, 0, -4.9), Vector3(-1.0, 1.45, -7.3), 0.6)
 		await shot("desk_talk", Vector3(-1.0, 0, -5.6), Vector3(-1.0, 1.45, -7.3), 2.2)

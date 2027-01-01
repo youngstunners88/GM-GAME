@@ -1,6 +1,6 @@
 class_name Ep2HotelNight
 extends CanvasLayer
-## A night with company at the Grand Hotel. The dark has a cause and every sound has its own turn: whoever is speaking finishes, the door
+## Company behind a shut door at the Grand Hotel (a moment in the parlour, a night in Room 2). The dark has a cause and every sound has its own turn: whoever is speaking finishes, the door
 ## swings shut, the lamps go out, and only then is it black; he whoops; when he is done the bed springs squeak; quiet; the light comes back.
 ## It runs on the town's own step and always ends by itself.
 

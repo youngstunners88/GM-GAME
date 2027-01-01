@@ -1,5 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-02 Your Grand Hotel note** (ready, ships on the next train; not founder-verified).
+  - **Room 1's door is always there:** it stands open in the doorway and swings shut from there. Before, it lay flat on the corridor wall, hidden from inside the parlour.
+  - **Half a Bitcoin buys a moment, not a night:** new words for the offer, prompt, toast and Daisy. Lil Blunt now says he feels alive.
+  - **Both parlour girls go to the wash house** and come back.
+  - **The window women you chose wash first next morning,** with hair out of place until they have. One, two or all three.
+  - **All three:** Lil Blunt has a new line about becoming a Goldmine Town resident.
+  - **Not checked:** a browser, a phone, or by ear.
 - **2027-01-01 Your "make this a real community" note: fights and witnesses** (ready, ships on the next train; not founder-verified). Picture: `docs/captures/town-brawl-gm27-08/board.jpg`.
   - **Two townsmen can now fall out** in Main Street while you walk it: the first after a minute or so, then every few minutes. Some only argue, others come to blows.
   - **The street reacts:** one able person goes in and parts them, others cheer it on or stand back and watch, five at most, each from their own spot. Children only watch. An argument draws nobody.

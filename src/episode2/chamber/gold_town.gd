@@ -4358,15 +4358,21 @@ func _hotel_try() -> bool:
 			_look_yaw = facing
 			_look_pitch = 0.0
 			_hotel.try_sleep(_player_pos)
-			_hotel_rest(guests), _hotel_morning)
+			_hotel_rest(guests), func() -> void:
+			_hotel_morning(guests)
+			_hotel.chosen_go_to_wash())
 	return false
 
 const MORNING_BREATH := 0.6                      # s of quiet before each voice of the morning
 
-## The light is back: the door opens, he says what he thinks of it, and nobody in the house speaks until he has.
-func _hotel_morning() -> void:
-	_hotel.night_over()
+## The light is back after Room 2: the door opens and he says what he thinks of it.
+func _hotel_morning(guests: String = "") -> void:
 	var id: String = ["hotel_lb_morning", "hotel_lb_morning_2"][(_night.nights - 1) % 2]
+	_hotel_after("hotel_lb_all_three" if guests == "all three" else id)
+
+## The door opens, he says `id`, and nobody in the house speaks until he has.
+func _hotel_after(id: String) -> void:
+	_hotel.night_over()
 	if Ep2LbSays.say(self, id, MORNING_BREATH, true):
 		_hotel.hold_talk(MORNING_BREATH * 2.0 + Ep2TownVoiceBank.stream(id).get_length())
 
@@ -4385,15 +4391,15 @@ func _watch_night_door(delta: float) -> void:
 func _street_way(from: Vector2, to: Vector2) -> Array:
 	return _people.navigation.path(from, to) if _people != null and _people.navigation != null else []
 
-## Scarlett and Daisy's night: black, and in the morning Daisy goes over to the bathhouse to freshen up.
+## A moment with Scarlett and Daisy: black, and when the light is back both go over to the bathhouse to freshen up.
 func _hotel_company_night() -> void:
 	_night.start(_hotel.night_room("A"), func() -> void:
 		_player_pos = _hotel.world_of(Ep2GrandHotel.WAKE_AT)
 		_hotel.wake_girls()
 		look_at_now(_hotel.world_of(Ep2GrandHotel.DAISY_WAKES + Vector3(0.0, 1.35, 0.0)))
 		_company_saved(), func() -> void:
-		_hotel_morning()
-		_hotel.daisy_goes_to_wash())
+		_hotel_after("hotel_lb_alive")
+		_hotel.girls_go_to_wash())
 
 func look_at_now(at: Vector3) -> void:
 	var d: Vector3 = at - (_player_pos + Vector3.UP * eye_height)
@@ -4411,7 +4417,7 @@ func _company_saved() -> void:
 	if not saved:
 		saved = GameManager.save_session()
 	if _hud != null:
-		_hud.toast("SCARLETT & DAISY KEEP YOU COMPANY TILL DAWN" + (" - GAME SAVED" if saved else ""), 2.8)
+		_hud.toast("A MOMENT WITH SCARLETT & DAISY" + (" - GAME SAVED" if saved else ""), 2.8)
 
 ## The receptionist told him the girls' secret on his way out (deal made after Rich's): their box for the guns he carries.
 func _on_company_revealed(rounds: int) -> void:

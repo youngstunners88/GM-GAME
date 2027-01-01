@@ -23,6 +23,7 @@ var failures := 0
 var checks := 0
 var c: Node = null
 var h: Node = null
+var door_id := 0                                  # Room 1's leaf as the town loaded it
 
 
 func check(label: String, ok: bool, detail: String = "") -> void:
@@ -49,16 +50,130 @@ func _ready() -> void:
 	for i in 20:                                     # real frames: the clips pose the skeletons and the head modifiers run
 		c.step(DT)
 		await get_tree().process_frame
+	_parlour_door_stands()
 	_sign()
 	_people()
 	_window_motion()
 	await _door_post()
 	await _calls()
 	await _walk_and_room()
+	_mornings_after()
 	_parlour()
 	_fresh_lines()
 	_dialogue_priority()
 	_done()
+
+
+## Room 1's leaf: the same node from load, shown, and (open) on the room side of the wall, clear of every place anyone stands.
+func _parlour_door_stands(when: String = "at load") -> void:
+	var d: Node3D = h.door_a
+	check("%s: the parlour has its door leaf, shown" % when, d != null and d.is_visible_in_tree() and not d.find_children("*", "MeshInstance3D", true, false).is_empty())
+	if d == null:
+		return
+	if door_id == 0:
+		door_id = d.get_instance_id()
+	check("...the same node as at load", d.get_instance_id() == door_id and h.find_children("RoomDoor_A*", "Node3D", false, false).size() == 1)
+	var box := AABB()
+	for mi: MeshInstance3D in d.find_children("*", "MeshInstance3D", true, false):
+		var b: AABB = h.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb()
+		box = b if box.size == Vector3.ZERO else box.merge(b)
+	check("...standing open in the doorway, in front of the wall's face and not inside it", box.end.z <= Ep2GrandHotel.PARTITION_Z - 0.06 + 0.001
+		and box.position.x > Ep2GrandHotel.DOOR_A_X and box.position.x < Ep2GrandHotel.DOOR_A_X + Ep2GrandHotel.DOOR_HALF and box.size.z > 0.8, str(box))
+	var spots: Array = [Ep2GrandHotel.DAISY_WAKES, Ep2GrandHotel.NIGHT_STAND, Ep2GrandHotel.WAKE_AT, Vector3(-1.9, 0, -6.5)]
+	for i in 2:
+		spots.append_array([Ep2GrandHotel.PARLOUR_GIRLS[i][3], Ep2GrandHotel.GIRL_STROLL[i][0]])
+	var hinge := Vector2(box.get_center().x, box.end.z)
+	var tip := Vector2(box.get_center().x, box.position.z)
+	var near: float = spots.map(func(q): return Vector2(q.x, q.z).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(q.x, q.z), hinge, tip))).min()
+	check("...clear of the girls' spots, his spots and the walk in", near > 0.35, "nearest %.2f m" % near)
+
+
+const NIGHT_WORDS := "(?i)\\b(rest|sleep|nap|night|morning)\\b"
+
+
+func _night_words(ids: Array) -> Array:
+	var re := RegEx.create_from_string(NIGHT_WORDS)
+	return ids.filter(func(id): return re.search(str(Ep2TownVoiceBank.LINES[id].text)) != null)
+
+
+## Three mornings, one, two and three chosen: exactly they go to the bathhouse, wash with untidy hair, and come home tidy.
+func _mornings_after() -> void:
+	for chosen: Array in [[1], [2, 0], [0, 1, 2]]:
+		var tag: String = "%d chosen" % chosen.size()
+		var away := Vector3(-3.2, Ep2GrandHotel.FLOOR_UP, -8.2)
+		c._player_pos = h.world_of(away)
+		for i in 60: c.step(DT)
+		check("%s: all three at their windows, hair tidy" % tag, h.guests.all(func(g): return g.is_home() and not g.messy()) and not h.bath.busy())
+		h.nights_paid = 1
+		GameManager.token_purse["btc"] = 1
+		for i in chosen:
+			c._player_pos = h.world_of(Vector3(Ep2GrandHotel.WINDOWS[i], Ep2GrandHotel.FLOOR_UP, -0.85))
+			c.step(DT)
+			h.try_invite(c._player_pos)
+		check("...%s: the chosen are asked" % tag, h.invited.size() == chosen.size(), str(h.invited))
+		c._player_pos = h.world_of(away)
+		var t := 0.0
+		while t < 60.0 and not chosen.all(func(i): return h.guests[i].is_seated()):
+			c.step(DT)
+			t += DT
+		var said_from: int = Ep2LbSays.said(c).size()
+		c._player_pos = h.world_of(Ep2GrandHotel.BED_SPOT)
+		c.step(DT)
+		if not c._night.busy(): c._hotel_try()
+		check("...the night begins, nobody's hair is untidy yet", c._night.busy() and h.guests.all(func(g): return not g.messy()))
+		for k in int(30.0 / DT):
+			if not c._night.busy(): break
+			c.step(DT)
+		var said: Array = Ep2LbSays.said(c).slice(said_from)
+		if chosen.size() == 3:
+			check("...after all three he says the all-three line", said.has("hotel_lb_all_three") and not said.has("hotel_lb_morning") and not said.has("hotel_lb_morning_2"), str(said))
+		else:
+			check("...after %d he says a usual line, not the all-three one" % chosen.size(), not said.has("hotel_lb_all_three")
+				and (said.has("hotel_lb_morning") or said.has("hotel_lb_morning_2")), str(said))
+		c._player_pos = h.world_of(away)
+		_follow_wash(chosen, tag)
+
+
+func _follow_wash(chosen: Array, tag: String) -> void:
+	check("...%s: untidy hair in the morning on the chosen only" % tag, h.guests.all(func(g): return g.messy() == chosen.has(g.window)))
+	var basins: Dictionary = {}
+	var at_bath: Dictionary = {}
+	var hair_ok := true
+	var washed: Dictionary = {}
+	var stayed := true
+	var closest := INF
+	var step_max := 0.0
+	var was: Dictionary = {}
+	var t := 0.0
+	while t < 420.0 and (t < 1.0 or h.bath.busy()):
+		c.step(DT)
+		t += DT
+		for g in h.guests:
+			var f: Ep2TownFolk = g.folk
+			if not chosen.has(g.window):
+				stayed = stayed and g.is_home() and not h.bath.has(f) and f.position.distance_to(g.home()) < 0.05
+				continue
+			if was.has(g.window): step_max = maxf(step_max, Vector2(f.position.x - was[g.window].x, f.position.z - was[g.window].z).length())
+			was[g.window] = f.position
+			var w: Dictionary = h.bath.member(f)
+			if not w.is_empty() and w.leg == Ep2BathTrip.Leg.WASH and f.current_clip() == "washface":
+				basins[g.window] = int(w.spot)
+				at_bath[g.window] = f.global_position.distance_to(Ep2ShopFit.world("Bldg_B", Ep2ShopFit.WASH_SPOTS[w.spot]))
+			if not w.is_empty() and w.get("sent", false): washed[g.window] = true
+			hair_ok = hair_ok and g.messy() == (not washed.has(g.window))
+		for a in chosen:
+			for b in chosen:
+				var wa: Dictionary = h.bath.member(h.guests[a].folk)
+				var wb: Dictionary = h.bath.member(h.guests[b].folk)
+				if a < b and not wa.is_empty() and not wb.is_empty() and wa.leg in [Ep2BathTrip.Leg.OUT, Ep2BathTrip.Leg.BACK] and wb.leg in [Ep2BathTrip.Leg.OUT, Ep2BathTrip.Leg.BACK]:
+					closest = minf(closest, h.guests[a].folk.position.distance_to(h.guests[b].folk.position))
+	check("...each chosen one washes her face at a basin of her own", at_bath.size() == chosen.size() and at_bath.values().all(func(d): return d < 0.4)
+		and basins.values().size() == chosen.size() and chosen.all(func(i): return basins.values().count(basins.get(i)) == 1), "%s %s" % [basins, at_bath])
+	check("...her hair is untidy until she has washed, tidy after", hair_ok and washed.size() == chosen.size() and h.guests.all(func(g): return not g.messy()))
+	check("...walking every metre, never through one another", step_max < 0.08 and closest > 0.55, "step %.3f m, closest %.2f m" % [step_max, closest])
+	check("...and each is back at her own window", not h.bath.busy() and chosen.all(func(i): return h.guests[i].is_home() and h.guests[i].folk.position.distance_to(h.guests[i].home()) < 0.15),
+		"%.0f s, stages %s at %s" % [t, h.guests.map(func(g): return g.stage), h.guests.map(func(g): return g.folk.position)])
+	check("...the others never left theirs", stayed)
 
 
 func _done() -> void:
@@ -466,11 +581,11 @@ func _walk_and_room() -> void:
 	_walk(Vector3(2.95, 0.0, -5.6), 3.0)
 	check("he walks back out of the room (never shut in)", _loc().z > Ep2GrandHotel.PARTITION_Z, str(_loc()))
 	_walk(Vector3(-1.2, 0.0, -5.5), 5.0)
-	var left := 40.0
+	var left := 420.0
 	while left > 0.0 and not h.guests.all(func(g): return g.is_home()):
 		c.step(DT)
 		left -= DT
-	check("the night over, all three get up and go back to their windows", h.guests.all(func(g): return g.is_home() and g.folk.position.distance_to(g.home()) < 0.15), "%.0f s" % (40.0 - left))
+	check("the night over, all three get up, wash, and go back to their windows", h.guests.all(func(g): return g.is_home() and g.folk.position.distance_to(g.home()) < 0.15), "%.0f s" % (420.0 - left))
 
 
 ## The one he chose is handed the Bitcoin: it leaves his hand, lies in hers, goes into her blouse, and only then does she walk.
@@ -529,7 +644,7 @@ func _night_with_company() -> void:
 	check("...the night is used, his health is full", h.invited.is_empty() and GameManager.player_health == GameManager.max_health and h.nights_slept == 1 and h.nights_paid == 0,
 		"health %d/%d" % [GameManager.player_health, GameManager.max_health])
 	check("then the light and his legs come back by themselves", c._night.shade() == 0.0 and c.has_player_control())
-	check("...and he says what he thinks of the room", Ep2LbSays.said(c).has("hotel_lb_morning"))
+	check("...and after all three he says so", Ep2LbSays.said(c).has("hotel_lb_all_three"), str(Ep2LbSays.said(c).slice(-3)))
 	check("their own clothes are back on their own materials", h.guests.all(func(g): return g._cloth.is_empty() or g.stage in [Ep2HotelGuest.Stage.RISE]))
 
 
@@ -563,41 +678,47 @@ func _night_in_order(where: String, shut: Callable, lamps: int) -> void:
 	check("...and nobody speaks over his yell or the springs", not spoke_over)
 
 
-## The morning: his word first, hers when he has finished.
-func _morning_in_turn() -> void:
+## After the moment: his word first, hers when he has finished.
+func _moment_in_turn() -> void:
 	var his: String = str(Ep2LbSays.said(c).back())
-	check("in the morning he speaks first", his.begins_with("hotel_lb_morning") and h.lines_said.back() != Ep2GrandHotel.DAISY_MORNING, his)
+	check("after the moment he speaks first: alive and ready", his == "hotel_lb_alive" and h.lines_said.back() != Ep2GrandHotel.DAISY_AFTER, his)
 	var his_end: float = c.MORNING_BREATH + Ep2TownVoiceBank.stream(his).get_length()
 	var hers := -1.0
 	var t := 0.0
 	while t < 12.0 and hers < 0.0:
 		c.step(DT)
 		t += DT
-		if h.lines_said.back() == Ep2GrandHotel.DAISY_MORNING: hers = t
+		if h.lines_said.back() == Ep2GrandHotel.DAISY_AFTER: hers = t
 	check("...and Daisy waits until he is done", hers >= his_end, "his line ends at %.1f s, hers begins at %.1f s" % [his_end, hers])
 
 
-## After the parlour night Daisy walks to the bathhouse, washes, and comes back.
-func _daisy_washes() -> void:
-	var g: Dictionary = h._girl("Daisy")
-	check("Daisy sets off for the bathhouse", h.bath.busy())
+## Then Scarlett and Daisy both walk to the bathhouse, wash at a basin each, and come back.
+func _girls_wash() -> void:
+	var both: Array = [h._girl("Scarlett"), h._girl("Daisy")]
+	check("Scarlett and Daisy both set off for the bathhouse", both.all(func(g): return h.bath.has(g.folk)))
 	c._player_pos = h.world_of(Vector3(-3.0, 0.0, -4.4)) + Vector3.UP * Ep2GrandHotel.FLOOR_UP
-	var f: Ep2TownFolk = g.folk
 	var step_max := 0.0
-	var low := 0.0
-	var was: Vector3 = f.position
-	var washed_at := Vector3.INF
+	var closest := INF
+	var was: Dictionary = {}
+	var washed_at: Dictionary = {}
 	var i := 0
-	while h.bath.busy() and i < 6000:
+	while h.bath.busy() and i < 12000:
 		h.bath.step(DT, h.local_of(c._player_pos))
-		f.step(DT)
-		step_max = maxf(step_max, Vector2(f.position.x - was.x, f.position.z - was.z).length())
-		was = f.position
-		if h.bath.leg == Ep2BathTrip.Leg.WASH and f.current_clip() == "washface": washed_at = f.global_position
+		for g in both:
+			var f: Ep2TownFolk = g.folk
+			f.step(DT)
+			if was.has(g.name): step_max = maxf(step_max, Vector2(f.position.x - was[g.name].x, f.position.z - was[g.name].z).length())
+			was[g.name] = f.position
+			var w: Dictionary = h.bath.member(f)
+			if not w.is_empty() and w.leg == Ep2BathTrip.Leg.WASH and f.current_clip() == "washface":
+				washed_at[g.name] = [int(w.spot), f.global_position.distance_to(Ep2ShopFit.world("Bldg_B", Ep2ShopFit.WASH_SPOTS[w.spot]))]
+		if both.all(func(g): return h.bath.leg_of(g.folk) in [Ep2BathTrip.Leg.OUT, Ep2BathTrip.Leg.BACK]):
+			closest = minf(closest, both[0].folk.position.distance_to(both[1].folk.position))
 		i += 1
-	check("...she washes at the basin in the bathhouse", washed_at.distance_to(Ep2ShopFit.world("Bldg_B", Ep2ShopFit.WASH_AT)) < 0.4, str(washed_at))
-	check("...walks every metre of the way", step_max < 0.08, "longest step %.3f m" % step_max)
-	check("...and is back in the parlour", not h.bath.busy() and f.position.distance_to(g.spots[0]) < 0.2, "%s after %.0f s" % [f.position, i * DT])
+	check("...each washes her face at her own basin", washed_at.size() == 2 and washed_at.Scarlett[0] != washed_at.Daisy[0] and washed_at.values().all(func(r): return r[1] < 0.4), str(washed_at))
+	check("...walking every metre, one behind the other", step_max < 0.08 and closest > 0.55, "longest step %.3f m, closest %.2f m" % [step_max, closest])
+	check("...and both are back at their parlour spots", not h.bath.busy() and both.all(func(g): return g.folk.position.distance_to(g.spots[0]) < 0.2),
+		"%s after %.0f s" % [both.map(func(g): return g.folk.position), i * DT])
 
 
 func _company_walks() -> void:
@@ -674,11 +795,16 @@ func _parlour() -> void:
 	GameManager.token_purse["btc"] = 1
 	var paid: bool = c._hotel_try()
 	check("with 1 BTC [E] pays half: the deal is made, half a BTC banked as change", paid and a.company_deal and not a.company_after_rich and a.btc_half_change and GameManager.purse_btc_balance() == 0.0)
-	check("...the night begins", c._night.busy())
+	check("...the door begins to shut", c._night.busy())
+	var said_from: int = Ep2LbSays.said(c).size()
 	_night_in_order("the parlour", func() -> float: return h._parlour_shut, 2)
-	_morning_in_turn()
-	check("...and the morning gives him his legs back in the parlour", c.has_player_control() and h.in_parlour(c._player_pos), str(_loc()))
-	_daisy_washes()
+	_moment_in_turn()
+	check("...and he has his legs back in the parlour", c.has_player_control() and h.in_parlour(c._player_pos), str(_loc()))
+	_girls_wash()
+	var after: Array = Ep2LbSays.said(c).slice(said_from)
+	check("...not a word from him about rest, sleep, a nap, the night or the morning", after.has("hotel_lb_alive") and _night_words(after + ["hotel_lb_yahoo"]).is_empty(), str(after))
+	for i in 40: c.step(DT)
+	_parlour_door_stands("after it has shut and opened again")
 	_walk(Vector3(-1.9, 0.0, -6.5), 4.0)
 	check("...and nothing is revealed yet", not a.company_revealed)
 	# before Rich: a gun bought at the counter carries the girls' extra box, and Rich tells him as the counter closes
@@ -723,7 +849,7 @@ func _parlour() -> void:
 		"revealed %s, +%d rounds" % [fresh.company_revealed, revealed[0]])
 	check("...and the guns he carries got their box", fresh.firearm(Ep2ArmoryState.WIN).reserve > win_before, "%d -> %d" % [win_before, fresh.firearm(Ep2ArmoryState.WIN).reserve])
 	var ids: Array = [Ep2GrandHotel.SCARLETT_HELLO, Ep2GrandHotel.DAISY_HELLO, Ep2GrandHotel.SCARLETT_OFFER, Ep2GrandHotel.SCARLETT_SHORT,
-		Ep2GrandHotel.DAISY_PAID, Ep2GrandHotel.DAISY_MORNING, Ep2GrandHotel.SCARLETT_AFTER, Ep2GrandHotel.CLERK_SECRET, c.RICH_COMPANY_LINE]
+		Ep2GrandHotel.DAISY_PAID, Ep2GrandHotel.DAISY_AFTER, Ep2GrandHotel.SCARLETT_AFTER, Ep2GrandHotel.CLERK_SECRET, c.RICH_COMPANY_LINE]
 	var missing: Array = ids.filter(func(id): return not _voice_planned(id))
 	check("every parlour / reveal line is in the town voice bank or waiting to be recorded", missing.is_empty(), str(missing))
 
