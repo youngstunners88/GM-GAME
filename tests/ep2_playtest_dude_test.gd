@@ -270,7 +270,7 @@ func _forward(s: Ep2SessionRoot, town: GoldTownChamber) -> void:
 	town._player_pos = GoldTownChamber.DEPART_HORSE + Vector3(1.0, 0, 0)
 	_built(s)
 	check("mount starts the forward handoff", town.start_rig())
-	_advance(town, 2.0)
+	_advance(town, 2.0 + Ep2SaddleSale.SADDLE_SECONDS)      # the saddle goes on first
 	var trail := s.get_active() as LakeTrailChamber
 	check("mount reaches the real lake trail", trail != null and trail.is_mounted())
 	if trail == null: return

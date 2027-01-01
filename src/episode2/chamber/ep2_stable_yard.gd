@@ -128,6 +128,7 @@ var hay_bales_moved: int = 0
 var obstacles: Array = []                     # what stands still in the yard, for finding a way round it: [from, to, thickness]
 var rider: Ep2DudeRider = null
 var hand: Ep2StableHand = null
+var sale: Ep2SaddleSale = null                # the saddle that goes with the sold horse
 var _sounds: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 var _referred: bool = false
@@ -206,6 +207,8 @@ static func build_sliced(parent: Node3D, props: Array, walls: Array, yard: Ep2St
 		yard.rider = Ep2DudeRider.saddle_up(yard, yard.actors[0], yard.horses[0])
 		if Ep2Slice.due(): await Ep2Slice.next()
 		yard.hand = Ep2StableHand.hire(yard, yard.actors[1])
+		if Ep2Slice.due(): await Ep2Slice.next()
+		yard.sale = Ep2SaddleSale.open(yard, props)
 
 
 func _part(parent: Node3D, label: String, at: Vector3, size: Vector3, mat: Material) -> MeshInstance3D:
@@ -546,6 +549,7 @@ func _build_horses(props: Array) -> void:
 		var horse: Node3D = scene.instantiate()
 		horse.name = WALKING_HORSE if i == 4 else "StableHorse%d" % i
 		Ep2HorseCoat.apply(horse, str(Ep2HorseCoat.YARD_ORDER[i % Ep2HorseCoat.YARD_ORDER.size()]))
+		if i > 0: Ep2HorseTack.bridle(horse)
 		horse.position = HORSES[i][0]
 		horse.rotation.y = float(HORSES[i][1])
 		add_child(horse)
@@ -752,6 +756,7 @@ func _perform_conversation_action(action: String) -> void:
 			if _deal_credit > 0: GameManager.record_dude_credit(_deal_credit)
 			_horse_deal_done = true
 			_greeted = true
+			if sale != null: sale.agree()
 			horse_bought.emit(_deal_paid, _deal_credit)
 
 
@@ -810,6 +815,7 @@ func nearest_horse(player: Vector3) -> int:
 ## The horse he can get on now, whatever Dude is doing; -1 beside none, or beside Dude's own.
 func mount_candidate(player: Vector3) -> int:
 	var i: int = nearest_horse(player)
+	if sale != null and sale.coming(): return -1            # paid for, and Dude is on his way with its saddle
 	return i if i > 0 else -1
 
 
@@ -836,6 +842,7 @@ func mark_ridden(i: int) -> void:
 	_chosen_horse = i
 	_rail_horse = i
 	_taken = i
+	if sale != null: sale.gone()
 
 
 ## Lil Blunt has ridden this one away (or is on it now).
@@ -905,7 +912,10 @@ func chosen_index() -> int:
 func _tick_conversation(delta: float, quiet: bool) -> void:
 	if quiet or not _conv_active: return
 	_conv_wait = maxf(0.0, _conv_wait - delta)
-	if _conv_wait <= 0.0: _emit_next_line()
+	if _conv_wait > 0.0: return
+	# the line that closes the deal is said with the saddle held out between them
+	if sale != null and not _conv_queue.is_empty() and str(_conv_queue[0].get("action", "")) == "horse_deal" and not sale.ready_to_close(delta): return
+	_emit_next_line()
 
 
 func step(delta: float, player: Vector3, quiet: bool = false) -> void:
@@ -949,6 +959,7 @@ func step(delta: float, player: Vector3, quiet: bool = false) -> void:
 		if _far_for > 60.0: hand.resupply()
 	elif actors.size() > 1: _tick_routine(1, 0.0 if quiet else dt)
 	_seat_dude(dt if not quiet else 0.0, seen)
+	if sale != null: sale.pose(seen)
 	for entry in _solids:
 		var p: Vector3 = (entry[0] as Node3D).position
 		(entry[1] as Array)[0] = Vector2(p.x, p.z)
@@ -998,6 +1009,7 @@ func _tick_dude(delta: float, player: Vector3, quiet: bool) -> void:
 			dude.stop()
 			_advance_folk(dude, delta)
 		return
+	if sale != null and sale.tick(delta, player): return
 	if _ride_state in ["", "to_horse"] and (_conv_active or caller == Vector3.INF and player.distance_to(dude.position) < 3.0):
 		if _ride_state == "to_horse":
 			_ride_state = ""
@@ -1070,7 +1082,7 @@ func _tick_mount(dude: Ep2TownFolk, delta: float, player: Vector3) -> void:
 	var up: bool = _ride_state == "mount"
 	# He waits with a foot in the stirrup rather than step down onto somebody.
 	var landing: bool = not up and _ride_mount_t > 1.4 and _ride_mount_t - delta <= 1.4
-	if not (landing and player.distance_to(RIDE_MOUNT) < 1.6):
+	if not (landing and player.distance_to(rider.stand()) < 1.6):
 		_ride_mount_t += delta if up else -delta
 	dude._t += delta
 	dude.anim_player().advance(delta)
@@ -1079,7 +1091,7 @@ func _tick_mount(dude: Ep2TownFolk, delta: float, player: Vector3) -> void:
 		dude.hold_clip(RANCH_POSE.RIDE)
 		dude.play_clip(RANCH_POSE.RIDE)
 		_ride_state = "ride"
-		_ride_along = -1.0
+		if horses[0].position.distance_to(HORSES[0][0]) < 0.3: _ride_along = -1.0      # else he got down on the way: on from there
 		_ride_distance = 0.0
 	elif not up and _ride_mount_t <= -Ep2DudeRider.LET_GO:
 		var at: Vector3 = dude.position
@@ -1119,7 +1131,7 @@ func _seat_dude(delta: float, seen: bool) -> void:
 	_ride_sway = move_toward(_ride_sway, 1.0 if walking else 0.0, delta * 1.6)
 	if _dude_gesture != null:
 		_dude_gesture.mounted = _ride_state == "ride"
-		_dude_gesture.occupied = _ride_state in ["mount", "dismount"]
+		_dude_gesture.occupied = _ride_state in ["mount", "dismount"] or sale != null and sale.dude_hands_full()
 	rider.attend = move_toward(rider.attend, 1.0 if _conv_active and _ride_state == "ride" else 0.0, delta / 0.7)
 	rider.attend_at = _last_player
 	if weight > 0.0:
@@ -1319,7 +1331,8 @@ func _sound(id: String) -> AudioStream:
 	if _sounds.has(id): return _sounds[id]
 	var stream: AudioStream = null
 	for pattern in ["res://src/assets/sounds/%s.ogg", "res://src/assets/sounds/%s.mp3", "res://src/assets/sounds/%s.wav",
-		"res://src/episode2/assets/audio/%s.wav", "res://src/episode2/assets/audio/%s.mp3", "res://src/episode2/assets/audio/%s.ogg"]:
+		"res://src/episode2/assets/audio/%s.wav", "res://src/episode2/assets/audio/%s.mp3", "res://src/episode2/assets/audio/%s.ogg",
+		"res://src/episode2/extras/audio/horse/falls/%s.wav"]:
 		var path: String = (pattern as String) % id
 		if ResourceLoader.exists(path):
 			stream = load(path)
@@ -1370,6 +1383,7 @@ func snapshot() -> Dictionary:
 		"ride": {"state": _ride_state, "next": _ride_next, "along": _ride_along, "sway": _ride_sway, "turning": _ride_turning,
 			"mount_t": _ride_mount_t, "from": _ride_from, "from_yaw": _ride_from_yaw, "distance": _ride_distance},
 		"chore": {"hand": hand.snapshot() if hand != null else {}, "brush_strokes": brush_strokes, "bales": hay_bales_moved}, "taken": _taken,
+		"saddle": sale.snapshot() if sale != null else {},
 		"drink": {"next": _drink_next, "left": _drink_left, "horse": _drink_horse, "cycle": _drink_cycle,
 			"necks": DRINKERS.map(func(i): return [_necks[i].weight, _necks[i].clock] if _necks.has(i) else [0.0, 0.0])}, "rng_state": _rng.state}
 
@@ -1449,6 +1463,7 @@ func restore(data: Dictionary) -> void:
 	brush_strokes = int(chore.get("brush_strokes", 0))
 	hay_bales_moved = int(chore.get("bales", 0))
 	if hand != null: hand.restore(chore.get("hand", {}))
+	if sale != null: sale.restore(data.get("saddle", {}))
 	for f in actors: f.clip_blend = CLIP_BLEND
 	var drink: Dictionary = data.get("drink", {})
 	_drink_next = float(drink.get("next", 16.0))

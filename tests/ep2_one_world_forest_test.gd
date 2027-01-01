@@ -69,6 +69,9 @@ func _ready() -> void:
 	for i in 3600:                                     # Dude finishes what he is saying first
 		if not town._stable_yard.conversation_active(): break
 		town._stable_yard._tick_conversation(1.0 / 30.0, false)
+	for i in 1800:                                     # and carries the saddle to him
+		if not town._stable_yard.sale.coming(): break
+		await _frame(s)
 	await _frame(s)
 	check("Dude's rail offers the mount", town.can_mount_departure())
 	var town_wood: Node = town._visuals.get_node_or_null(Ep2WoodsHorizon.NAME)

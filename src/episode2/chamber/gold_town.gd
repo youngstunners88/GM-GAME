@@ -347,6 +347,7 @@ var _gestures: Dictionary = {}                          # speaker -> Ep2NpcGestu
 var _horse_bought: bool = false
 var _depart_mounted: bool = false
 var _depart_from := Vector3.ZERO
+var _depart_by: Vector3 = Vector3.ZERO           # beside the horse, where he throws the saddle on
 var _depart_to := Vector3.ZERO
 var _depart_index: int = -1
 const DEPART_HORSE := Ep2LakeRoad.ORIGIN
@@ -1394,7 +1395,12 @@ func _set_eye_view(on: bool) -> void:
 	if (_mounted or _climbing() or _at_darts() or (_beat == Beat.DRAW and not _player_drawn)) and _vm != null:
 		_vm.set_shown(false)                                 # the Winchester stays out of the picture while his hands are on the crank
 
+## The saddle he was handed is on his left arm, or he is throwing it on: the gun is his right hand's.
+func _saddle_in_hand() -> bool:
+	return _stable_yard != null and _stable_yard.sale != null and (_stable_yard.sale.in_his_hands() or _stable_yard.sale.throwing())
+
 func _tick_viewmodel(delta: float) -> void:
+	if _vm != null and _vm.one_handed != (_saddle_in_hand() or _depart_mounted): _vm.one_handed = _saddle_in_hand() or _depart_mounted
 	super(delta)
 	if _mounted and _gatling != null and _hud != null:
 		_hud.mounted_gun = true
@@ -1421,6 +1427,11 @@ func start_rig(_payment: String = "") -> bool:
 			_depart_to.y = 0.0
 		preload("res://src/episode2/art/ep2_mount_whistle.gd").play(self)
 		_end_t = 1.2
+		if _stable_yard != null and _stable_yard.sale != null:
+			_end_t += _stable_yard.sale.throw_on(_stable_yard.horses[_depart_index])
+			if _stable_yard.sale.throwing():
+				_depart_by = Ep2ShotLine.relative(_stable_yard, self) * _stable_yard.sale.stand_by(_stable_yard.horses[_depart_index])
+				look_toward(Ep2ShotLine.relative(_stable_yard.horses[_depart_index], self) * Vector3(0.0, 1.35, 0.05), 3.0)
 		return true
 	if _can_loot():
 		_loot()
@@ -3361,6 +3372,7 @@ func _tick(delta: float) -> void:
 	var intro_busy: bool = _intro != null and _intro.has_the_floor()
 	var duel: bool = _beat in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW]
 	if _stable_yard != null:
+		if _stable_yard.sale != null and not _depart_mounted: _stable_yard.sale.step_his(delta)
 		_stable_yard.step(delta, _player_pos, duel or _hold > 0.0 or _show_active or intro_busy or _shop_open)
 		if _stable_interaction_allowed():
 			_stable_yard.try_auto_greet(_player_pos)         # Dude speaks the moment he sees Lil Blunt
@@ -3541,7 +3553,13 @@ func _tick(delta: float) -> void:
 			if _depart_mounted:
 				_end_t = maxf(0.0,_end_t-delta)
 				var mount_k: float = smoothstep(0.0,1.0,1.0-_end_t/1.2)
-				_player_pos = _depart_from.lerp(_depart_to,mount_k)
+				if _stable_yard != null and _stable_yard.sale != null:
+					_stable_yard.sale.step_his(delta)
+					if _stable_yard.sale.throwing():                      # he steps up to its side and throws the saddle on
+						var near: Vector3 = _depart_from.lerp(_depart_by, smoothstep(0.0, 0.45, _stable_yard.sale.throw_t))
+						_player_pos = Vector3(near.x, _player_pos.y, near.z)
+						if _stable_yard.sale.throw_t >= 0.45: _depart_from = _player_pos
+				if _stable_yard == null or _stable_yard.sale == null or not _stable_yard.sale.throwing(): _player_pos = _depart_from.lerp(_depart_to,mount_k)
 				eye_height = lerpf(1.55,2.18,mount_k)
 				if _end_t == 0.0 and _handoff_ok(): _advance_to(Beat.DONE)
 
@@ -3601,6 +3619,8 @@ func can_mount_departure() -> bool:
 
 ## Beside a horse he may take, while Dude still has something to say: the mount waits for his last word.
 func mount_waits_for_dude() -> bool:
+	if _beat == Beat.GEARED and _horse_bought and not _world_revisit and not _depart_mounted and _stable_yard != null \
+			and _stable_yard.sale != null and _stable_yard.sale.coming() and _stable_yard.nearest_horse(_player_pos) > 0: return true
 	return _beat == Beat.GEARED and _horse_bought and not _world_revisit and not _depart_mounted and _stable_yard != null \
 		and _stable_yard.conversation_active() and _stable_yard.mount_candidate(_player_pos) >= 0
 
@@ -3858,6 +3878,7 @@ func _tick_opp_close_look(delta: float) -> void:
 
 ## The weapon stays completely out of frame until the player draws after the bell.
 func _viewmodel_lowered() -> bool:
+	if _saddle_in_hand() and (_stable_yard.sale.needs_both_hands() or not Ep2OneHand.can(armory.equipped)): return true
 	return _jam_t >= 0.0 or (_beat == Beat.DRAW and not _player_drawn) or _reaching_for_glass() or _fp_drink_t >= 0.0   # the glass is up
 
 ## Feet stay planted in the duel: he may look and aim, not walk.

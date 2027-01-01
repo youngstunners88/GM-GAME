@@ -5,6 +5,15 @@
   - **Her jam is for sale:** INTERACT / E at her counter, 1/888 BTC, one jar a visit. She leans over and hands him the jar, he eats it and leaps for joy.
   - **Not checked:** a browser, a phone, or by ear.
 
+- **2027-01-01 Your saddle and reins note** (ready, ships on the next train; not founder-verified).
+  - **The sale:** a saddle stands ready on a rack by the stable doors. Dude fetches it while you two talk and holds it out; you take it on the line that closes the deal, cash or credit.
+  - **Mounting:** at any horse, Lil Blunt throws the saddle on, pulls the strap tight and gets up. This adds 1.9 seconds. If you skip ahead, the mount waits until Dude has brought it.
+  - **Reins:** real leather reins run from the bit to his left hand, and he fires and aims with his right. The same when he leads the wounded horse at Logan's Lake.
+  - **Every ridden horse has a saddle and bridle:** all coats, the trail, the lake, the auction road, and Hammer's horses that you capture.
+  - **Your call:** to reload, and to use the bow, he lays the reins over the saddle horn, because both need two hands.
+  - **So it stays fixed:** new skill `gm27-contact`, and 31 new checks.
+  - **Not checked:** a browser, a phone, or by ear.
+
 - **2027-01-01 Your "make this a real community" note: fights and witnesses** (ready, ships on the next train; not founder-verified). Picture: `docs/captures/town-brawl-gm27-08/board.jpg`.
   - **Two townsmen can now fall out** in Main Street while you walk it: the first after a minute or so, then every few minutes. Some only argue, others come to blows.
   - **The street reacts:** one able person goes in and parts them, others cheer it on or stand back and watch, five at most, each from their own spot. Children only watch. An argument draws nobody.

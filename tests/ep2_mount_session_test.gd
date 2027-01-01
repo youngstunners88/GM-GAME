@@ -62,9 +62,14 @@ func _one(i: int) -> void:
 	for k in 3600:                                     # Dude finishes what he is saying first
 		if not town._stable_yard.conversation_active(): break
 		town._stable_yard._tick_conversation(1.0 / 30.0, false)
+	waited = 0
+	while waited < 30 * 60 and yard.sale.coming():     # the talk was hurried: the saddle still has to be carried to him
+		await get_tree().process_frame
+		waited += 1
 	check("horse %d (%s): [E] mounts it" % [i, coat], town.start_rig())
 	waited = 0
 	while waited < 30 * 20 and not (_s.get_active() is LakeTrailChamber):
+		yaw0 = town._look_yaw                              # where he looked in the last frame before the room changes
 		await get_tree().process_frame
 		waited += 1
 	var trail := _s.get_active() as LakeTrailChamber

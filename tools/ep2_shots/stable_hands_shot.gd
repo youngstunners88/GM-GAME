@@ -1,7 +1,7 @@
 extends Node3D
 ## The stable yard alone (sun, sky, ground), so its people can be looked at in seconds instead of building the whole town.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" <godot> --rendering-method gl_compatibility --resolution 960x540 --path . \
-##     res://tools/ep2_shots/stable_hands_shot.tscn -- out=.farm/y mode=<probe|behind|mount|ride|hand|close|rider|town|trough>
+##     res://tools/ep2_shots/stable_hands_shot.tscn -- out=.farm/y mode=<probe|behind|mount|ride|hand|close|rider|town|trough|sale>
 var yard: Ep2StableYard
 var cam: Camera3D
 var out := ".farm/y"
@@ -280,3 +280,69 @@ func _mode_trough() -> void:
 		await _shot("over%d" % who, t + Vector3(0.05, 5.0, 0), t, 50)
 		_run(7.0)
 	get_tree().quit()
+
+
+## The sale of the saddle: from Lil Blunt's eye (e_) and from beside (s_): Dude fetches it, holds it out, hands it over, it goes on the horse.
+func _mode_sale() -> void:
+	var side := Camera3D.new()
+	side.fov = 48
+	add_child(side)
+	yard._ride_next = 9999.0
+	yard.set_referred(true)
+	yard._greeted = true
+	var me := Vector3(-11.2, 0, 1221.6)
+	_sale_eye(me, yard.actors[0].position + Vector3.UP * 1.3)
+	yard.try_talk(me, 9.0)
+	var t := 0.0
+	var seen: Dictionary = {}
+	while t < 60.0 and seen.size() < 7:
+		var d: Vector3 = yard.actors[0].position
+		_sale_eye(me, d + Vector3.UP * 1.2)
+		yard.sale.step_his(1.0 / 30.0)
+		yard.step(1.0 / 30.0, me)
+		t += 1.0 / 30.0
+		var s: Ep2SaddleSale = yard.sale
+		var tag := ""
+		if s.lift > 0.5 and s.lift < 0.65: tag = "1_grasp"
+		elif s.lift >= 1.5 and s.offer == 0.0 and yard.actors[0].is_walking(): tag = "2_carry"
+		elif s.offer >= 1.0 and s.take < 0.0: tag = "3_offer"
+		elif s.take > 0.3 and s.owner_now == "dude": tag = "4_take"
+		elif s.owner_now == "blunt" and s.take < 0.7: tag = "5_settle"
+		elif s.owner_now == "blunt" and s.take > 0.9: tag = "6_carried"
+		if tag != "" and not seen.has(tag):
+			seen[tag] = t
+			print(tag, " %.2f line %s" % [t, yard._conv_current.get("id", "")])
+			await _sale_pair(side, tag, d + Vector3(1.6, 1.7, -2.6), (d + me) * 0.5 + Vector3.UP * 1.1 if s.offer > 0.0 else d + Vector3.UP * 1.1)
+		if tag == "6_carried": break
+	var horse: Node3D = yard.horses[3]
+	me = horse.transform * Vector3(0.5, 0.0, -1.3)
+	_sale_eye(me, horse.position + Vector3.UP * 1.3)
+	for i in 3: yard.step(1.0 / 30.0, me)
+	yard.sale.lay()
+	yard.sale.throw_on(horse)
+	me = yard.sale.stand_by(horse)
+	for want in [0.3, 0.65, 0.9, 1.2, 1.5, 1.85, 2.6]:
+		while yard.sale.throw_t < want:
+			_sale_eye(me, horse.position + Vector3.UP * 1.25)
+			yard.sale.step_his(1.0 / 30.0)
+			yard.step(1.0 / 30.0, me, true)
+		for ap in yard._horse_anims: ap.advance(0.01)
+		await _sale_pair(side, "7_throw%.2f" % want, me + horse.basis.x * 2.4 - horse.basis.z * 1.2 + Vector3.UP * 1.8, horse.position + Vector3.UP * 1.2)
+	get_tree().quit()
+
+
+func _sale_eye(me: Vector3, to: Vector3) -> void:
+	cam.fov = 78
+	cam.look_at_from_position(me + Vector3.UP * 1.55, to)
+
+
+func _sale_pair(side: Camera3D, tag: String, from: Vector3, to: Vector3) -> void:
+	for view in ["e", "s"]:
+		yard.sale.set_process(view == "e")
+		if view == "s":
+			side.look_at_from_position(from, to)
+			side.current = true
+		for i in 3: await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg("%s/%s_%s.jpg" % [out, tag, view], 0.88)
+	yard.sale.set_process(true)
+	cam.current = true

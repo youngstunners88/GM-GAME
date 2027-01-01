@@ -87,7 +87,6 @@ var after_day88: bool = false
 var _stock: Array[Node3D] = []
 var _auction_sign: Node3D
 var _patch: Ep2HorsePatch = null
-var _rein: MeshInstance3D = null
 var _horse_objective: String = ""                 # what the objective said before the shot horse took it over
 var _salve_refused: bool = false                  # he could not pay: Logan talks to him all the same
 var _road_line_owed: bool = false
@@ -1432,6 +1431,7 @@ func _build_horse() -> void:
 		_box(Vector3(0.76, 0.82, 1.75), Vector3(0.0, 1.02, 0.0), coat, _horse)
 		_box(Vector3(0.40, 0.42, 0.70), Vector3(0.0, 1.62, 1.0), coat, _horse)
 	Ep2HorseCoat.apply(_horse, Ep2HorseCoat.ridden)
+	Ep2HorseTack.put_on(_horse)
 	var patch := Ep2HorsePatch.new()
 	if patch.bind(_horse):
 		_patch = patch
@@ -1505,8 +1505,6 @@ func _tick_horse(delta: float) -> void:
 		var wading: bool = _hoof_ground(horse_forefeet()) < Ep2LoganSkiff.WATER_Y - 0.03
 		var lift: float = HEED_LIFT_RATE if _mount_phase == "heed" else 1.5
 		_horse_neck.weight = move_toward(_horse_neck.weight, 1.0 if (_horse_state == "drink" and wading) else 0.0, delta * lift)
-	if _rein != null and _horse_state != "led":
-		_rein.hide()
 	match _horse_state:
 		"lead":
 			if _patch != null and _patch.is_working():
@@ -2028,7 +2026,6 @@ func _take_reins() -> void:
 func _drop_reins() -> void:
 	_horse_state = "hurt"
 	_set_horse_clip("horse_stand", 0.6)
-	if _rein != null: _rein.hide()
 
 
 func _say_horse_objective() -> void:
@@ -2063,32 +2060,13 @@ func _tick_led(delta: float) -> void:
 	else:
 		_place_horse(Vector3(_horse.position.x, 0, _horse.position.z), _horse.rotation.y)
 		_set_horse_clip("horse_stand", 0.6)
-	_draw_rein()
 
 
-func _draw_rein() -> void:
-	if _rein == null:
-		_rein = MeshInstance3D.new()
-		_rein.name = "LeadRein"
-		_rein.material_override = _plain(Color(0.20, 0.12, 0.06), 0.8)
-		add_child(_rein)
-	_rein.show()
-	var yaw: float = _look_yaw
-	var hand: Vector3 = _player_pos + Vector3(cos(yaw) * .27, .98, -sin(yaw) * .27)
-	var bit: Vector3 = _patch.bridle_point() if _patch != null else _horse.position + Vector3(0, 1.4, 0)
-	var sag: float = clampf(.34 - .12 * (hand.distance_to(bit) - 1.0), .05, .34)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	var wide := Vector3(0, .010, 0)
-	for i in 17:
-		var k: float = i / 16.0
-		var p: Vector3 = bit.lerp(hand, k) - Vector3(0, sag * sin(PI * k), 0)
-		st.set_normal(Vector3.UP)
-		st.add_vertex(p - wide)
-		st.set_normal(Vector3.UP)
-		st.add_vertex(p + wide)
-	_rein.mesh = st.commit()
-	(_rein.material_override as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
+## In his left hand while he rides (once he is up) and while he walks the shot horse to Logan.
+func _reins() -> Array:
+	if _horse == null or not _horse.visible: return []
+	if _horse_state == "led": return [_horse, true]
+	return [_horse, false] if _riding and _mount_t < 0.0 else []
 
 
 var _trail_lent_from: Node3D
