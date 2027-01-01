@@ -14,7 +14,8 @@
       "sha": "a29a263661b6557eaba71ad8e48c395a8684b459",
       "branches": [
         "claude/vigilant-pascal-13dfe2"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
