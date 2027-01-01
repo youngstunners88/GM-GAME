@@ -4,7 +4,7 @@ extends RefCounted
 ## Every pose follows from `phase`, `s` (metres along `line()`), `t` and `way` alone, so a save resumes in the middle of a step.
 ## Positions are in the town's frame; `_frame` stands for it in whichever outdoor room shares that ground.
 
-const FOLK := preload("res://src/episode2/extras/folk_mpfb/mpfb_folk.gd")
+const FOLK := "res://src/episode2/extras/folk_mpfb/mpfb_folk.gd"      # in the streamed pack: loaded when the crew is hired
 const MEN := [["au_bidder", 1.80], ["au_elder", 1.72]]
 const CREW_IDS := ["undertaker", "undertakers_man"]
 const PHASES := ["home", "out", "collect", "bury", "turn_far", "back", "turn_home"]
@@ -66,6 +66,7 @@ var _shovel: Node3D = null
 var _iks: Array = []
 var _way_t: float = 0.0
 var _farmer_gone: bool = false
+var _folk: GDScript = null               # how their figures are made
 var _kept: Dictionary = {}
 var _yard_of: Node = null                # the town whose depot already knows its dead
 var _drawn: Array = [Vector3.INF, Vector3.INF]
@@ -507,10 +508,12 @@ func _show_in(session: Node) -> void:
 
 ## Their bodies and clips, loaded off the frame that needs them.
 func _sent_for() -> bool:
-	if not FOLK.available(MEN[0][0]) or not FOLK.available(MEN[1][0]):
+	if _folk == null:
+		_folk = load(FOLK) as GDScript if Ep2Extras.has(FOLK) else null
+	if _folk == null or not _folk.available(MEN[0][0]) or not _folk.available(MEN[1][0]):
 		return false
 	var ready: bool = true
-	for path: String in [FOLK.DIR + str(MEN[0][0]) + ".glb", FOLK.DIR + str(MEN[1][0]) + ".glb", FOLK.CLIPS]:
+	for path: String in [_folk.DIR + str(MEN[0][0]) + ".glb", _folk.DIR + str(MEN[1][0]) + ".glb", _folk.CLIPS]:
 		if _kept.has(path):
 			continue
 		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
@@ -554,7 +557,7 @@ static func _part(parent: Node3D, mesh: Mesh, p: Vector3, mat: Material) -> Mesh
 ## The men, the donkey and the cart (the road farmer's kind, with nobody on its seat).
 func _hire() -> void:
 	for i in MEN.size():
-		var m: Ep2TownFolk = FOLK.make(_frame, MEN[i][0], MEN[i][1])
+		var m: Ep2TownFolk = _folk.make(_frame, MEN[i][0], MEN[i][1])
 		if m == null:
 			for other: Ep2TownFolk in men:
 				other.queue_free()
@@ -563,7 +566,7 @@ func _hire() -> void:
 		m.name = "Undertaker" if i == 0 else "UndertakersMan"
 		m.clip_blend = 0.25
 		men.append(m)
-		_iks.append(FOLK.arm_iks(m))
+		_iks.append(_folk.arm_iks(m))
 	cart = Ep2RoadCart.new()
 	_frame.add_child(cart)
 	cart.build("", 1.0)
@@ -857,10 +860,10 @@ func _dig_in(e: Dictionary, body: Node3D, set_at: Transform3D, u: float, delta: 
 		_grip(1, REACH)
 	if digging:
 		_shovel.visible = true
-		var sk: Skeleton3D = FOLK.skeleton(men[1])
+		var sk: Skeleton3D = _folk.skeleton(men[1])
 		var inv: Transform3D = _frame.global_transform.affine_inverse() * sk.global_transform
-		var a: Vector3 = inv * sk.get_bone_global_pose(FOLK.bone(men[1], "RightHand")).origin
-		var b: Vector3 = inv * sk.get_bone_global_pose(FOLK.bone(men[1], "LeftHand")).origin
+		var a: Vector3 = inv * sk.get_bone_global_pose(_folk.bone(men[1], "RightHand")).origin
+		var b: Vector3 = inv * sk.get_bone_global_pose(_folk.bone(men[1], "LeftHand")).origin
 		var down: Vector3 = (a - b) if a.y < b.y else (b - a)
 		down = (down.normalized() + (grave - spot).normalized() * 0.5 + Vector3.DOWN * 0.6).normalized()
 		var x: Vector3 = down.cross(Vector3.UP).normalized()
