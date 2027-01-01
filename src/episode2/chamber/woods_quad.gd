@@ -3802,14 +3802,43 @@ func _begin_dropoff() -> void:
 func _bull_ride_off() -> void:
 	var start: Vector3 = _quad.position
 	_rideoff = {"pts": [start] + Ep2TownBridge.ROAD_OUT, "s": 0.0, "v": 0.0}
+	_quad_road.reset()
 	_sfx("ep2_quad_start")
+
+
+var _quad_road := preload("res://src/episode2/actors/ep2_quad_road.gd").new()
+var _town_life: Ep2TownLife = null
+
+
+## The town's horses in Inferno's road out: the metres he may roll; he waits for one, then goes round it.
+func _rideoff_past_horses(delta: float) -> float:
+	if not is_instance_valid(_town_life):
+		_town_life = _visuals.find_child("TownLife", true, false) as Ep2TownLife
+		if _town_life == null:
+			return INF
+		_town_life.quad_fn = func() -> Array: return [_quad.position, _quad_yaw] if _quad != null and _quad.visible else []
+	var ground: Array = []
+	var fits := func(at: Vector3, yaw: float) -> bool:
+		if ground.is_empty():
+			var people: Array = [_player_pos]
+			if _people != null:
+				people.append_array(_people.people.map(func(q: Ep2TownPeople.Person) -> Vector3: return q.folk.position))
+			ground.append(_quad_road.open_ground(_quad.position, _town_col.get("walls", []), _town_col.get("props", []), people))
+		return (ground[0] as Callable).call(at, yaw)
+	var room: float = _quad_road.look(delta, _rideoff["pts"], float(_rideoff["s"]), _quad_yaw, _town_life.horse_bodies(), fits)
+	if not _quad_road.bent.is_empty():
+		_rideoff["pts"] = _quad_road.bent["pts"]
+		_rideoff["s"] = _quad_road.bent["s"]
+	return room
 
 
 func _tick_dropoff(delta: float) -> void:
 	if not _rideoff.is_empty():
+		var room: float = _rideoff_past_horses(delta)
 		var pts: Array = _rideoff["pts"]
-		_rideoff["v"] = minf(float(_rideoff["v"]) + 4.0 * delta, 11.0)
-		_rideoff["s"] = float(_rideoff["s"]) + float(_rideoff["v"]) * delta
+		_rideoff["v"] = _quad_road.pace(float(_rideoff["v"]), 11.0, 4.0, room, delta)
+		var rolled: float = minf(float(_rideoff["v"]) * delta, room)
+		_rideoff["s"] = float(_rideoff["s"]) + rolled
 		var s: float = float(_rideoff["s"])
 		var i: int = 0
 		var acc: float = 0.0
@@ -3821,7 +3850,8 @@ func _tick_dropoff(delta: float) -> void:
 			var b: Vector3 = pts[i + 1]
 			var t: float = clampf((s - acc) / maxf(a.distance_to(b), 0.01), 0.0, 1.0)
 			_quad.position = a.lerp(b, t)
-			_quad_yaw = lerp_angle(_quad_yaw, atan2(b.x - a.x, b.z - a.z), clampf(5.0 * delta, 0.0, 1.0))
+			if rolled > 0.0:
+				_quad_yaw = lerp_angle(_quad_yaw, atan2(b.x - a.x, b.z - a.z), clampf(5.0 * delta, 0.0, 1.0))
 			var rise: float = -atan2(b.y - a.y, Vector2(b.x - a.x, b.z - a.z).length())       # nose up on the bridge's ramps
 			_quad.rotation = Vector3(rise, _quad_yaw, 0.0)
 			for w in _quad_wheels:
