@@ -1536,13 +1536,6 @@
       "state": "working",
       "at": 1798803138.4736702
     },
-    "claude/gm27-08": {
-      "brief": "Task: GM27 08, witnesses and fights in the Episode 2 town and stockpile yard. Context: repair packet session 08; yard talk, town people and law reactions exist, no physical NPC fight entry. Constraints: duel lane, law response, one story voice at a time, capped responders, no paid assets. Done: new regression gate passes with argument, unarmed fight, duel and gunfire cases, and pictures from the player's camera.",
-      "holder": "acct-9e9d83",
-      "session": "48d3bc84-0e90-514e-bf67-5c2d6a826bc1",
-      "state": "working",
-      "at": 1798805106.4152138
-    },
     "claude/gm27-05": {
       "brief": "Task: GM27 05 jam seller. Nobody heard over her, buy jam for 1/888 BTC, he eats it and hops. Context: repair packet session 05; Codex patch for gold_town.gd, ep2_back_lot_miners.gd, new chamber/ep2_service.gd, tests/ep2_audio_mix_test.gd. Constraints: touch only that, keep ep2_service.gd interface for session 06 (bath). Done: proven on Godot 4.3 with the real purse, save, miners and seller, checks green, ready.",
       "holder": "acct-9e9d83",
