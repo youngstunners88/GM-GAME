@@ -45,6 +45,9 @@ const DEAD_LYING_Y := 0.27
 
 var _walker: Node3D
 var _walker_dir: float = 1.0
+## Inferno's quad in this street: () -> [Vector3 position, float yaw], or [] while there is none.
+var quad_fn: Callable = Callable()
+var _walker_held: float = 0.0
 var _t: float = 0.0
 var _rng := RandomNumberGenerator.new()
 ## Horse ambience is explicitly enabled by GoldTownChamber, so a TownLife backdrop in the woods/a prebuild stays silent.
@@ -66,6 +69,12 @@ const HORSES: Array = [
 ]
 const HORSE_END := 0.72                                               # m from a horse's middle to its chest / rump
 const HORSE_END_R := 0.4
+const SPINE := 0.86                                                   # a horse on the ground: a capsule this long either side of its middle
+const GIRTH := 0.33
+const DEAD_ACROSS := Vector2(0.95, 1.0)                              # lying: how far its middle is to the side, and its radius
+const QUAD_KEEP := 0.5                                                # m the roaming horse keeps off the quad
+const QUAD_WAIT := 2.0                                                # s it waits for the quad before it turns back
+const QUAD_ROAD := preload("res://src/episode2/actors/ep2_quad_road.gd")
 const WALK_FROM := Vector3(8.0, 0.0, 1453.5)                          # past the Grand Hotel porch end (z 1451.2): his whole length stays off the boards
 const WALK_TO := Vector3(8.0, 0.0, 1472.0)
 
@@ -462,6 +471,39 @@ func _horse(scene: PackedScene, clip: String) -> Node3D:
 	return horse
 
 
+## Every horse of the street as it stands now, for the quad: [nose end, tail end, radius] on the ground; a dead one as it lies.
+func horse_bodies() -> Array:
+	var out: Array = []
+	for node in get_children():
+		if node is Node3D and str(node.name).begins_with("Horse"):
+			out.append(_body_at(node, node.position))
+	return out
+
+
+func _body_at(horse: Node3D, at: Vector3) -> Array:
+	var along := Vector2(cos(horse.rotation.y), -sin(horse.rotation.y)) * SPINE
+	var c := Vector2(at.x, at.z)
+	var r: float = GIRTH
+	if _dead_horses.has(horse.get_instance_id()):
+		c += Vector2(sin(horse.rotation.y), cos(horse.rotation.y)) * DEAD_ACROSS.x
+		r = DEAD_ACROSS.y
+	return [c + along, c - along, r]
+
+
+func _quad_in_its_way(to: Vector3) -> bool:
+	var quad: Array = quad_fn.call() if quad_fn.is_valid() else []
+	if quad.is_empty():
+		return false
+	var g: float = QUAD_ROAD.gap(quad[0], quad[1], _body_at(_walker, to))
+	return g < QUAD_KEEP and g < QUAD_ROAD.gap(quad[0], quad[1], _body_at(_walker, _walker.position))
+
+
+func _walker_clip(clip: String) -> void:
+	for ap in _walker.find_children("*", "AnimationPlayer", true, false):
+		if (ap as AnimationPlayer).has_animation(clip): (ap as AnimationPlayer).play(clip, 0.3)
+	if _hooves != null: _hooves.stream_paused = clip != "horse_walk"
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	if _train != null:
@@ -493,7 +535,17 @@ func _process(delta: float) -> void:
 		_train_audio_step()
 	if is_instance_valid(_walker):
 		var step: float = 0.95 * delta                                              # matches the walk cycle's stride
-		_walker.position.z += _walker_dir * step
+		if _quad_in_its_way(_walker.position + Vector3(0.0, 0.0, _walker_dir * step)):
+			if _walker_held == 0.0: _walker_clip("horse_stand")
+			_walker_held += delta
+			if _walker_held >= QUAD_WAIT:
+				_walker_dir = -_walker_dir
+				_walker.rotation.y = -PI * 0.5 * _walker_dir
+				_walker_held = 0.0001
+		else:
+			if _walker_held > 0.0: _walker_clip("horse_walk")
+			_walker_held = 0.0
+			_walker.position.z += _walker_dir * step
 		if _walker.position.z > WALK_TO.z:
 			_walker_dir = -1.0
 			_walker.rotation.y = PI * 0.5
