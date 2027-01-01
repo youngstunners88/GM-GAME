@@ -14,7 +14,8 @@
       "sha": "4de50fd41084f63503299e172213329550d17741",
       "branches": [
         "claude/gm27-repair"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
