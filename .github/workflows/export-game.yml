@@ -1380,6 +1380,10 @@ jobs:
           timeout 600 "$GODOT_BIN" --headless res://tests/ep2_town_autonomy_test.tscn 2>&1 | tee town-autonomy-tests.log
           grep -q 'EP2_TOWN_AUTONOMY: ALL PASS' town-autonomy-tests.log || { echo "GATE_MISSING town-autonomy-tests.log: EP2_TOWN_AUTONOMY: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' town-autonomy-tests.log | head -30; tail -8 town-autonomy-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' town-autonomy-tests.log; then exit 1; fi
+          # Two townsmen fall out: words stay between them, a fist fight draws those who see it once, and everyone goes back to his day.
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_town_brawl_test.tscn > town-brawl-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc town-brawl-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' town-brawl-tests.log | head -30; tail -8 town-brawl-tests.log; exit 1; }
+          grep -q 'EP2_TOWN_BRAWL: 59 checks, 0 failed' town-brawl-tests.log || { echo "GATE_MISSING town-brawl-tests.log: EP2_TOWN_BRAWL: 59 checks, 0 failed"; tail -8 town-brawl-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' town-brawl-tests.log; then exit 1; fi
           # Reference-led street cast: UVs, image-backed PBR, four normalized skin influences and the five clips survive import.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_street_people_assets_test.tscn 2>&1 | tee street-people-assets-tests.log
           grep -q 'EP2_STREET_PEOPLE_ASSETS: ALL PASS' street-people-assets-tests.log || { echo "GATE_MISSING street-people-assets-tests.log: EP2_STREET_PEOPLE_ASSETS: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' street-people-assets-tests.log | head -30; tail -8 street-people-assets-tests.log; exit 1; }
