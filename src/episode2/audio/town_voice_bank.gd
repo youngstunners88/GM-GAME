@@ -93,17 +93,17 @@ const LINES: Dictionary = {
 	"logan_day88_lived": {
 		"speaker": "logan",
 		"text": "Well I'll be. You lived through the battle of the Day 88 Shipment? Your horse found the lake before you did!",
-		"seconds": 0,
+		"seconds": 6.805042,
 		"start_seconds": 0,
-		"ready": false,
+		"ready": true,
 		"path": "res://src/episode2/audio/logan/logan_day88_lived.ogg"
 	},
 	"logan_board_deal": {
 		"speaker": "logan",
 		"text": "Two Bitcoin? Deal. Hold still, I'll reel her in!",
-		"seconds": 0,
+		"seconds": 4.105,
 		"start_seconds": 0,
-		"ready": false,
+		"ready": true,
 		"path": "res://src/episode2/audio/logan/logan_board_deal.ogg"
 	},
 	"trail_lb_start": {
