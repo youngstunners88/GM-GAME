@@ -3339,7 +3339,11 @@ func _tick(delta: float) -> void:
 	_step_jam_order(delta)
 	if _stockpile != null and _stockpile.voice != null: _stockpile.voice.quiet = scene_speaks
 	_sheriff_says_t = maxf(0.0, _sheriff_says_t - delta)
-	if _people != null: _people.hold_remarks = jam_room or _sheriff_says_t > 0.0
+	if _people != null:
+		_people.hold_remarks = jam_room or _sheriff_says_t > 0.0
+		_people.brawl.aloud = not scene_speaks and _sheriff_says_t <= 0.0
+		_people.quarrels = _people.brawl.aloud and not _mounted and not (_law != null and _law.is_arrest_active()) \
+			and not (_intro != null and _intro.has_the_floor())
 	if _train_shout_t > 0.0:
 		_train_shout_t -= delta
 		if _train_shout_t <= 0.0:

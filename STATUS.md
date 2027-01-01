@@ -5,6 +5,13 @@
   - **Her jam is for sale:** INTERACT / E at her counter, 1/888 BTC, one jar a visit. She leans over and hands him the jar, he eats it and leaps for joy.
   - **Not checked:** a browser, a phone, or by ear.
 
+- **2027-01-01 Your "make this a real community" note: fights and witnesses** (ready, ships on the next train; not founder-verified). Picture: `docs/captures/town-brawl-gm27-08/board.jpg`.
+  - **Two townsmen can now fall out** in Main Street while you walk it: the first after a minute or so, then every few minutes. Some only argue, others come to blows.
+  - **The street reacts:** one able person goes in and parts them, others cheer it on or stand back and watch, five at most, each from their own spot. Children only watch. An argument draws nobody.
+  - **Then life goes on:** everyone returns to the errand they were on. A shot, the draw, a story scene or the Sheriff needing the ground ends it at once.
+  - **Still to do:** the Stockpile men argue but do not fight, and nobody has recorded words for a town quarrel (only cheers, grunts and a shout).
+  - **Not checked:** a browser, a phone, or by ear.
+
 - **2027-01-01 Your "Meeting in the buildings" note, part 2: the quad and Utah** (ready, ships on the next train; not founder-verified).
   - **Inferno's quad no longer drives through a horse.** It slows down, waits about three seconds, then goes round if the horse is still there. This covers riding back in, riding away, and leaving after he drops Lil Blunt off.
   - **The roaming horse minds the quad too:** it stops for it and turns back.
