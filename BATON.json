@@ -11,11 +11,10 @@
     "suspects": [],
     "train": null,
     "landed": {
-      "sha": "e2f5d67bcd72b11e9e844e676b93fba991bc5c93",
+      "sha": "a54e6711a15b4533b911876c2fd1c047022a299b",
       "branches": [
-        "claude/gm27-02-nggova"
-      ],
-      "live": true
+        "claude/gm27-08"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
