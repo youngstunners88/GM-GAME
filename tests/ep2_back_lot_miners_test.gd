@@ -151,21 +151,23 @@ func _test_danger(miners: Ep2BackLotMiners) -> void:
 func _test_talk(miners: Ep2BackLotMiners) -> void:
 	for id in ["miners_day88_1", "miners_certs_1", "miners_hammer_5"]:
 		check("line %s has its recorded take" % id, Ep2TownVoiceBank.stream(id) != null)
-	miners.player_pos = Vector3(0, 0, 1400)          # Main Street: nobody in the back lots talks to an empty yard
-	for lot in miners._lot: miners._lot[lot]["t"] = 0.0
-	for i in 5: await get_tree().process_frame
-	check("no talk with nobody in earshot", miners.talks_done.is_empty(), str(miners.talks_done))
+	# Main Street, and the edge of each lot 6 m from the men: nobody talks to someone who is not beside them
+	for at in [Vector3(0, 0, 1400), Vector3(-15.0, 0, 1426.0), Vector3(17.0, 0, 1431.0)]:
+		miners.player_pos = at
+		for lot in miners._lot: miners._lot[lot]["t"] = 0.0
+		for i in 5: await get_tree().process_frame
+	check("no talk with nobody beside them", miners.talks_done.is_empty(), str(miners.talks_done))
 	for lot in ["L", "R"]:
-		var c: Vector3 = Vector3(-19.0, 0, 1426.0) if lot == "L" else Vector3(20.0, 0, 1430.0)
-		miners.player_pos = c
 		miners.talks_done.clear()
 		var talk: Array = Ep2BackLotMiners.TALKS[lot][int(miners._lot[lot]["talk"])]
 		var faced_ok: bool = true
 		var voiced: bool = true
 		for k in talk.size():
 			miners._lot[lot]["t"] = 0.0
-			for i in 3: await get_tree().process_frame
 			var who = miners.miner(str(talk[k][0]))
+			var partner = miners._partner(talk, k)
+			miners.player_pos = (who.folk.position + partner.folk.position) * 0.5      # between the two men talking
+			for i in 3: await get_tree().process_frame
 			voiced = voiced and who.voice.playing
 			if k > 0:
 				var to = miners.miner(str(talk[k - 1][0]))
@@ -244,8 +246,8 @@ func _test_grip_whole_clip(miners: Ep2BackLotMiners) -> void:
 		m.talking = false
 
 
-## The talk must sit over the music wherever they talk (TALK_REACH): the duck reaches that far, and speech beats music by >= 6 dB at
-## 6, 12 and 16 m (from the measured takes and theme through Godot's inverse-distance law with the players' REAL settings).
+## The talk must sit over the music wherever they talk (TALK_REACH): the duck reaches that far, and speech beats music by >= 6 dB there
+## and well past it, at 6, 12 and 16 m (from the measured takes and theme through Godot's inverse-distance law with the players' REAL settings).
 func _test_voice_levels(miners: Ep2BackLotMiners) -> void:
 	var m = miners.miner("talker_a")
 	if m == null: return
@@ -258,14 +260,14 @@ func _test_voice_levels(miners: Ep2BackLotMiners) -> void:
 		check("at %d m their talk is %.1f dB over the music (>= +6)" % [int(d), now], now >= 6.0)
 	# the loudest take (-2.9 dBTP) never clips at the max_db cap
 	check("their loudest take stays under 0 dBTP", -2.9 + v.volume_db + v.max_db < 0.0, "%+.1f dBTP" % (-2.9 + v.volume_db + v.max_db))
-	# the duck really reaches 16 m: a line said 15 m from Lil Blunt dips the music to DUCK_DB
+	# the duck reaches TALK_REACH: a line said at the edge of it dips the music to DUCK_DB
 	var am: Node = get_node_or_null("/root/AudioManager")
 	var take: AudioStream = Ep2TownVoiceBank.stream("miners_certs_1")
 	if am != null and take != null:
 		var mouth := AudioStreamPlayer3D.new()
 		add_child(mouth)
-		var ducked: bool = Ep2Speech.play_3d(mouth, take, 15.0, Ep2BackLotMiners.TALK_REACH, Ep2BackLotMiners.DUCK_DB)
-		check("a miner's line 15 m off ducks the music (the duck reaches TALK_REACH, not 12 m)", ducked and am.is_speech_ducking()
+		var ducked: bool = Ep2Speech.play_3d(mouth, take, Ep2BackLotMiners.TALK_REACH - 0.1, Ep2BackLotMiners.TALK_REACH, Ep2BackLotMiners.DUCK_DB)
+		check("a miner's line at the edge of TALK_REACH ducks the music", ducked and am.is_speech_ducking()
 			and is_equal_approx(am._duck_target_db, Ep2BackLotMiners.DUCK_DB), "target %.1f dB" % am._duck_target_db)
 		check("...eased in, not dropped", am._talk_duck_eased)
 		mouth.stop()
