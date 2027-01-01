@@ -27,8 +27,25 @@ static func piece(name: String) -> MeshInstance3D:
 		root.free()
 	var mi := MeshInstance3D.new()
 	mi.name = name
-	mi.mesh = _mesh.get(name)
+	mi.mesh = _part(name)
 	return mi
+
+
+## The saddle's cinch is its one rope surface. "SaddleLoose" is the saddle without it, "Cinch" the cinch alone: it is only whole round a horse.
+const CINCH := "Rope"
+
+
+static func _part(name: String) -> Mesh:
+	if not _mesh.has(name) and name in ["SaddleLoose", "Cinch"]:
+		var whole: Mesh = _mesh["Saddle"]
+		var out := ArrayMesh.new()
+		for i in whole.get_surface_count():
+			var mat: Material = whole.surface_get_material(i)
+			if (mat.resource_name == CINCH) != (name == "Cinch"): continue
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, whole.surface_get_arrays(i))
+			out.surface_set_material(out.get_surface_count() - 1, mat)
+		_mesh[name] = out
+	return _mesh.get(name)
 
 
 static func _materials() -> Dictionary:

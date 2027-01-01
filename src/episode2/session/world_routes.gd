@@ -70,7 +70,7 @@ func travel(session: Node, id: String, position: Vector3) -> bool:
  if room is RiverCoverChamber and previous is LogansLakeChamber:
   mounted=previous.is_riding_horse();horse=previous._horse if mounted else null
   if mounted: room.eye_height=previous.eye_height
- if room is Ep2Interlude: room._mounted_transport=mounted and id in ["woods_quad","gold_town","river_cover"]
+ if room is Ep2Interlude: room._mounted_transport=mounted and id in ["woods_quad","gold_town","river_cover"];room.ridden_in=null
  room._resolved=false;room._running=true
  if not continuing_story:
   room._show_active=false;room._show_blocks_control=false;room._hold=0.0
@@ -191,6 +191,7 @@ func tick(session: Node, delta: float) -> void:
   if horse.get_parent()!=c._visuals: horse.reparent(c._visuals)
   if not _foot_pace.has(id): _foot_pace[id]=c.walk_speed
   horse.position=p
+  c.ridden_in=horse
   if c._move_input.length()>0.05: horse.rotation.y=c._look_yaw
   c.eye_height=move_toward(c.eye_height,2.18,delta*1.5);c.walk_speed=7.0
   # the room that owns the horse is parked while he rides here, so its legs are paced from here

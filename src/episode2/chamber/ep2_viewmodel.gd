@@ -94,6 +94,11 @@ var camera: Camera3D = null
 var cam_kick: float = 0.0
 ## Low ready: the rifle drops down and away (the spyglass is up, a cutscene line is spoken...).
 var lowered: bool = false
+## His left hand has something else in it (reins, a saddle): the gun is worked with the right hand alone.
+var one_handed: bool = false:
+	set(on):
+		one_handed = on
+		_free_left_hand()
 ## Set by the room each step from Ep2HitReaction: the held weapon's jolt when Lil Blunt is hit (camera space metres / radians).
 var hit_offset: Vector3 = Vector3.ZERO
 var hit_twist: Vector3 = Vector3.ZERO
@@ -428,6 +433,10 @@ func set_world_shadows(on: bool) -> void:
 						bm = bm.duplicate() as BaseMaterial3D       # never touch the shared GLB material (the wall rifle uses it)
 						m.set_surface_override_material(i, bm)
 					bm.disable_receive_shadows = not on
+
+
+func _free_left_hand() -> void:
+	if rifle != null and is_instance_valid(rifle): Ep2OneHand.apply(rifle, _active_id, one_handed)
 
 
 ## Lower or raise the weapon by one step. All the way down nobody holds it, so none of it is drawn until it starts back up.
@@ -866,6 +875,7 @@ func _sync_weapon() -> void:
 			_players = _report_pools[_active_id]
 		if _key_light != null:
 			set_own_light(_key_max)
+	_free_left_hand()
 	set_shown(_shown)
 
 

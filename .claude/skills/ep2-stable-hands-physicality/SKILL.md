@@ -46,11 +46,21 @@ description: Physical, continuous work by the people at Dude's stables and anywh
 5. Add its contact and its speed limit to `tests/ep2_stable_physicality_test.gd`.
 
 ## Prove it
-- `tests/ep2_stable_physicality_test.tscn` (38 checks, about 35 s): joint jumps, boots on treads, seat, hoof speed, bristles on hair,
+- `tests/ep2_stable_physicality_test.tscn` (69 checks, about 40 s): joint jumps, boots on treads, seat, hoof speed, bristles on hair,
   brush in hand, palms on the bale, hay conserved, clearance, a hand-over in the middle of every action.
 - Look: `tools/ep2_shots/stable_hands_shot.tscn` with `mode=mount | ride | hand | close | behind | trough`. The yard alone builds in seconds.
   Always crop in on hands and feet: a wide shot hid an open rein hand and a boot 8 cm above its stirrup.
 - Numbers for a rider's joints: `mode=rider`.
+
+## Tack: a ridden horse is never bare
+- Any horse somebody rides, led or captured, gets `Ep2HorseTack.put_on(horse)` where the room builds it. Sale horses wear only the bridle. Any other mesh
+  hung on a horse needs the meta `Ep2HorseCoat.NOT_COAT`, or the next coat is painted over it.
+- The saddle of the sale has one owner at a time (`Ep2SaddleSale.owner_now`: rack, dude, blunt, horse) and the closing line waits until Dude holds it out.
+  It hangs on the yard's own line with the action `horse_deal`, never on words: another deal says "That settles it" too.
+- A room with a horse answers `_reins()`: `[horse, leading]` while he has hold of it, `[]` otherwise. `Ep2ReinHand` does the rest: left glove on the leather,
+  gun in the right hand (`Ep2Viewmodel.one_handed`), reins over the horn while he reloads or draws the bow.
+- A new gun that needs both hands goes in `Ep2OneHand`; a scanned one also needs its `LEFT_FROM` cut.
+- Look: `tools/ep2_shots/mounted_reins_shot.tscn` (every gun), `stable_hands_shot.tscn` with `mode=sale`. Contact rules: skill `gm27-contact`.
 
 ## Do not
 - Do not call `folk.step()` on a mounted man (it puts his feet on the floor), or freeze a rider by stepping with zero.

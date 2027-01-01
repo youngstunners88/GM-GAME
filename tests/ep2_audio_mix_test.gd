@@ -20,7 +20,66 @@ func _wait(s: float) -> void:
 	await get_tree().create_timer(s).timeout
 
 
+const SERVICE := preload("res://src/episode2/chamber/ep2_service.gd")
+
+class TestPurse:
+	var balance := 0.0
+	var saved := ""
+	var fail := false
+	var order: RefCounted
+	var reentered := false
+
+	func purse_btc_balance() -> float:
+		return balance
+
+	func purse_add_btc(amount: float) -> void:
+		balance += amount
+
+	func purse_spend_btc(amount: float) -> bool:
+		balance -= amount
+		if not reentered:
+			reentered = true
+			reentered = order.charge(self, amount, true)
+		return true
+
+	func save_session() -> bool:
+		if fail:
+			return false
+		saved = JSON.stringify({"btc": balance}, "", true, true)
+		return true
+
+func _check_services() -> void:
+	var a := Vector3(1, 0, 1)
+	var b := Vector3(1, 0, -1)
+	var wall := [[Vector2(0.5, 0), Vector2(0.5, 2)]]
+	check("the pair is close", SERVICE.audible(Vector3.ZERO, a, b, [], false))
+	check("a wall to either speaker interrupts a take", not SERVICE.audible(Vector3.ZERO, a, b, wall, true))
+	check("one distant speaker prevents a new line", not SERVICE.audible(Vector3.ZERO, a, b * 5, [], false))
+	var edge := Vector3(-3, 0, 0)
+	check("hysteresis holds only an active line", SERVICE.audible(edge, a, b, [], true) and not SERVICE.audible(edge, a, b, [], false))
+	check("leaving interrupts the line", not SERVICE.audible(edge * 2, a, b, [], true))
+	var p := TestPurse.new()
+	var order := SERVICE.new()
+	p.order = order
+	var cost := 1.0 / 888.0
+	check("price is exact", absf(SERVICE.JAM_PRICE - cost) < 1e-12)
+	p.balance = cost - 1e-8
+	check("short purse", not order.charge(p, cost, true) and p.saved.is_empty())
+	p.balance = cost
+	check("cancel or missing jar", not order.charge(p, cost, false) and p.balance == cost)
+	p.fail = true
+	check("failed save refunded", not order.charge(p, cost, true) and p.balance == cost)
+	p.fail = false
+	check("exact funds accepted", order.charge(p, cost, true) and p.balance == 0.0)
+	p.order = SERVICE.new()
+	p.balance = 1.0
+	check("charge once across callbacks", p.order.charge(p, cost, true) and not p.reentered and not p.order.charge(p, cost, true))
+	var restored: Dictionary = JSON.parse_string(p.saved)
+	check("reload retains fractional debit", absf(1.0 - float(restored.btc) - cost) < 1e-12)
+
+
 func _ready() -> void:
+	_check_services()
 	print("EP2 AUDIO MIX:")
 	var am: Node = get_node("/root/AudioManager")
 	var forest := "res://src/assets/music/ep2_deep_mining3_quad.ogg"
