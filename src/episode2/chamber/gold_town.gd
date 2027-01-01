@@ -1722,8 +1722,10 @@ func _on_setup() -> void:
 		_hud.show_health = false
 	if _town_audio != null: _town_audio.start()
 	var town_life: Ep2TownLife = _visuals.find_child("TownLife", true, false) as Ep2TownLife
+	_town_life = town_life
 	if town_life != null:
 		town_life.town_ambient = true
+		town_life.quad_fn = func() -> Array: return [_quad.position, _quad.yaw] if _quad != null and _quad.visible else []
 	_bumps = TOWN_BUMPS.new()
 	_bumps.build(_people, town_life, _town_audio)
 	if handoff.has("playtest"):
@@ -2198,6 +2200,7 @@ func _quad_comes_back() -> void:
 	_quad.drive(QUAD_RETURN + [Ep2GoldTown.local_to_world("Bldg_Armory", QUAD_PARK_LOCAL)])
 	_quad_points_behind = QUAD_RETURN.size()
 	_quad_lb_wait = 0.0
+	_quad_road.reset()
 	_bull.visible = true
 	if _bull.anim != null and not _bull.anim.has_animation(WoodsQuadChamber.BULL_SIT_CLIP):
 		_bull.add_all_clips(SmeltingFacilityChamber.BULL_SIT_CLIPS)
@@ -2581,15 +2584,37 @@ func _quad_step_minding(delta: float) -> void:
 	var blocker: Vector3 = _first_ahead(_town_bodies(_bull), from, fwd, QUAD_BLOCK_REACH, QUAD_BLOCK_HALF)
 	if blocker == Vector3.INF:
 		_quad_lb_wait = 0.0
-		_quad.step(delta)
+		_quad_past_horses(delta)
 		return
 	if _bull_task == "riding" and blocker.is_equal_approx(_player_pos):
 		_quad_lb_wait += delta
 		if _quad_lb_wait >= QUAD_LB_WAIT:
-			_quad_points_behind = _quad.points_behind()
-			_quad.park_here()
+			_quad_parks_short()
 	else:
 		_quad_lb_wait = 0.0
+
+func _quad_parks_short() -> void:
+	_quad_points_behind = _quad.points_behind()
+	_quad.park_here()
+
+var _town_life: Ep2TownLife = null
+var _quad_road := preload("res://src/episode2/actors/ep2_quad_road.gd").new()
+
+## A horse in its road: it eases off, waits a little, then goes round; riding in with no way round, Inferno parks there and walks.
+func _quad_past_horses(delta: float) -> void:
+	var horses: Array = _town_life.horse_bodies() if is_instance_valid(_town_life) else []
+	var ground: Array = []
+	var fits := func(at: Vector3, yaw: float) -> bool:
+		if ground.is_empty():
+			ground.append(_quad_road.open_ground(_quad.position, _town_col.get("walls", []), _town_col.get("props", []), _town_bodies(_bull), Ep2GoldTown.kit_v2))
+		return (ground[0] as Callable).call(at, yaw)
+	var room: float = _quad_road.look(delta, _quad.path, _quad.travelled(), _quad.yaw, horses, fits)
+	if not _quad_road.bent.is_empty():
+		_quad.take_road(_quad_road.bent)
+	elif _quad_road.stuck and _bull_task == "riding":
+		_quad_parks_short()
+		return
+	_quad.step(delta, room)
 
 ## The quad parked outside Rich's, built if this run never saw it ride in (a warp, a skipped Gatling beat): the ride-out needs it.
 func _ensure_quad_parked() -> void:
@@ -2622,6 +2647,7 @@ func _ride_off() -> void:
 	for i in range(mini(_quad_points_behind, QUAD_RETURN.size()) - 1, -1, -1):      # only the road behind it: never on to Rich's first
 		back.append(QUAD_RETURN[i])
 	_quad.drive(back)
+	_quad_road.reset()
 	if _bull.anim != null and _bull.anim.has_animation(WoodsQuadChamber.BULL_SIT_CLIP):
 		_bull.play(WoodsQuadChamber.BULL_SIT_CLIP, 0.0, 0.0)
 		_bull.anim.seek(Ep2TownQuad.sit_at(Ep2TownQuad.QuadPosture.CRUISE), true)   # M1: sat up in town
@@ -2641,6 +2667,7 @@ func continue_bull_ride_off(ride: Dictionary) -> void:
 		_visuals.add_child(_quad)
 		_quad.build()
 	_quad.drive(pts)
+	_quad_road.reset()
 	_quad.speed = float(ride.get("v", _quad.speed))
 	_quad.yaw = float(ride.get("yaw", _quad.yaw))
 	_quad.rotation = Vector3(0.0, _quad.yaw, 0.0)
@@ -4178,8 +4205,38 @@ func collide_walker(p: Vector3, berths: bool = true) -> Vector3:
 	var east: float = RESERVE_LOT_EAST if c.y > RESERVE_LOT_Z.x and c.y < RESERVE_LOT_Z.y else EAST_EDGE
 	return Vector3(clampf(c.x, -40.0, east), p.y, clampf(c.y, north, Ep2GoldTown.TOWN_Z + 95.0))
 
-## Where Lil Blunt may stand: the room's walls and people (collide_walker), and the drawn shape of everything fixed on the ground floor.
+const UTAH_GAP := Ep2TownFolk.BODY_R * 2.0          # m between their middles: as near as Utah himself walks up to Lil Blunt
+
+## Where Lil Blunt may stand: clear of the room (_collide_room) and of Utah wherever he is now.
 func _collide(p: Vector3) -> Vector3:
+	var to: Vector3 = _collide_room(p)
+	if _utah == null or not _utah.visible or _utah.dead or absf(_utah.floor_y() - _ground_y) > 1.2:
+		return to
+	var utah := Vector2(_utah.position.x, _utah.position.z)
+	var here := Vector2(_player_pos.x, _player_pos.z)
+	var go: Vector2 = Vector2(to.x, to.z) - here
+	var gap: float = UTAH_GAP
+	if go.length() < 2.0:                              # a walk, not a placement: along the way, and out of him is always open
+		gap = minf(UTAH_GAP, here.distance_to(utah))
+		if Geometry2D.get_closest_point_to_segment(utah, here, here + go).distance_to(utah) >= gap:
+			return to
+	elif utah.distance_to(here + go) >= gap:
+		return to
+	else:
+		here += go
+		go = Vector2.ZERO
+	var parts: int = maxi(1, ceili(go.length() / 0.1))
+	for i in parts:
+		here += go / float(parts)
+		if here.distance_to(utah) < gap:
+			here = utah + ((here - utah).normalized() if not here.is_equal_approx(utah) else Vector2.RIGHT) * gap
+	var past: Vector3 = _collide_room(Vector3(here.x, p.y, here.y))
+	if Vector2(past.x, past.z).distance_to(utah) < gap - 0.01:
+		return Vector3(_player_pos.x, p.y, _player_pos.z)      # between Utah and a wall: he stays where he is
+	return past
+
+## Clear of the room's walls and people (collide_walker), and the drawn shape of everything fixed on the ground floor.
+func _collide_room(p: Vector3) -> Vector3:
 	if (_law != null and _law.cell_locked()) or p.y > SOLIDS_BELOW or not Ep2GoldTown.kit_v2 \
 			or (_upstairs != null and _upstairs.owns(p)) or (_hotel != null and _hotel.on_stair(p)):
 		return collide_walker(p)
