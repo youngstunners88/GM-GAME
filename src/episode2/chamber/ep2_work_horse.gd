@@ -55,19 +55,19 @@ var _frame: Ep2HorseFrame = null
 var _rope: ImmediateMesh
 
 
-static func open(where: Ep2StableYard, props: Array) -> Ep2WorkHorse:
+static func open(where: Ep2StableYard, walls: Array) -> Ep2WorkHorse:
 	if where.horses.size() < 8 or where.actors.is_empty(): return null
 	var w := Ep2WorkHorse.new()
 	w.name = "WorkHorse"
 	w.yard = where
 	w.process_priority = Ep2ReinHand.LATE
 	where.add_child(w)
-	w._build(props)
+	w._build(walls)
 	w.settle()
 	return w
 
 
-func _build(props: Array) -> void:
+func _build(walls: Array) -> void:
 	var wood: StandardMaterial3D = yard._wood()
 	var rail := Node3D.new()
 	rail.name = "HitchRail"
@@ -75,8 +75,8 @@ func _build(props: Array) -> void:
 	rail.position = RAIL_AT
 	for z in [-0.8, 0.8]:
 		yard._part(rail, "HitchPost", Vector3(0.0, 0.55, z), Vector3(0.13, 1.1, 0.13), wood)
-		props.append([Vector2(RAIL_AT.x, RAIL_AT.z + z * 0.6), 0.28])
 	yard._part(rail, "HitchBar", Vector3(0.0, 1.0, 0.0), Vector3(0.10, 0.10, 2.0), wood)
+	walls.append([Vector2(RAIL_AT.x, RAIL_AT.z - 1.0), Vector2(RAIL_AT.x, RAIL_AT.z + 1.0)])
 	var mi := MeshInstance3D.new()
 	mi.name = "LeadRope"
 	_rope = ImmediateMesh.new()

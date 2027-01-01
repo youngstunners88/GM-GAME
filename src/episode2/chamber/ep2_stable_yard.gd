@@ -210,7 +210,7 @@ static func build_sliced(parent: Node3D, props: Array, walls: Array, yard: Ep2St
 		yard.hand = Ep2StableHand.hire(yard, yard.actors[1])
 		if Ep2Slice.due(): await Ep2Slice.next()
 		yard.sale = Ep2SaddleSale.open(yard, props)
-		yard.work = Ep2WorkHorse.open(yard, props)
+		yard.work = Ep2WorkHorse.open(yard, walls)
 
 
 func _part(parent: Node3D, label: String, at: Vector3, size: Vector3, mat: Material) -> MeshInstance3D:
