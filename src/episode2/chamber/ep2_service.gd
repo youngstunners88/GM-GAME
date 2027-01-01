@@ -1,6 +1,7 @@
 extends RefCounted
 
 const JAM_PRICE := 1.0 / 888.0
+const BATH_PRICE := 1.0 / 88.0
 const ENTER := 3.5
 const EXIT := 4.5
 

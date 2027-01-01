@@ -14,18 +14,19 @@ const COUNTER := Vector3(0.0, 0.0, -3.8)          # the assay counter: wall to w
 ## [building, piece, place, yaw]
 const FIT: Array = [
 	["Bldg_B", "Shp_BathCounter", Vector3(-1.4, FLOOR, -5.4), 0.0], ["Bldg_B", "Shp_TowelShelf", Vector3(-1.4, FLOOR, -8.6), 0.0],
-	["Bldg_B", "Shp_BathBoiler", Vector3(1.0, FLOOR, -8.25), 0.0],
+	["Bldg_B", "Shp_BathBoiler", Vector3(0.75, FLOOR, -8.25), 0.0],
 	["Bldg_B", "Shp_BathTub", Vector3(2.72, FLOOR, -1.75), 0.0], ["Bldg_B", "Shp_BathTub", Vector3(2.72, FLOOR, -4.25), 0.0],
 	["Bldg_B", "Shp_BathTub", Vector3(2.72, FLOOR, -6.75), 0.0],
-	["Bldg_B", "Shp_BathScreen", Vector3(2.88, FLOOR, -3.05), 0.0], ["Bldg_B", "Shp_BathScreen", Vector3(2.88, FLOOR, -5.55), 0.0],
+	["Bldg_B", "Shp_BathBays", Vector3(1.62, FLOOR, -0.34), 0.0],
 	["Bldg_B", "Shp_Duckboard", Vector3(2.5, FLOOR, -2.45), 0.0], ["Bldg_B", "Shp_Duckboard", Vector3(2.5, FLOOR, -4.95), 0.0],
+	["Bldg_B", "Shp_Duckboard", Vector3(2.5, FLOOR, -5.98), 0.0],
 	["Bldg_B", "Shp_WashBench", Vector3(-3.56, FLOOR, -4.4), PI * 0.5],
 	["Bldg_B", "Shp_TowelLine", Vector3(2.75, PORCH, 1.95), 0.0], ["Bldg_B", "Shp_PorchTub", Vector3(3.35, PORCH, 0.75), 0.4],
 	["Bldg_B", "Shp_PorchTub", Vector3(2.45, PORCH, 0.70), -0.7],
 	["Bldg_C", "Shp_AssayCounter", COUNTER, 0.0], ["Bldg_C", "Shp_AssayGold", Vector3(-0.82, 1.112, -3.86), 0.12],
 ]
 ## Where steam rises: [place, how strongly].
-const STEAM: Array = [[Vector3(2.6, 0.72, -1.75), 1.0], [Vector3(2.6, 0.72, -4.25), 1.0], [Vector3(2.6, 0.72, -6.75), 1.0], [Vector3(1.0, 1.95, -8.1), 0.6],
+const STEAM: Array = [[Vector3(2.6, 0.72, -1.75), 1.0], [Vector3(2.6, 0.72, -4.25), 1.0], [Vector3(2.6, 0.72, -6.75), 1.0], [Vector3(0.75, 1.95, -8.1), 0.6],
 	[Vector3(3.35, 0.85, 0.75), 0.6]]
 const NOTICE_AT := Vector3(-3.84, 1.95, -1.2)
 ## [picture, place of its middle, yaw it faces, width]: two over the side windows where a customer stands, the big one on two posts

@@ -755,7 +755,7 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stockpile-motion-tests.log; then exit 1; fi
           # The bathhouse, and the Assay Office: its giant, his Gold Bonds, and nobody behind his counter.
           timeout 420 "$GODOT_BIN" --headless res://tests/ep2_assay_bath_test.tscn > assay-bath-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc assay-bath-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' assay-bath-tests.log | head -40; tail -12 assay-bath-tests.log; exit 1; }
-          grep -q 'EP2_ASSAY_BATH: 23 checks, 0 failed' assay-bath-tests.log || { echo "GATE_MISSING assay-bath-tests.log: EP2_ASSAY_BATH: 23 checks, 0 failed"; tail -8 assay-bath-tests.log; exit 1; }
+          grep -q 'EP2_ASSAY_BATH: 54 checks, 0 failed' assay-bath-tests.log || { echo "GATE_MISSING assay-bath-tests.log: EP2_ASSAY_BATH: 54 checks, 0 failed"; tail -8 assay-bath-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' assay-bath-tests.log; then exit 1; fi
           # The town's barrels, crates, rails and posts stand on the floor under them.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_props_on_floor_test.tscn > props-on-floor-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc props-on-floor-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' props-on-floor-tests.log | head -40; tail -12 props-on-floor-tests.log; exit 1; }

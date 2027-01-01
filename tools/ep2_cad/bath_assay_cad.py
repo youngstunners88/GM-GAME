@@ -6,7 +6,9 @@
 
 Game frame, y up, metres; every piece's front faces +z and stands on its own origin (base centre) unless said otherwise.
   bath_tub      roll-top copper tub on claw feet, long axis x, full of water and suds, its tap post at +x
-  bath_screen   three-leaf canvas folding screen (1.8 m wide)
+  bath_bays     the brass curtain rails round the three tubs, their wall plates, brackets and posts, and the heavy curtains between the bays;
+                origin = the rail's corner at the street end, x towards the wall, the row runs along -z
+  bath_drape    the curtain across one bay, drawn shut (2.55 m along -z from its origin); the game gathers it along its rail
   bath_boiler   copper water boiler on a firebox, its flue and the hot pipe leaving at +x
   wash_bench    2.4 m bench with three basins, jugs and mirrors (stands against a wall at its back)
   towel_shelf   shelves of folded and rolled towels
@@ -72,20 +74,40 @@ def bath_tub():
         add(P, "Porcelain", sphere(0.022, (0.93, 0.80, sz * 0.105)), 2)
 
 
-def bath_screen():
-    P = "bath_screen"
-    for k, (x, z, deg) in enumerate(((-0.58, 0.0, 22.0), (0.0, 0.0, -22.0), (0.58, 0.0, 22.0))):
-        parts = []
-        for sx in (-1, 1):
-            parts.append(("DarkWood", box((0.045, 1.72, 0.035), (sx * 0.285, 0.90, 0))))
-            parts.append(("Brass", sphere(0.026, (sx * 0.285, 1.785, 0))))
-        for y in (0.16, 1.70):
-            parts.append(("DarkWood", box((0.57, 0.05, 0.03), (0, y, 0))))
-        parts.append(("Cloth" if k == 1 else "Towel", box((0.53, 1.50, 0.008), (0, 0.93, 0))))
-        for m, s in parts:
-            s = s.copy()
-            s.rotate(O, Y, deg)
-            add(P, m, moved(s, (x, 0, z)), 2 if m == "Brass" else 1)
+RAIL_Y, HEM_Y, BAY_DEEP = 2.44, 0.11, 2.20            # rail height, hem above the floor, rail to wall
+BAY_ENDS = (0.0, -2.71, -5.21, -8.36)                 # the lines between the bays, from the street end
+
+
+def drape(P, run, at, along):
+    """A pleated cloth `run` m long from `at`, hung from rings on the rail; `along` is "x" or "-z"."""
+    n = int(round(run / 0.17)) * 6
+    mid = [(run * i / n, 0.040 * math.sin(math.pi * i / 3.0) + 0.006 * math.sin(i * 1.7)) for i in range(n + 1)]
+
+    def put(u, w, y):
+        return v(at[0] + u, y, at[1] + w) if along == "x" else v(at[0] + w, y, at[1] - u)
+    for mat, lo, hi, half in (("RedCloth", HEM_Y + 0.075, RAIL_Y - 0.055, 0.006), ("GoldCloth", HEM_Y, HEM_Y + 0.075, 0.008)):
+        ring = [put(u, w + half, lo) for u, w in mid] + [put(u, w - half, lo) for u, w in reversed(mid)]
+        add(P, mat, Part.Face(Part.makePolygon(ring + [ring[0]])).extrude(v(0, hi - lo, 0)))
+    for k in range(int(round(run / 0.17)) + 1):
+        c = put(min(max(k * 0.17, 0.02), run - 0.02), 0.0, RAIL_Y - 0.018)
+        add(P, "Brass", cyl(0.034, 0.007, (c.x, c.y, c.z), "x" if along == "x" else "z"), 2)           # the rings
+
+
+def bath_bays():
+    P = "bath_bays"
+    add(P, "Brass", cyl_between((0, RAIL_Y, 0.06), (0, RAIL_Y, BAY_ENDS[-1] - 0.06), 0.014))
+    for z in BAY_ENDS:
+        add(P, "Brass", cyl_between((0, RAIL_Y, z), (BAY_DEEP, RAIL_Y, z), 0.014))
+        add(P, "Brass", cyl(0.045, 0.014, (BAY_DEEP - 0.007, RAIL_Y, z), "x"))              # the plate on the wall
+        add(P, "Iron", cyl_between((BAY_DEEP - 0.01, RAIL_Y - 0.20, z), (BAY_DEEP - 0.20, RAIL_Y - 0.012, z), 0.008), 2)
+        add(P, "DarkWood", chamfer(box((0.06, RAIL_Y + 0.03, 0.06), (0, (RAIL_Y + 0.03) / 2, z)), 0.008))   # the post under the corner
+        add(P, "Brass", cyl(0.055, 0.016, (0, 0.008, z)))
+        add(P, "Brass", sphere(0.036, (0, RAIL_Y + 0.055, z)), 2)
+        drape(P, BAY_DEEP - 0.05, (0.025, z), "x")
+
+
+def bath_drape():
+    drape("bath_drape", 2.55, (0.0, 0.0), "-z")
 
 
 def bath_boiler():
@@ -313,7 +335,7 @@ def frame():
 
 
 failed = {}
-for fn in (bath_tub, bath_screen, bath_boiler, wash_bench, towel_shelf, bath_counter, duckboard, towel_line, porch_tub, assay_counter, assay_gold, frame):
+for fn in (bath_tub, bath_bays, bath_drape, bath_boiler, wash_bench, towel_shelf, bath_counter, duckboard, towel_line, porch_tub, assay_counter, assay_gold, frame):
     try:
         fn()
     except Exception as ex:
