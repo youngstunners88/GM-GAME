@@ -1506,7 +1506,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798805174.9570796,
+      "seen": 1798805243.832817,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
       "since": 1798296450.5199106
     },
@@ -1549,6 +1549,13 @@
       "session": "3ff66d92-6c2f-5a35-b8c4-23fb323b610a",
       "state": "working",
       "at": 1798805174.9570832
+    },
+    "claude/gm27-02-nggova": {
+      "brief": "Task: GM27 session 02, finish and ship the quad / Utah collision fix. Context: takes over claude/gm27-repair 53eead09, whose check failed only on script load steps. Constraints: do not raise the load-step limit; do not regenerate ep2_load_steps.gd (the generated list fails on ep2_heist_aftermath). Done: script_order.py --check and the quad/town gates pass, GitHub checks green, ship.py ready.",
+      "holder": "acct-9e9d83",
+      "session": "fba92873-0aff-5827-aee8-c0d12b5d2fe4",
+      "state": "working",
+      "at": 1798805243.8328207
     }
   },
   "playtest": {
