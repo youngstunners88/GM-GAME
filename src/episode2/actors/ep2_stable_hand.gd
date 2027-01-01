@@ -172,7 +172,7 @@ func _decide() -> void:
 
 
 func can_brush(i: int) -> bool:
-	return yard._horse_alive(i) and not yard.is_taken(i) and not yard._leads.has(i) and yard.horses[i].visible
+	return yard._horse_alive(i) and not yard.is_taken(i) and not yard._leads.has(i) and yard.horses[i].visible and not (yard.work != null and yard.work.has(i))
 
 
 ## The side of horse `i` he is already nearest to.
@@ -522,7 +522,7 @@ func _moving_lines(round_player: Vector3, walker: int = 1) -> Array:
 	var out: Array = []
 	for i in yard.horses.size():
 		var h: Node3D = yard.horses[i]
-		if not h.visible: continue
+		if not h.visible or walker == 0 and yard.work != null and yard.work.has(i) and yard.work.holding: continue      # (the one he leads comes along)
 		var nose: Vector3 = h.transform * Vector3(1.0, 0.0, 0.05)
 		var tail: Vector3 = h.transform * Vector3(-1.0, 0.0, 0.05)
 		out.append([Vector2(nose.x, nose.z), Vector2(tail.x, tail.z), 0.29])

@@ -429,6 +429,8 @@ var chill_buds_unlocked: bool = false
 var ep2_stampede_done: bool = false
 var ep2_ufo_cow_done: bool = false
 var ep2_dead_horses: Array = []
+## The horse of Dude's yard (its index) that is out at work at the Stockpile, -1 when none is.
+var ep2_work_horse: int = -1
 ## The saloon's darts: his own set once bought, his best three-dart turn, and the bonds he has hit on the board.
 var darts_owned: bool = false
 var darts_best: int = 0
@@ -581,6 +583,7 @@ func _load_ledger(data: Dictionary) -> void:
     chill_buds_unlocked = SaveSafe.to_int(data.get("chill_buds_unlocked", 0), 0) != 0 or chill_buds > 0 or dude_free_bud_claimed
     ep2_stampede_done = SaveSafe.to_int(data.get("ep2_stampede_done", 0), 0) != 0
     ep2_ufo_cow_done = SaveSafe.to_int(data.get("ep2_ufo_cow_done", 0), 0) != 0
+    ep2_work_horse = clampi(SaveSafe.to_int(data.get("ep2_work_horse", -1), -1), -1, 7)
     ep2_dead_horses = []
     var dead_raw: Variant = data.get("ep2_dead_horses", [])
     if dead_raw is Array:
@@ -833,6 +836,7 @@ func reset_session() -> void:
     ep2_stampede_done = false
     ep2_ufo_cow_done = false
     ep2_dead_horses = []
+    ep2_work_horse = -1
     dude_credit_btc = 0
     has_region_map = false
     map_active_destination = ""
@@ -924,6 +928,7 @@ func session_data() -> Dictionary:
         "ep2_stampede_done": ep2_stampede_done,
         "ep2_ufo_cow_done": ep2_ufo_cow_done,
         "ep2_dead_horses": ep2_dead_horses.duplicate(),
+        "ep2_work_horse": ep2_work_horse,
         "ep2_darts": _darts_data(),
         "dude_credit_btc": dude_credit_btc,
         "has_region_map": has_region_map,

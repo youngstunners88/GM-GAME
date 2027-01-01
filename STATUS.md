@@ -7,6 +7,14 @@
   - **The patches stay on** while it drinks, after a saved game is loaded, and on the trail and the auction road, until the horse is shot again or swapped.
   - **The rod glitch:** the speck by the dock was Logan's float. It stayed in the air when he rowed off; now it stays at the tip of his rod.
   - **Not checked:** a browser, a phone, or by ear. Logan's spoken line is the old recording; it still says salve.
+- **2027-01-01 Your "make this a real community" note: the foreman and Dude** (ready, ships on the next train; not founder-verified). Picture: `docs/captures/foreman-dude-gm27-07/board.jpg`.
+  - **Dude answers now.** He nods while the foreman talks, replies out loud in his own voice, and points out a horse. The foreman turns that one down, so Dude names his price for another.
+  - **The horse changes hands:** Dude walks to it, leads it back on a rope and puts the rope in the foreman's hand. The foreman leads it up the road and ties it to a new rail at the Stockpile.
+  - **It comes back:** on a later visit the foreman returns it and Dude leads it to its place. If no horse is free, Dude shakes his head and the foreman goes home without one.
+  - **You come first:** speak to Dude and the foreman steps aside, then they carry on. Your own horse, coins and credit are never part of it, and you cannot ride off on the foreman's horse.
+  - **If it goes wrong:** let go on the road, the horse walks home by itself. A saved game remembers that it is at the Stockpile.
+  - **Your call:** Dude's words are recordings he already had, because nothing new was recorded. He has no line of his own for "I have none to spare".
+
 - **2027-01-01 Your Wash House note** (ready, ships on the next train; not founder-verified). Picture: `docs/founder-feedback/2027-01-01_bathhouse/bathhouse.jpg` (top left is the old room).
   - **Privacy:** red curtains on brass rails round all three tubs, modelled in FreeCAD. The two thin screens are gone. With the curtain drawn, nobody sees in from the door, the room or the windows.
   - **A bath costs 1/88 BTC:** INTERACT / E at her counter. Lil Blunt walks in, the curtain shuts, he soaks, and the gun stays down until he is dressed.

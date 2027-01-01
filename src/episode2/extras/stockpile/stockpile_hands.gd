@@ -52,6 +52,8 @@ const WALK_MPS := 1.18
 const THINKS_AGAIN := 5.0                     # s held up before he looks for another way there
 const HURRY_MPS := 1.55                       # the foreman after somebody
 const TOWN_MPS := 1.35
+const LEADING_MPS := 1.15                     # with a horse on a rope
+const KNOT_SECONDS := 1.8
 const PILE_MAX := 14.0                        # shovelfuls lying at the tip before the man on the pick is behind
 
 const BARS := 8
@@ -311,6 +313,10 @@ func end_errand(h: Hand) -> void:
 		h.errand.host_free()
 	if crew.voice != null:
 		crew.voice.hush(h.m)
+	if h.errand.deal != null:
+		if h.errand.leading(h.m):
+			h.errand.horse().let_go(h.errand.horse_way(h.m.position))
+		h.errand.deal.close(h.m)
 	h.errand = null
 	_errand_t = rng.randf_range(45.0, 100.0)
 
@@ -323,6 +329,7 @@ func tick(delta: float) -> void:
 			talks.erase(s)
 	for h: Hand in hands:
 		_step_hand(h, delta)
+	_clear_horse()
 	_step_scale(delta)
 	barrow.show_load(delta)
 	_show_tip(delta)
@@ -331,6 +338,7 @@ func tick(delta: float) -> void:
 
 ## Lil Blunt is too far off to see the yard: only a man out on an errand carries on.
 func tick_away(delta: float) -> void:
+	_clear_horse()
 	for h: Hand in hands:
 		if h.errand != null or h.m.down != "" and not h.m.landed:
 			_step_hand(h, delta)
@@ -368,6 +376,8 @@ func _step_hand(h: Hand, delta: float) -> void:
 		call("_" + h.id, h, h.m, delta)
 	if h.id == "foreman":
 		_carry_spare(h, delta)
+	if h.errand != null and h.errand.deal != null:
+		_carry_lead(h, delta)
 	if h.id == "clerk":
 		_carry_paper(h)
 	if crew.calls != null:
@@ -388,6 +398,17 @@ func _tell_crowd(h: Hand) -> void:
 		town._people.set_keep_clear("yard_" + h.id, h.m.position, Ep2TownPeople.KEEP_BODY)
 	elif town._people.keep_clear.has("yard_" + h.id):
 		town._people.clear_keep_clear("yard_" + h.id)
+
+
+## ...and round the horse one of them has out.
+func _clear_horse() -> void:
+	if town == null or town._people == null or town._stable_yard == null:
+		return
+	var w: Ep2WorkHorse = town._stable_yard.work
+	if w != null and w.away():
+		town._people.set_keep_clear("work_horse", w.body().global_position, 1.05)
+	elif town._people.keep_clear.has("work_horse"):
+		town._people.clear_keep_clear("work_horse")
 
 
 ## One man of the yard tells another his turn has come.
@@ -471,9 +492,13 @@ func _may_go(who: String) -> bool:
 func send(h: Hand, who: String) -> void:
 	h.errand = ERRAND.new()
 	h.errand.open(town, who, rng)
-	if crew.voice != null:
+	if crew.voice != null and who != "dude":
 		h.errand.lines = crew.voice.pick("errand_" + who, [h.m], rng)
 	h.path = _route(h.node, "gate") + h.errand.street(Vector3(ERRAND.TOWN_END.x, 0.0, ERRAND.TOWN_END.y), h.errand.at(ERRAND.WHO[who].hold))
+	var lent: Ep2WorkHorse = h.errand.horse()
+	if lent != null and lent.at == "hitched":                          # the horse Dude lent goes back with him
+		h.path = _route(h.node, "gate") + [Ep2WorkHorse.RAIL_STAND]
+		_errand_phase(h.errand, "untie")
 	h.node = ""
 	_note("errand_" + who)
 
@@ -1091,9 +1116,28 @@ func _on_errand(h: Hand, delta: float) -> void:
 			if h.path.size() == 1 and _flat_gap(h.path[0], town._player_pos) < 0.7 and _flat_gap(h.path[0], m.global_position) < 1.7:
 				h.path = []                                             # Lil Blunt is on his spot: he speaks from here
 				return
+		if e.leading(m):
+			if e.horse().lagging(m.position):
+				_stand(m, e.horse().body().global_position, delta)
+			else:
+				_follow(h, LEADING_MPS, delta)
+			return
 		_follow(h, TOWN_MPS if m.position.x < 20.0 else WALK_MPS, delta)
 		return
 	match e.phase:
+		"untie", "tie":                                                # at the rail, the rope off it or round it
+			_stand(m, Ep2WorkHorse.KNOT, delta)
+			m.reach("Right", Ep2WorkHorse.KNOT, 1.0, 0.8)
+			if e.phase == "tie" and e.leading(m):
+				e.horse().hitch()
+			if e.t > KNOT_SECONDS:
+				if e.phase == "untie":
+					e.horse().unhitch(m)
+					h.path = e.street(m.global_position, e.at(ERRAND.WHO.dude.hold))
+					_errand_phase(e, "out")
+				else:
+					h.path = _home_from_gate(h)
+					_errand_phase(e, "back")
 		"out":
 			_errand_phase(e, "hold")
 		"shelter":
@@ -1142,13 +1186,33 @@ func _on_errand(h: Hand, delta: float) -> void:
 			_head_home(h)
 			_errand_phase(e, "back")
 		"back":
-			_home_again(h)
+			if e.leading(m):
+				_errand_phase(e, "tie")
+			else:
+				_home_again(h)
 
 
 func _head_home(h: Hand) -> void:
 	h.path = h.errand.street(h.m.global_position, Vector3(ERRAND.TOWN_END.x, 0.0, ERRAND.TOWN_END.y))
-	h.path.append(_w(NODES.gate))
-	h.path.append_array(_route("gate", "post" if h.id == "clerk" else "post_right"))
+	if h.errand.leading(h.m):
+		h.path.append(Ep2WorkHorse.RAIL_STAND)
+	else:
+		h.path.append_array(_home_from_gate(h))
+
+
+func _home_from_gate(h: Hand) -> Array:
+	return [_w(NODES.gate)] + _route("gate", "post" if h.id == "clerk" else "post_right")
+
+
+## The rope in his right hand, and the horse on the end of it.
+func _carry_lead(h: Hand, delta: float) -> void:
+	var e = h.errand
+	if e.deal.hand_at != Vector3.INF:
+		h.m.reach("Right", e.deal.hand_at, 1.0, 0.8)
+	elif e.leading(h.m):
+		h.m.reach("Right", h.m.global_transform * Vector3(-0.27, 1.02, 0.18), 1.0, 0.9, h.m.global_basis.z)
+	if e.leading(h.m):
+		e.horse().trail(delta, h.m.position)
 
 
 func _errand_phase(e, p: String) -> void:
@@ -1176,11 +1240,15 @@ func _give_way(h: Hand) -> void:
 
 func _leave(h: Hand) -> void:
 	h.m.release()
+	if h.errand.deal != null:
+		h.errand.deal.close(h.m)
 	h.path = h.errand.way_out()
 	_errand_phase(h.errand, "leave")
 
 
 func _go_home(h: Hand) -> void:
+	if h.errand.deal != null:
+		h.errand.deal.close(h.m)
 	h.path = []
 	_errand_phase(h.errand, "leave")
 
@@ -1398,6 +1466,11 @@ func _bodies(h: Hand) -> Array:
 		out.append(town._player_pos)
 		if h.errand != null and h.m.position.x < 22.0:
 			out.append_array(town._town_bodies(null, false))
+			if h.errand.deal != null:
+				var w: Ep2WorkHorse = h.errand.horse()
+				if w != null and w.at != "home" and not w.led_by(h.m):      # the horse Dude has in hand
+					for x in [-0.8, 0.0, 0.8]:
+						out.append(w.body().to_global(Vector3(x, 0.0, 0.05)))
 	return out
 
 
