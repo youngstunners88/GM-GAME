@@ -516,4 +516,8 @@ func _voice() -> void:
 			if e.phase == "talk": town._player_pos = h.m.global_position + Vector3(0.0, 0.0, 7.0) if row[1] != "minister" else h.m.global_position + Vector3(8.0, 0.0, 0.0)
 			sp.tick(DT)
 			town._tick_minister(DT)
-		check("the %s has his say to the %s" % [row[0], row[1]], e.lines.size() == 3 and sp.voice.log.slice(-3) == e.lines and e.met, "%s, heard %s" % [e.phase, sp.voice.log])
+			if row[1] == "dude": town._stable_yard.step(DT, town._player_pos)
+		var his: Array = e.lines if e.deal == null else e.deal.lines
+		var spoken: Array = sp.voice.log.filter(func(id: String) -> bool: return id.begins_with("yard_errand_"))
+		if e.deal != null: check("...and Dude answers every one of them", sp.voice.log.slice(-6) == [his[0], "dude_ranch_02", his[1], his[2], "dude_ranch_10", "dude_ranch_11"], str(sp.voice.log.slice(-7)))
+		check("the %s has his say to the %s" % [row[0], row[1]], his.size() == 3 and spoken.slice(-3) == his and e.met, "%s, heard %s" % [e.phase, sp.voice.log])

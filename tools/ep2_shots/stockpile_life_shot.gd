@@ -1,6 +1,6 @@
 extends Node
 ## The Stockpile's rows and errands in the real town, stepped at 30 Hz and captured.
-## xvfb-run -a godot --path . --rendering-driver opengl3 res://tools/ep2_shots/stockpile_life_shot.tscn -- <out_dir> <row|minister|rich|dude|street> [seed]
+## xvfb-run -a godot --path . --rendering-driver opengl3 res://tools/ep2_shots/stockpile_life_shot.tscn -- <out_dir> <row|minister|rich|dude|deal|street> [seed]
 const TOWN := preload("res://src/episode2/chamber/gold_town.tscn")
 const DT := 1.0 / 30.0
 var town: GoldTownChamber
@@ -31,6 +31,8 @@ func _ready() -> void:
 	add_child(cam)
 	if a[1] == "row":
 		await _rows()
+	elif a[1] == "deal":
+		await _deal()
 	else:
 		await _errand(a[1])
 	get_tree().quit()
@@ -97,6 +99,43 @@ func _errand(to: String) -> void:
 	town._player_pos = e.at(e.WHO[to].counter) if to != "dude" else man.position + Vector3(1.8, 0.0, -0.8)
 	for i in 30 * 6: _step()
 	await _views(to + "_aside", h, man)
+
+
+## The foreman gets his horse, seen by Lil Blunt from the yard: words, the rope, the hand-over, the road, the rail.
+func _deal() -> void:
+	var h = yard.by_id.foreman
+	yard.send(h, "dude")
+	var e = h.errand
+	var w: Ep2WorkHorse = town._stable_yard.work
+	var dude: Node3D = e.host()
+	var eye := Vector3(-10.9, 1.62, 1218.9)
+	for i in 30 * 420:
+		sp.tick(DT)
+		if i % 4 == 0: town._stable_yard.step(DT * 4.0, town._player_pos)
+		if e.phase == "talk": break
+	town._player_pos = Vector3(eye.x, 0.0, eye.z)
+	var wants: Array = [["1_dude_answers", func() -> bool: return e.deal.i == 1, 50], ["2_dude_listens", func() -> bool: return e.deal.i == 2, 20],
+		["3_points", func() -> bool: return e.deal.i == 3, 15], ["4_his_price", func() -> bool: return e.deal.i == 5, 100],
+		["5_takes_the_bit", func() -> bool: return w._catch > 0.5, 0], ["6_leads", func() -> bool: return w.at == "bring", 110],
+		["7_holds_it_out", func() -> bool: return w.offered > 0.9, 0], ["8_last_word", func() -> bool: return e.deal.i == 7, 40],
+		["9_leaves", func() -> bool: return e.leading(h.m) and h.m.position.x > -8.5, 0]]
+	for row in wants:
+		for i in 30 * 80:
+			if row[1].call(): break
+			_step()
+		for i in row[2]: _step()
+		var mid: Vector3 = (h.m.position + dude.position) * 0.5
+		var at: Vector3 = w.body().position.lerp(mid, 0.3) if row[0][0] in ["5", "6", "9"] else mid
+		await _shoot(row[0], {"5": Vector3(-8.2, 1.62, 1228.4), "9": Vector3(-5.2, 1.62, 1219.4)}.get(row[0][0], eye), at + Vector3.UP * 1.1)
+	for i in 30 * 300:
+		_step_far()
+		if w.at == "hitched" and e.t > 0.6: break
+	await _shoot("10_the_rail", Vector3(10.4, 1.62, 1461.0), w.HITCH_AT + Vector3(0.6, 1.1, 0.0))
+
+
+func _step_far() -> void:
+	sp.tick(DT)
+	town._stable_yard.step(DT, town._player_pos)
 
 
 func _views(name_: String, h, man: Node3D) -> void:

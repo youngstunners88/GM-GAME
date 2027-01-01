@@ -8,7 +8,7 @@ const DUCK_DB := -8.0
 const TALK := {"unit": 9.0, "far": 24.0, "db": 0.0}
 const CRY := {"unit": 14.0, "far": 80.0, "db": 2.0}
 const TAKES := {"chase_digger": 3, "chase_stacker": 3, "chase_breaker": 3, "row_scale": 3, "light_bar": 3, "book": 3, "chat_dirt": 3,
-	"errand_minister": 2, "errand_rich": 2, "errand_dude": 2}
+	"errand_minister": 2, "errand_rich": 2}
 
 var town: Node = null
 var quiet: bool = false                  # the town's own scene has the floor
@@ -32,6 +32,11 @@ func pick(topic: String, men: Array, rng: RandomNumberGenerator) -> Array:
 	if v == _last.get(topic, -1):
 		v = (v + 1 + rng.randi() % (n - 1)) % n
 	_last[topic] = v
+	return take(topic, v, men)
+
+
+## The lines of take `v` of `topic`.
+func take(topic: String, v: int, men: Array) -> Array:
 	var out: Array = []
 	while Ep2TownVoiceBank.LINES.has("yard_%s_%d_%d" % [topic, v, out.size()]):
 		var id: String = "yard_%s_%d_%d" % [topic, v, out.size()]
@@ -60,6 +65,16 @@ func say(m: Node3D, id: String, how: Dictionary = TALK) -> float:
 	if s > 0.0 and _near(m, how.get("reach", REACH)) and not _hushed():
 		_play(m, id, how)
 	return s
+
+
+## Somebody of the town answers a man of the yard. Returns how long it takes him, heard or not.
+func answer(who: Ep2TownFolk, id: String) -> float:
+	var words: AudioStream = Ep2TownVoiceBank.stream(id)
+	if words == null:
+		return 0.0
+	if _near(who, REACH) and not _hushed():
+		_play(who, id, TALK)
+	return words.get_length() + Ep2Speech.GAP
 
 
 ## He has been shot. "" when he has no such cry.
@@ -108,7 +123,7 @@ func _play(m: Node3D, id: String, how: Dictionary) -> void:
 		p.bus = "SFX"
 		p.max_db = 2.5
 		m.add_child(p)
-		p.position = Vector3(0.0, m.height * 0.92, 0.1)
+		p.position = Vector3(0.0, (m.height_m if m is Ep2TownFolk else m.height) * 0.92, 0.1)
 		_mouths[m] = p
 	p.unit_size = how.unit
 	p.max_distance = how.far
