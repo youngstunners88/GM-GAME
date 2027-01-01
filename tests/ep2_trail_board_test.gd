@@ -1,14 +1,29 @@
 extends Node
-## Rich's trail board: once the Shipment is in, the bar at the head of the steps lifts, Rich stands by the board on the dock and offers
-## it for exactly 2 BTC. Short of that he keeps his money and the board stays Rich's; bought, it is saved with his things, Rich heaves it
-## up to the ridge on a rope, Lil Blunt climbs the steps to it, and it carries him to the lake's hand-over far faster than his boots,
-## kicking on the flat, never down the steps. He thanks Rich and whoops on the way down, every line recorded.
+## Rich's trail board, from the sale to Logan's skiff. Rich sells it from the dock by calling up to the ridge top, only his rope brings it
+## up, and nothing leads down. Lil Blunt rides it without a leg in view and without one kick on the plank steps, faster feet downhill, both
+## sounds running, every line recorded and said once, over the room change and down to the shore. There Logan, out on the water the whole
+## time, speaks, and fishes the board aboard for exactly 2 BTC.
 ## Run: godot --headless --path . res://tests/ep2_trail_board_test.tscn -> "EP2_TRAIL_BOARD: N checks, 0 FAIL"
 const RIVER := preload("res://src/episode2/chamber/river_cover.tscn")
+const LAKE := preload("res://src/episode2/chamber/logans_lake.tscn")
 const DT := 1.0 / 30.0
 
 var failures: int = 0
 var checks: int = 0
+var heard: Array = []                      # every line id spoken, in order
+var flat_gaps: Array = []
+var hill_gaps: Array = []
+var plank_kicks: int = 0
+var plank_frames: int = 0
+var silent_roll: int = 0
+var ride_frames: int = 0
+var in_view: Array = []
+var off_board: int = 0
+var ride_s: float = 0.0
+var top_v: float = 0.0
+var step_m: float = 0.0
+var _kicks: int = 0
+var _since: float = 0.0
 
 
 func check(label: String, ok: bool, detail: String = "") -> void:
@@ -18,24 +33,46 @@ func check(label: String, ok: bool, detail: String = "") -> void:
 		failures += 1
 
 
-## Steers for `to` until he is within `near` m of it: [seconds, farthest step, farthest off his ground].
-func _go(c: RiverCoverChamber, to: Vector3, near: float, limit: float, sprint: bool = false) -> Array:
-	var t: float = 0.0
-	var step: float = 0.0
-	var off: float = 0.0
-	while t < limit and not c._resolved and Vector2(c._player_pos.x - to.x, c._player_pos.z - to.z).length() > near:
-		var way: Vector3 = to - c._player_pos
-		c._look_yaw = atan2(way.x, way.z)
-		c._move_input = Vector2(0, 1)
-		c._run_input = sprint
-		var was: Vector3 = c._player_pos
-		c.step(DT)
-		t += DT
-		step = maxf(step, was.distance_to(c._player_pos))
-		off = maxf(off, absf(c._player_pos.y - c.floor_at(c._player_pos)))
-	c._move_input = Vector2.ZERO
+func _steer(c: Node, to: Vector3, sprint: bool) -> void:
+	var way: Vector3 = to - c._player_pos
+	c._look_yaw = atan2(way.x, way.z)
+	c._move_input = Vector2(0, 1)
+	c._run_input = sprint
+
+
+## One frame on the board, with everything the founder listed watched.
+func _ride_frame(c: Node, ride: Ep2BoardRide) -> void:
+	var was: Vector3 = c._player_pos
 	c.step(DT)
-	return [t, step, off]
+	ride_s += DT
+	_since += DT
+	ride_frames += 1
+	step_m = maxf(step_m, was.distance_to(c._player_pos))
+	top_v = maxf(top_v, ride.v)
+	if not ride.mounted:
+		off_board += 1
+	if ride.v > 1.0 and not ride.rolling():
+		silent_roll += 1
+	var fwd := Vector3(sin(c._player_yaw), 0, cos(c._player_yaw))
+	var grade: float = (c.floor_at(c._player_pos + fwd * 2.0) - c.floor_at(c._player_pos - fwd * 2.0)) / 4.0
+	var planks: bool = c.plank_steps_at(c._player_pos)
+	plank_frames += 1 if planks else 0
+	if ride.kicks > _kicks:
+		if planks:
+			plank_kicks += 1
+		if not ride._kick_sound.playing:
+			silent_roll += 1
+		if grade < -0.15:
+			hill_gaps.append(_since)
+		elif absf(grade) < 0.03 and _since < 1.6:
+			flat_gaps.append(_since)
+		_since = 0.0
+		_kicks = ride.kicks
+	for n in c._camera.find_children("*", "", true, false):
+		var low: String = str(n.name).to_lower()
+		for word in ["leg", "boot", "foot", "chaps", "spur", "shin"]:
+			if low.begins_with(word) or low.ends_with(word):
+				in_view.append(str(n.name))
 
 
 func _ready() -> void:
@@ -48,103 +85,232 @@ func _ready() -> void:
 	c.debug_no_ranged = true
 	c.bind_armory(st)
 	c.setup(0, [], 0)
+	c.line_spoken.connect(func(id: String) -> void: heard.append(id))
 	await get_tree().process_frame
 	var out: Dictionary = {}
 	c.chamber_cleared.connect(func(r: Dictionary) -> void: out.merge(r))
-	var end: Vector3 = RiverCoverChamber.RIDGE_POINTS[-1]
-	c._beat = RiverCoverChamber.Beat.RUN
-	c._player_pos = end
-	c._ground_y = end.y
-	check("while the Shipment is still on the river the steps are shut", c._collide(end + Vector3(0.5, 0, 6.0)).distance_to(end) < 3.2)
+	await _the_sale(c, st)
+	await _the_ridge(c, out)
+	var hand: Dictionary = c.get_handoff()
+	check("the ride is handed on moving, with him on it", hand.get("board_ride", {}).get("mounted", false) and float(hand["board_ride"]["speed"]) > 5.0,
+		"%.1f m/s" % float(hand.get("board_ride", {}).get("speed", 0.0)))
+	await _the_shore(st, hand)
+	await _no_board(st)
+	print("EP2_TRAIL_BOARD: %d checks, %d FAIL" % [checks, failures])
+	get_tree().quit(1 if failures > 0 else 0)
+
+
+func _the_sale(c: RiverCoverChamber, st: Ep2ArmoryState) -> void:
+	print("-- the sale and the rope")
 	c._beat = RiverCoverChamber.Beat.DONE
+	c._player_pos = RiverCoverChamber.RIDGE_POINTS[-1]
 	c._rich.visible = true
 	c._rich.place(c._on_dock(Vector3(-8.0, 0, 2.9)))
 	c._utah.visible = true
 	c._utah.place(c._on_dock(Vector3(-5.4, 0, 1.6)))
 	c._utah_state = "door"
 	c._rich_state = "gone"
+	var built: Array = c.find_children("*", "", true, false).filter(func(n: Node) -> bool:
+		var low: String = str(n.name).to_lower()
+		return ["step", "stair", "ramp"].any(func(w: String) -> bool: return w in low))
+	check("no step, stair or ramp leads from the ridge to the dock", built.is_empty(), str(built))
+	var lowest: float = INF
+	var nearest: float = INF
+	for way in [0.0, 0.35, 0.7, -0.35, 1.2, -1.2]:             # he tries to walk down to the dock on every line
+		c._player_pos = RiverCoverChamber.RIDGE_POINTS[-1]
+		for i in 120:
+			var to: Vector3 = RiverCoverChamber.DOCK_DECK - c._player_pos
+			c._look_yaw = atan2(to.x, to.z) + float(way)
+			c._move_input = Vector2(0, 1)
+			c.step(DT)
+			lowest = minf(lowest, c._player_pos.y)
+			nearest = minf(nearest, c._player_pos.distance_to(c._on_dock(Ep2DockRide.BOARD_SPOT)))
+	c._move_input = Vector2.ZERO
+	check("he cannot walk down to the dock", lowest > 7.5 and nearest > 10.0, "never below %.1f m, never nearer the board than %.1f m" % [lowest, nearest])
 	GameManager.purse_charge_btc(GameManager.purse_btc_balance())
 	GameManager.purse_add_btc(1.5)
-	var down: Array = [0.0, 0.0, 0.0]
-	for p in [Ep2DockRide.RAMP[1], Ep2DockRide.RAMP[2], c._ride.board.position]:
-		var leg: Array = _go(c, p, 1.9 if p == c._ride.board.position else 0.6, 20.0)
-		down = [down[0] + leg[0], maxf(down[1], leg[1]), maxf(down[2], leg[2])]
-	check("he walks down the steps to the board on the dock, no jump and never off the boards", c._ride.at_board() and down[1] < 0.4 and down[2] < 0.25,
-		"%.0f s, longest step %.2f m, %.2f m off the ground" % down)
+	c._player_pos = Ep2DockRide.TOP_SPOT + Vector3(0.8, 0, -2.0)
 	for i in 30 * 14:
 		c.step(DT)
-	check("Rich stands by the board and faces him", c._rich.position.distance_to(c._ride.board.position) < 2.0 and c._facing_off(c._rich, c._player_pos) < 15.0,
-		"%.1f m, %.0f degrees" % [c._rich.position.distance_to(c._ride.board.position), c._facing_off(c._rich, c._player_pos)])
-	check("...and has made his offer", c._ride._pitched)
+	check("Rich stays on the dock by the board, faces him and calls his offer up", c._rich.position.distance_to(c._on_dock(Ep2DockRide.BOARD_SPOT)) < 2.0
+		and c._facing_off(c._rich, c._player_pos) < 15.0 and "river_rich_board" in heard, "%.0f degrees" % c._facing_off(c._rich, c._player_pos))
 	var unsaid: Array = Ep2DockRide.LINES.keys().filter(func(id: String) -> bool:
-		var take: AudioStream = Ep2TownVoiceBank.stream(id)
-		return take == null or take.get_length() < 1.0 or Ep2TownVoiceBank.LINES[id]["text"] != Ep2DockRide.LINES[id])
-	check("his three lines are recorded, in the words written", Ep2DockRide.LINES.size() == 3 and unsaid.is_empty(), str(unsaid))
-	check("with 1.5 BTC he cannot have it", c.start_rig() and not st.trail_board_owned and absf(GameManager.purse_btc_balance() - 1.5) < 0.001 and not c._ride.mounted)
+		return Ep2TownVoiceBank.stream(id) == null or Ep2TownVoiceBank.LINES[id]["text"] != Ep2DockRide.LINES[id])
+	check("Rich's lines are recorded, in the words written", unsaid.is_empty(), str(unsaid))
+	check("with 1.5 BTC he cannot have it", c.start_rig() and not st.trail_board_owned and absf(GameManager.purse_btc_balance() - 1.5) < 0.001)
 	GameManager.purse_add_btc(1.0)
-	check("with 2.5 it costs exactly 2 BTC", c.start_rig() and st.trail_board_owned and absf(GameManager.purse_btc_balance() - 0.5) < 0.001, "%.2f left" % GameManager.purse_btc_balance())
+	check("from the ridge top it costs exactly 2 BTC", c.start_rig() and st.trail_board_owned and absf(GameManager.purse_btc_balance() - 0.5) < 0.001)
+	check("the objective speaks of the rope, never of steps", "rope" in c._hud.objective.to_lower() and not "step" in c._hud.objective.to_lower(), c._hud.objective)
 	var again := Ep2ArmoryState.new()
 	again.restore(st.snapshot())
 	check("it is saved with his things", again.trail_board_owned)
-	check("a sold board is not ridden off the dock: up it goes first", not (c.start_rig() and c._ride.mounted) and c._ride.haul < 1.0)
-	var lifted: float = 0.0
-	var roped: bool = false
+	var unroped: int = 0
 	var hauler: bool = false
+	var was: Vector3 = c._ride.board.position
 	for i in 30 * 14:
 		c.step(DT)
-		lifted = maxf(lifted, c._ride.board.position.y)
-		roped = roped or c._ride._rope[0].visible
+		if c._ride.board.position.distance_to(was) > 0.001 and not c._ride._rope[0].visible and c._ride.haul < 1.0:
+			unroped += 1
+		was = c._ride.board.position
 		hauler = hauler or c._rich_state == "haul"
-	check("Rich heaves it up to the ridge on the rope", hauler and roped and c._ride.haul >= 1.0 and lifted > 8.0
-		and c._ride.board.position.distance_to(Ep2DockRide.TOP_SPOT) < 0.05 and not c._ride._rope[0].visible, "rose to %.1f m" % lifted)
-	check("he thanks Rich for it", c._ride.said.has("river_lb_board_thanks"))
-	var up: Array = [0.0, 0.0, 0.0]
-	for p in [Ep2DockRide.RAMP[2], Ep2DockRide.RAMP[1], Ep2DockRide.RAMP[0], c._ride.board.position]:
-		var leg: Array = _go(c, p, 1.6 if p == c._ride.board.position else 0.6, 30.0)
-		up = [up[0] + leg[0], maxf(up[1], leg[1]), maxf(up[2], leg[2])]
-	check("he climbs the steps to it on foot", c._ride.at_board() and up[1] < 0.4 and up[2] < 0.25, "%.0f s, longest step %.2f m, %.2f m off" % up)
-	check("E puts him on it, his gun still in his hands", c.start_rig() and c._ride.mounted and absf(GameManager.purse_btc_balance() - 0.5) < 0.001 and not c._on_foot())
-	var ride: float = 0.0
-	var step: float = 0.0
-	var off: float = 0.0
-	var under: float = 0.0
-	var way: Array = [Ep2DockRide.RAMP[1]]                      # first turn him back at the steps: the board will not take them
-	var back: Array = _go(c, way[0], 1.0, 3.0, true)
-	check("the board will not ride down the steps", c._player_pos.y > 7.8 and c._player_pos.z < 242.0, "at %s" % c._player_pos)
-	way = []
-	var top_v: float = 0.0
-	var booted: bool = false
-	var heard: bool = false
+	check("only Rich's rope brings it up to the top", hauler and unroped == 0 and c._ride.haul >= 1.0 and was.distance_to(Ep2DockRide.TOP_SPOT) < 0.05)
+	check("he thanks Rich for it", "river_lb_board_thanks" in heard)
+
+
+func _the_ridge(c: RiverCoverChamber, out: Dictionary) -> void:
+	print("-- the ridge")
+	while c._ride.ride.is_talking():
+		c.step(DT)
+	c._player_pos = c._ride.board.position
+	check("E puts him on it at the top", c.start_rig() and c._ride.riding() and not c._on_foot())
+	c.start_rig()
+	check("...and never off it on the way", c._ride.riding())
 	for i in range(RiverCoverChamber.RIDGE_POINTS.size() - 1, -1, -1):
-		way.append(RiverCoverChamber.RIDGE_POINTS[i])
-	for p in way:
-		var leg: Array = _go(c, p, 1.0, 40.0, true)
-		ride += leg[0]
-		step = maxf(step, leg[1])
-		off = maxf(off, leg[2])
-		under = maxf(under, Vector2(c._ride.board.position.x - c._player_pos.x, c._ride.board.position.z - c._player_pos.z).length())
-		top_v = maxf(top_v, c._ride.v)
-		booted = booted or c._ride.kicks >= 3
-		heard = heard or (c._ride._rumble != null and c._ride._rumble.stream != null)
-		if c._resolved: break
-	var metres: float = c._ridge_arc[-1]
-	check("it carries him the whole ridge into Logan's Lake", out.get("next_chamber", "") == "logans_lake", "%.0f s, at ridge %.0f m" % [ride, c.ridge_s(c._player_pos)])
-	check("...at least twice as fast as his boots can run it", ride < metres / c.RUN_SPEED * 0.5, "%.0f s against %.0f s" % [ride, metres / c.RUN_SPEED])
-	check("...with no jump, on the ground all the way, the board under his boots", step < 0.75 and off < 0.12 and under < 0.6, "%.2f m a step, %.2f m off, %.2f m under" % [step, off, under])
-	check("he kicks it along, and it makes a sound", booted and heard and c._ride._kick_sound != null and c._ride._kick_sound.stream != null, "%d kicks" % c._ride.kicks)
-	check("it flies down the big hill", top_v > Ep2DockRide.FLAT_OUT + 1.5, "%.1f m/s" % top_v)
-	check("he thinks of home and whoops on the way down", ["river_lb_board_home", "river_lb_board_hill", "river_lb_board_fly"].all(
-		func(id: String) -> bool: return c._ride.said.has(id)), str(c._ride.said.keys()))
-	var mute: Array = Ep2DockRide.HIS.keys().filter(func(id: String) -> bool:
-		return Ep2TownVoiceBank.stream(id) == null or Ep2TownVoiceBank.LINES[id]["text"] != Ep2DockRide.HIS[id])
-	var bye: String = Ep2TownVoiceBank.id_for("lil_blunt", LogansLakeChamber.BOARD_BYE)
-	check("all his board lines are recorded, the goodbye too", mute.is_empty() and Ep2TownVoiceBank.stream(bye) != null, str(mute))
-	check("the deck wears a golden lining", c._ride.board.find_children("Deck*", "MeshInstance3D", true, false).any(func(m: Node) -> bool:
-		var mat := (m as MeshInstance3D).material_override as StandardMaterial3D
-		return mat != null and mat.metallic >= 0.99))
-	check("he rolls into the lake at a walk", c._ride.v < 5.0, "%.1f m/s" % c._ride.v)
-	var hand: Dictionary = c.get_handoff()
-	check("the board goes with him and stands where he stopped", hand.get("trail_board") is Vector3
-		and (hand["trail_board"] as Vector3).distance_to(hand["lake_player"]) < 1.0)
-	print("EP2_TRAIL_BOARD: %d checks, %d FAIL" % [checks, failures])
-	get_tree().quit(1 if failures > 0 else 0)
+		var to: Vector3 = RiverCoverChamber.RIDGE_POINTS[i]
+		var t: float = 0.0
+		while t < 40.0 and not c._resolved and Vector2(c._player_pos.x - to.x, c._player_pos.z - to.z).length() > 1.0:
+			_steer(c, to, SPRINT)
+			_ride_frame(c, c._ride.ride)
+			t += DT
+		await get_tree().process_frame
+	check("it carries him over the whole ridge to the lake's ground", out.get("next_chamber", "") == "logans_lake", "%.0f s" % ride_s)
+	check("not one kick on the plank steps", plank_kicks == 0 and plank_frames > 30, "%d kicks in %d frames on planks" % [plank_kicks, plank_frames])
+
+
+const SPRINT := true
+
+
+func _the_shore(st: Ep2ArmoryState, hand: Dictionary) -> void:
+	print("-- Logan's shore")
+	var c: LogansLakeChamber = LAKE.instantiate() as LogansLakeChamber
+	hand["after_day88"] = true
+	c.handoff = hand
+	c.handoff_seamless = true
+	add_child(c)
+	c.set_physics_process(false)
+	c.line_spoken.connect(func(id: String) -> void: heard.append(id))
+	c.bind_armory(st)
+	c.setup(0, [], 0)
+	var m: Ep2Day88Meeting = c._meeting
+	check("he comes into the lake still riding, no slower", m.riding() and m.ride.v > 5.0)
+	var said: Dictionary = {}
+	var at_line: float = INF
+	var ashore: int = 0
+	var t: float = 0.0
+	while t < 20.0 and m.step != Ep2Day88Meeting.Step.GREETING:
+		_steer(c, Ep2Day88Meeting.STOP + Vector3(0, 0, -6), SPRINT)
+		if t > 0.0 and m.to_go(c._player_pos) > 0.4 and c._dialogue.text == Ep2Day88Meeting.LIVED:
+			said["early"] = true
+		_ride_frame(c, m.ride)
+		ashore += 0 if _afloat(c) else 1
+		t += DT
+		if int(t / DT) % 10 == 0:
+			await get_tree().process_frame
+	at_line = Vector2(c._player_pos.x - Ep2Day88Meeting.STOP.x, c._player_pos.z - Ep2Day88Meeting.STOP.z).length()
+	check("he rides right down to the shore by Logan and stops there on the board", at_line < 1.5 and m.riding() and m.ride.v == 0.0, "%.1f m off the spot" % at_line)
+	check("from the ridge top to the shore he never leaves the board", off_board == 0 and ride_frames > 600, "%d frames" % ride_frames)
+	check("no jump on the whole way, also into the new room", step_m < 0.75, "%.2f m a frame" % step_m)
+	check("no leg, boot, chaps or spur on the camera", in_view.is_empty(), str(in_view.slice(0, 3)))
+	check("the wheels and every kick are heard the whole ride", silent_roll == 0, "%d silent frames" % silent_roll)
+	check("both sounds sit on the SFX bus", m.ride._roll.bus == "SFX" and m.ride._kick_sound.bus == "SFX" and m.ride._roll.stream != null and m.ride._kick_sound.stream != null)
+	var flat: float = _mean(flat_gaps)
+	var hill: float = _mean(hill_gaps)
+	check("he kicks faster downhill than on the flat", flat_gaps.size() >= 5 and hill_gaps.size() >= 4 and hill < flat * 0.65, "every %.2f s on the flat, %.2f s downhill (fastest %.2f)" % [flat, hill, hill_gaps.min() if not hill_gaps.is_empty() else 0.0])
+	check("she flies down the big hill", top_v > Ep2BoardRide.FLAT_OUT + 1.5, "%.1f m/s" % top_v)
+	var his: Array = Ep2BoardRide.HIS.keys()
+	var mute: Array = his.filter(func(id: String) -> bool:
+		return Ep2TownVoiceBank.stream(id) == null or Ep2TownVoiceBank.LINES[id]["text"] != Ep2BoardRide.HIS[id])
+	check("every line of his has its recording", mute.is_empty(), str(mute))
+	var once: Array = his.filter(func(id: String) -> bool: return heard.count(id) != 1)
+	check("each is said once on a full ride", once.is_empty() and his.size() >= 10, "%s in a %.0f s ride" % [once, ride_s])
+	check("Logan speaks only now, when he is reached", not said.has("early") and c._dialogue.text == Ep2Day88Meeting.LIVED and "Day 88" in c._dialogue.text and "horse" in c._dialogue.text)
+	var texts: Array = [Ep2Day88Meeting.LIVED, Ep2Day88Meeting.OFFER, Ep2Day88Meeting.DEAL].filter(func(line: String) -> bool:
+		var who: PackedStringArray = line.split(": ", true, 1)
+		return Ep2TownVoiceBank.stream(Ep2TownVoiceBank.id_for("logan" if who[0] == "LOGAN" else "lil_blunt", who[1])) == null)
+	check("his words and the deal are recorded", texts.is_empty(), str(texts))
+	t = 0.0
+	while t < 15.0 and not m.can_trade():
+		c.step(DT)
+		t += DT
+		ashore += 0 if _afloat(c) else 1
+	check("he still stands on the board, E offers the trade", m.riding() and m.prompt().ends_with("TRADE BOARD FOR 2 BTC"), m.prompt())
+	c._move_input = Vector2.ZERO
+	var purse: float = GameManager.purse_btc_balance()
+	check("E sells it for exactly 2 BTC", c.start_rig() and absf(GameManager.purse_btc_balance() - purse - 2.0) < 0.001 and not st.trail_board_owned)
+	c.start_rig()
+	check("...once only", absf(GameManager.purse_btc_balance() - purse - 2.0) < 0.001)
+	var hooked: bool = false
+	var jump: float = 0.0
+	var apart: float = 0.0
+	var over: float = -INF
+	var was: Vector3 = m.ride.board.global_position
+	t = 0.0
+	while t < 45.0 and m.is_open():
+		c.step(DT)
+		t += DT
+		ashore += 0 if _afloat(c) else 1
+		var b: Node3D = m.ride.board
+		jump = maxf(jump, b.global_position.distance_to(was))
+		was = b.global_position
+		if c._skiff._catch_at == Ep2LoganSkiff.Catch.HOOKED:
+			hooked = true
+			over = maxf(over, c._skiff._lure.y - c._skiff._tip().y)
+			apart = maxf(apart, b.to_global(Ep2LoganSkiff.CATCH_HOOK).distance_to(c._skiff.to_global(c._skiff._lure)))
+	check("Logan casts, hooks it and reels it in on his line", hooked and apart < 0.05 and jump < 0.5, "%.1f s, %.2f m a frame, %.2f m off the hook" % [t, jump, apart])
+	check("it hangs under the rod, never above its tip", over < 0.0, "%.2f m" % over)
+	check("it lies in his skiff", c._skiff.boat.is_ancestor_of(m.ride.board) and m.ride.board.visible
+		and m.ride.board.global_position.distance_to(c._skiff.boat.global_position) < 1.8)
+	check("Logan sat in his skiff on the water the whole time", ashore == 0, "%d frames ashore" % ashore)
+	var again := Ep2ArmoryState.new()
+	again.restore(st.snapshot())
+	check("after a save and a load it is still Logan's, and Rich has no second one", not again.trail_board_owned and again.trail_board_traded and not again.purchase_trail_board())
+	c.queue_free()
+	await get_tree().process_frame
+	var back: LogansLakeChamber = _lake({"after_day88": true}, again)
+	await get_tree().process_frame
+	check("loaded again, the board lies in the skiff", back._skiff.boat.is_ancestor_of(back._meeting.ride.board) and back._meeting.ride.board.visible)
+	back.queue_free()
+	await get_tree().process_frame
+
+
+## On foot, with a shot horse and no board: Logan keeps to the water until he has been reached and has spoken, then rows in for the horse.
+func _no_board(st: Ep2ArmoryState) -> void:
+	print("-- on foot with a shot horse")
+	st.trail_board_traded = false
+	st.wound_horse()
+	var c: LogansLakeChamber = _lake({"after_day88": true, "lake_player": Vector3(-8, 0, 50), "lake_yaw": PI}, st)
+	await get_tree().process_frame
+	for i in 90:
+		c.step(DT)
+	check("no word and no rowing in while he is still up the path", c._dialogue.text != Ep2Day88Meeting.LIVED and _afloat(c) and not c._skiff.is_called())
+	c._player_pos = Vector3(-6.0, 0, 29.0)
+	c.step(DT)
+	c.step(DT)
+	check("he speaks when he is reached", c._dialogue.text == Ep2Day88Meeting.LIVED and _afloat(c) and not c._skiff.is_called())
+	for i in 30 * 12:
+		c.step(DT)
+	check("only then does he row in for the horse", c._skiff.is_called())
+	c.queue_free()
+	await get_tree().process_frame
+
+
+func _lake(hand: Dictionary, st: Ep2ArmoryState) -> LogansLakeChamber:
+	var c: LogansLakeChamber = LAKE.instantiate() as LogansLakeChamber
+	c.handoff = hand
+	add_child(c)
+	c.set_physics_process(false)
+	c.bind_armory(st)
+	c.setup(0, [], 0)
+	return c
+
+
+func _afloat(c: LogansLakeChamber) -> bool:
+	return c._skiff.state == Ep2LoganSkiff.State.FISH and c._skiff.seat_error() < 0.35 \
+		and Ep2LakeLandform.drawn_height(c._skiff.boat.position.x, c._skiff.boat.position.z) < Ep2LoganSkiff.WATER_Y
+
+
+func _mean(of: Array) -> float:
+	var sum: float = 0.0
+	for x in of:
+		sum += float(x)
+	return sum / maxf(1.0, of.size())

@@ -1,28 +1,29 @@
 ---
 name: gm-game-episode2-cowboy-skateboard-return
-description: Rich's cowboy trail board on the day-88 dock - the steps up to the ridge, the 2 BTC sale, the rope haul, the kicking ride and the fast way back to Logan's Lake. Use when changing the board, the dock after the handoff, the way back to the lake, or when the founder says "skateboard", "ride back", "dock steps", "board sound".
+description: Rich's cowboy trail board - sold from the ridge top over the day-88 dock, heaved up by rope, ridden without a break to Logan's shore, sold to Logan for 2 BTC and fished aboard with his rod. Use when changing the board, the dock after the handoff, the way back to the lake, Logan's Day 88 words, or when the founder says "skateboard", "ride back", "board sound", "trade the board".
 ---
 
 # The trail board
 
-1. The Shipment is in (`Beat.DONE`): the bar at the head of the steps lifts and Rich walks out to the board.
-2. Within 7 m Rich makes his offer. E buys it for exactly **2 BTC** (`Ep2ArmoryState.purchase_trail_board`); short of that nothing is taken.
-3. Lil Blunt thanks him. Rich heaves it up to the ridge on a rope (`HAUL_S`), hand over hand. Lil Blunt climbs the timber steps.
-4. E mounts it at the top, nose to the lake. He kicks on the flat and uphill (leg in view, scrape sound), runs free down the big hill
-   (`HILL_TOP`) and slows to a walk by the lake. **The board never goes down the steps.**
-5. He speaks of home on Uranus and whoops on the hill (`Ep2DockRide.HIS`); mounting his horse at Logan's he says goodbye to the board
-   (`LogansLakeChamber.BOARD_BYE`).
+1. The Shipment is in (`Beat.DONE`). Rich walks out to the board on the dock and calls his offer up to Lil Blunt on the ridge top (`TOP_REACH`).
+2. E up there buys it for exactly **2 BTC**; short of that nothing is taken. Lil Blunt never goes down to the dock.
+3. Rich heaves it up on rope and pulley (`HAUL_S`). **Only the rope brings it up. No ramp, steps or stairs, ever.**
+4. E mounts it. He cannot leave it before Logan. **Nothing of his leg shows**; only the eye dips on a kick.
+5. Kicks: flat, gentle and downhill ground. Every `KICK_FLAT` s, down to `KICK_HILL` s by speed and grade. **None on the ridge's plank steps**
+   (`RiverCoverChamber.plank_steps_at`), nor just before them: she glides over.
+6. Nine riding lines at their places on the way (`Ep2BoardRide.ON_THE_WAY`), each once. The whole ride lasts only 30 to 45 s.
+7. The ride goes on through the room change (`carry` -> handoff `board_ride` -> `resume`) and ends at `Ep2Day88Meeting.STOP`.
+8. Logan, fishing on the water and facing the bank, speaks only when he is reached. Then E trades the board for 2 BTC; he casts, hooks it, reels
+   it in and props it on the bow (`Ep2LoganSkiff.fetch`). He goes ashore for a shot horse only after that.
 
 | What | Code |
 |---|---|
-| The board's shape: walnut, leather, brass tacks, golden edge rails, horseshoe, 4x4 tyres | `src/episode2/actors/ep2_trail_board.gd` |
-| Steps, rope rig, sale, haul, ride, lines | `src/episode2/chamber/ep2_dock_ride.gd` |
-| Where he may walk beyond the ridge | `Ep2DockRide.stand`, `RiverCoverChamber.floor_at` |
-| The kicking leg | `src/episode2/actors/ep2_board_leg.gd` |
-| Roll and kick sounds | `board_roll_loop`, `board_kick` in `assets/town-audio.json` (sfx) |
-| Saved | the armory snapshot, `trail_board` |
+| The board's shape | `src/episode2/actors/ep2_trail_board.gd` |
+| Rope rig, sale, haul | `src/episode2/chamber/ep2_dock_ride.gd` |
+| Riding, kicks, sounds, his lines (both rooms) | `src/episode2/chamber/ep2_board_ride.gd` |
+| Arrival, Logan's words, the trade | `src/episode2/chamber/ep2_day88_meeting.gd` |
+| The rod fetching the board | `src/episode2/actors/ep2_logan_skiff.gd`, `Catch` |
+| Saved | armory snapshot: `trail_board`, `trail_board_traded` |
 
-- Rich and Utah stay at the dock, Logan stays at the lake. Walking back still works without the board.
-- Rich's lines (`Ep2DockRide.LINES`) and Lil Blunt's are recorded in their own voices (`assets/town-audio.json`, takes in `extras/audio/town`). The price
-  also stands as the objective (`OFFER`). To change any words: edit both files and record; for Rich also run `tools/ep2_lips/tracks.py`.
-- Gate: `tests/ep2_trail_board_test.tscn`. Pictures: `tools/ep2_shots/day88_fight_and_board_shot.tscn`.
+- Every line is recorded (`assets/town-audio.json`; then `tools/ep2_lips/tracks.py`). Words live in the code and the JSON: change both.
+- Gate: `tests/ep2_trail_board_test.tscn`. Pictures: `tools/ep2_shots/board_to_logan_shot.tscn` (add `lake` for the shore).

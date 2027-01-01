@@ -139,7 +139,7 @@ func _test_lake_water() -> void:
 func _test_return_shots() -> void:
 	var st := Ep2ArmoryState.post_hideout()
 	var c := _lake(st, false, true)
-	check("Logan still gives auction directions", "auction" in c._dialogue.text)
+	check("the way to the auction stands as the objective, and Logan keeps quiet until he is reached", "auction" in c._hud.objective.to_lower() and c._dialogue.text == "", c._hud.objective)
 	c._talk_t = 0.0
 	c._player_pos = LogansLakeChamber.LOGAN_MARK + Vector3(4, 0, 0)
 	c._look_pitch = 1.2
