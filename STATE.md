@@ -16,7 +16,6 @@ account: acct-dc90a8 working
 account: acct-unknown working; cannot be woken yet (ship.py setup)
 build:  claude/fix-held-grip-0511 (acct-dc90a8, 2026-12-27 20:37 UTC): Task: Lil Blunt grips every weapon properly. Part 1 (own commit): the Borchardt sits in his hand as in design/ep2/lil_blunt/refs/founder_borchardt_glove_forearm
 build:  claude/gm27-repair (acct-unknown, 2027-01-01 11:32 UTC): Task: repair packet session 02, quad vs horses and Lil Blunt vs Utah. Context: founder note Meeting in the buildings. Constraints: same branch for sessions 03-0
-build:  claude/vigilant-pascal-13dfe2 (acct-9e9d83, 2027-01-01 13:16 UTC): Task: Grand Hotel changes (founder, 8 steps): 1 parlour door leaf always visible in Room 1 doorway, same node swings shut; 2 parlour 0.5 BTC visit is a short mo
 build:  claude/gm27-04 (acct-9e9d83, 2027-01-01 14:05 UTC): Task: GM27 04, Logan treatment and fishing rod. Lil Blunt leads the shot horse with the lead in his hand and his gun put away; Logan takes supplies out of a vis
 build:  claude/gm27-07 (acct-9e9d83, 2027-01-01 14:12 UTC): Task: GM27 07, foreman and Dude answer each other at the stables and a work horse really changes hands. Context: Dude's branch of yard_errand.gd host_hears only
 build:  claude/gm27-06 (acct-9e9d83, 2027-01-01 14:32 UTC): Task: gm27-06 bathhouse curtains, 1/88 BTC bath, GoldMine chorus, attendant lips. Context: finished, see the last commit body. Constraints: no paid generation. 
