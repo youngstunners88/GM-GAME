@@ -11,7 +11,7 @@ head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
 aboard: claude/gm27-07
 landed: b6d59b82 claude/gm27-04 (deploy not proven yet)
-checks: last 15 checks: 0 failed, 3.4 min typical. Slowest: Checkout code (123s)
+checks: last 15 checks: 0 failed, 3.3 min typical. Slowest: Checkout code (103s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
 account: acct-unknown working; cannot be woken yet (ship.py setup)
