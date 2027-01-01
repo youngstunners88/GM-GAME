@@ -1560,7 +1560,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798808309.91057,
+      "seen": 1798809381.8071792,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
       "since": 1798296450.5199106
     },
@@ -1596,6 +1596,13 @@
       "session": "80b972e4-6224-5a5d-ae6d-977c541a3eab",
       "state": "working",
       "at": 1798808309.9105725
+    },
+    "claude/vigilant-pascal-13dfe2": {
+      "brief": "Task: Grand Hotel changes (founder, 8 steps): 1 parlour door leaf always visible in Room 1 doorway, same node swings shut; 2 parlour 0.5 BTC visit is a short moment (new LB line, no dawn/night wording); 3 Scarlett AND Daisy walk to bathhouse (multi-walker Ep2BathTrip, one wash spot each); 4 chosen window women walk to bathhouse next morning then home; 5 their hair messy from morning until washed; 6 LB says new line after all three; 7 record every new/changed line (town-audio.json, ElevenLabs, voice bank, lip tracks); 8 tests, check count in export-game.yml, skill, STATUS, ship.\nContext: tone unchanged, nothing explicit, all adults. Founder: if something is unclear or cannot be done as written, ask instead of choosing. Files: src/episode2/chamber/ep2_grand_hotel.gd, ep2_bath_trip.gd, ep2_hotel_guest.gd, gold_town.gd, ep2_shop_fit.gd, tests/ep2_grand_hotel_test.gd.\nConstraints: branch claude/vigilant-pascal-13dfe2; no new furniture without asking; no moving girls for the door.\nDone: each step's check passes with captures, full tests, ship.py ready.",
+      "holder": "acct-9e9d83",
+      "session": "bfe67235-374c-52e9-8ce8-464efd1f5b93",
+      "state": "working",
+      "at": 1798809381.8071826
     }
   },
   "playtest": {
