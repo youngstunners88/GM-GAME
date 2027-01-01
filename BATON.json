@@ -14,7 +14,8 @@
       "sha": "00cf8de223a72df4ce425817fa7fec7f875104a4",
       "branches": [
         "claude/keen-johnson-0uhn3c"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
