@@ -6,7 +6,8 @@ const DANGER_HOLD := 7.0                   # seconds a miner stays alert after a
 const WARY := 24.0                         # seconds from one stop before another shot stops him again
 const DIRT := Color(0.80, 0.72, 0.62)      # work dirt over the body's own albedo (multiplied, never a colour swap)
 const CLIPS_DIR := "res://src/episode2/extras/people/clips/"
-const TALK_REACH := 16.0                   # Lil Blunt this close to a lot: its miners talk (nobody chatters to an empty yard)
+const SERVICE := preload("res://src/episode2/chamber/ep2_service.gd")
+const TALK_REACH := SERVICE.EXIT           # the farthest Lil Blunt may stand from the men talking and still hear them
 const TALK_REST := [14.0, 24.0]            # seconds between one conversation and the next in the same lot
 const VOICE_DB := 0.0
 const VOICE_UNIT := 16.0
@@ -83,10 +84,11 @@ class Miner:
 var miners: Array = []
 var circles: Array = []                  # [[Vector2, radius], ...] - appended to the town's collision props by the chamber
 var player_pos := Vector3(0, 0, -9999)   # set by the town chamber each frame (talk only within earshot)
+var speech_walls: Array = []             # the town's wall segments [[Vector2, Vector2], ...]: no talk is heard through one
 var _foreground_speech := false
 var talks_done: Array = []               # [lot, line id] of every line said (gate + soundscape audit)
 var _mats: Dictionary = {}
-var _lot: Dictionary = {}                # lot -> {"talk": index, "line": index, "t": seconds left on this line / rest}
+var _lot: Dictionary = {}                # lot -> {"talk": index, "line": index, "t": seconds left on this line / rest, "close": he is beside them}
 
 
 ## Build every miner whose body is streamed in (Ep2Extras); returns how many stand in the lots. Safe to call again.
@@ -189,7 +191,7 @@ func build_sliced(seed_value: int = 811) -> void:
 		circles.append([at, BODY_R * bulk])
 		miners.append(m)
 	for lot in TALKS:
-		_lot[lot] = {"talk": rng.randi() % (TALKS[lot] as Array).size(), "line": -1, "t": rng.randf_range(2.0, 6.0)}
+		_lot[lot] = {"talk": rng.randi() % (TALKS[lot] as Array).size(), "line": -1, "t": rng.randf_range(2.0, 6.0), "close": false}
 
 
 ## A Meshy library clip extracted for this body's rig, added to its own animation library under the game's slot name.
@@ -215,6 +217,7 @@ func notify_danger(where: Vector3, radius: float = 40.0) -> void:
 		m.talking = false
 	for lot in _lot:
 		_lot[lot]["line"] = -1
+		_lot[lot]["close"] = false
 		_lot[lot]["t"] = DANGER_HOLD + 4.0
 	last_shout = Ep2TownPeople.shout_from(miners.map(func(m: Miner) -> Node3D: return m.folk), where, "shot", _shouted)   # P3-E
 
@@ -262,28 +265,55 @@ func set_foreground_speech(active: bool) -> void:
 	_foreground_speech = active
 	if not active:
 		return
+	for lot in _lot:
+		_interrupt(str(lot))
+
+
+## Stop this lot's take and rewind it one line, so it is told again when he can hear it.
+func _interrupt(lot: String) -> void:
+	var state: Dictionary = _lot[lot]
+	state["close"] = false
 	for m in miners:
+		if m.lot != lot:
+			continue
 		if m.voice != null and m.voice.playing:
 			m.voice.stop()
-			var state: Dictionary = _lot[m.lot]
+		if m.talking:
 			state["line"] = maxi(-1, int(state["line"]) - 1)
 			state["t"] = 0.45
-		if m.talking:
 			m.talking = false
 			m.face = m.home_face
 			m.folk.face_point(m.face)
 			m.folk.hold_clip(m.clip)
 
 
-## One lot's conversation: within earshot of Lil Blunt, the next talk plays line by line - the speaker stops work, turns to whoever he
+## Whom the speaker of this line talks to: the previous speaker, or on the first line the next one (null = his body is not streamed in).
+func _partner(talk: Array, line: int) -> Miner:
+	return miner(str(talk[line - 1 if line > 0 else mini(1, talk.size() - 1)][0]))
+
+
+## Lil Blunt stands beside both the speaker and the man he talks to, with no wall between.
+func _can_hear(talk: Array, line: int, active: bool) -> bool:
+	var a := miner(str(talk[line][0]))
+	var b := _partner(talk, line)
+	if b == null: b = a
+	return a != null and a.alert_t <= 0.0 and b.alert_t <= 0.0 \
+		and SERVICE.audible(player_pos, a.folk.position, b.folk.position, speech_walls, active)
+
+
+## One lot's conversation: with Lil Blunt beside the men talking, the next talk plays line by line - the speaker stops work, turns to whoever he
 ## answers and says it (Talk clip, his own voice from his own mouth); the others keep working and glance over. Between talks they work.
 func _step_talk(lot: String, delta: float) -> void:
 	if _foreground_speech:
 		return
 	var s: Dictionary = _lot[lot]
+	var talk: Array = TALKS[lot][int(s["talk"])]
+	var current := int(s["line"])
+	if s["close"] and current >= 0 and not _can_hear(talk, current, true):
+		_interrupt(lot)
+		return
 	s["t"] = float(s["t"]) - delta
 	if float(s["t"]) > 0.0: return
-	var talk: Array = TALKS[lot][int(s["talk"])]
 	var line: int = int(s["line"]) + 1
 	for m in miners:
 		if m.lot == lot and m.talking:
@@ -292,15 +322,10 @@ func _step_talk(lot: String, delta: float) -> void:
 			m.folk.face_point(m.face)
 			m.folk.hold_clip(m.clip)
 	if line >= talk.size():                  # talk over: back to work, the next talk later
+		s["close"] = false
 		s["line"] = -1
 		s["talk"] = (int(s["talk"]) + 1) % (TALKS[lot] as Array).size()
 		s["t"] = randf_range(TALK_REST[0], TALK_REST[1])
-		return
-	var near: bool = false
-	for m in miners:
-		if m.lot == lot and m.alert_t <= 0.0 and m.folk.position.distance_to(player_pos) < TALK_REACH: near = true
-	if not near:
-		s["t"] = 1.0                            # nobody to overhear: they keep working and look again in a second
 		return
 	var who: Miner = miner(str(talk[line][0]))
 	var id: String = str(talk[line][1])
@@ -308,8 +333,12 @@ func _step_talk(lot: String, delta: float) -> void:
 		s["line"] = line
 		s["t"] = 0.0
 		return
-	# whom he answers: the previous speaker, or on the first line the next one
-	var to: Miner = miner(str(talk[line - 1][0] if line > 0 else talk[mini(1, talk.size() - 1)][0]))
+	if not _can_hear(talk, line, bool(s["close"])):
+		s["close"] = false
+		s["t"] = 0.2                            # nobody beside them: they keep working and look again shortly
+		return
+	s["close"] = true
+	var to: Miner = _partner(talk, line)
 	who.talking = true
 	if to != null and to != who:
 		who.face = to.folk.position
@@ -317,7 +346,7 @@ func _step_talk(lot: String, delta: float) -> void:
 	who.folk.hold_clip("Rest" if who.clip == "Rest" else "Talk")    # the seated man talks from his crate
 	var take: AudioStream = Ep2TownVoiceBank.stream(id)
 	if take != null:
-		# heard over the music wherever they talk at all: the duck reaches as far as TALK_REACH (F3; it stopped at 12 m before)
+		# heard over the music wherever they talk at all: the duck reaches as far as TALK_REACH
 		Ep2Speech.play_3d(who.voice, take, who.folk.position.distance_to(player_pos), TALK_REACH, DUCK_DB)
 	talks_done.append([lot, id])
 	s["line"] = line

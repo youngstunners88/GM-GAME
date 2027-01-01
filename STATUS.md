@@ -1,5 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-01 Your note on the jam woman** (ready, ships on the next train; not founder-verified). Picture: `docs/founder-feedback/2027-01-01_jam/jam_sale.jpg`.
+  - **Only she is heard in her shop.** The men at the back are heard only when Lil Blunt stands beside them (within 3.5 m, no wall between). Step into her shop and their line stops; go back and they tell it again.
+  - **Her jam is for sale:** INTERACT / E at her counter, 1/888 BTC, one jar a visit. She leans over and hands him the jar, he eats it and leaps for joy.
+  - **Not checked:** a browser, a phone, or by ear.
+
 - **2027-01-01 Your "Meeting in the buildings" note, part 1: the talks** (ready, ships on the next train; not founder-verified).
   - **Nobody speaks to Lil Blunt outside the office any more.** The Sheriff only turns his head while he is on the porch or in the doorway. He and Mike Dean speak once Lil Blunt is 1.6 m inside.
   - **He can get close:** while they talk he can walk up to the man speaking, but cannot leave the building until the last line.
