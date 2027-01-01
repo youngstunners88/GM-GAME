@@ -1,6 +1,6 @@
 ---
 name: route-blender-3d
-description: "Router for 57 project skills. Use for Blender, modelling, rigging, textures, baking, Meshy/Tripo/VARCO models, props, paid 3D generation."
+description: "Router for 58 project skills. Use for Blender, modelling, rigging, textures, baking, Meshy/Tripo/VARCO models, props, paid 3D generation."
 ---
 
 # Blender and 3D asset making

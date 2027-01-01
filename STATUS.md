@@ -1,5 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-01 Your "Meeting in the buildings" note, part 1: the talks** (ready, ships on the next train; not founder-verified).
+  - **Nobody speaks to Lil Blunt outside the office any more.** The Sheriff only turns his head while he is on the porch or in the doorway. He and Mike Dean speak once Lil Blunt is 1.6 m inside.
+  - **He can get close:** while they talk he can walk up to the man speaking, but cannot leave the building until the last line.
+  - **So it stays fixed:** new skill `ep2-talk-starts-inside`, and the tests walk both visits from the side wall, porch and doorway.
+  - **Still to do from that note:** the quad going through horses, and walking through Utah.
+  - **Not checked:** a browser, a phone, or by ear.
+
 - **2026-12-31 Your "Inferno issues in bar" notes** (LIVE on itch since about 20:40 KST; not founder-verified). Pictures: `docs/founder-feedback/2026-12-31/`.
   - **Bar:** drinkers now stand clear of your place and Inferno's. He walks on the boards, not through them, and horses at the rail are solid along their whole body.
   - **Logan's Lake music:** it now plays on through the river battle until you are back on the horse. This replaces the 27 December "lake song only at the lake".

@@ -1,6 +1,6 @@
 ---
 name: route-characters
-description: "Router for 48 project skills. Use for a character's body, pose, walk, hands, mouth, gesture, conversation, or Inferno Bull, Rich, Utah, the Sheriff, townsfolk."
+description: "Router for 49 project skills. Use for a character's body, pose, walk, hands, mouth, gesture, conversation, or Inferno Bull, Rich, Utah, the Sheriff, townsfolk."
 ---
 
 # Episode 2 people: motion, poses, talk

@@ -479,7 +479,7 @@ func step(delta: float) -> void:
 		if _kit_poll <= 0.0:
 			_kit_poll = 0.2
 			Ep2KitProps.upgrade_pending()
-	if has_player_control() and _elapsed >= _listen_until:
+	if has_player_control() and (_elapsed >= _listen_until or _may_walk_up()):
 		_move_player(delta)
 	else:
 		_moving = false
@@ -1010,6 +1010,9 @@ func _move_player(delta: float) -> void:
 		return
 	var speed: float = _current_speed()
 	var next: Vector3 = _kept_near(_player_pos, _collide(_player_pos + wish * speed * delta))
+	if _elapsed < _listen_until and next.is_equal_approx(_player_pos):
+		_moving = false
+		return
 	_player_pos.x = next.x
 	_player_pos.z = next.z
 	_player_yaw = lerp_angle(_player_yaw, atan2(wish.x, wish.z), clampf(12.0 * delta, 0.0, 1.0))
@@ -1024,6 +1027,11 @@ const PRESENCE_R := 10.0                   # further off than this nobody is spe
 ## Where the man who keeps Lil Blunt now stands (world), or Vector3.INF. A room with such people overrides it.
 func _kept_by() -> Vector3:
 	return Vector3.INF
+
+
+## A line holds his feet, but he is still too far off to talk: he may walk up to the speaker. A room with such people overrides it.
+func _may_walk_up() -> bool:
+	return false
 
 
 func _kept_near(from: Vector3, to: Vector3) -> Vector3:

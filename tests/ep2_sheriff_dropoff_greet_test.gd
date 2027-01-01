@@ -7,7 +7,7 @@ extends Node
 ##   - standing at the drop-off while Bull rides away, the quad room keeps him (nothing changes);
 ##   - walking up to the office door with Bull still in sight, the quad room asks to hand over BEFORE the doorway;
 ##   - the hand-over carries Bull's ride-off (from where the quad is) and the town room carries it on: same place, moving, Bull seated;
-##   - in the town room, walking on in, the Sheriff's first line starts within 0.5 s of the doorway and control is never taken;
+##   - in the town room, walking on in, the Sheriff's first line starts within 0.5 s of his being inside, not before, and control is never taken;
 ##   - the eye is only turned for a glance, never held for the whole conversation (no fight with the mouse).
 var _checks := 0
 var _fails := 0
@@ -101,9 +101,7 @@ func _ready() -> void:
 		var dt: float = get_process_delta_time()
 		t += dt
 		var z: float = (inv * town.get_player_position()).z
-		# "at the door": within the doorstep's reach of the storefront (1.2 m) and of the door itself (3.6 m either side) - where he
-		# stands when he walks over from the drop-off at an angle and slides along the boards into the doorway
-		if door_t < 0.0 and z < GoldTownChamber.OFFICE_LOOK_Z and absf((inv * town.get_player_position()).x) < 3.6:
+		if door_t < 0.0 and z < GoldTownChamber.OFFICE_ENTER_Z:
 			door_t = t
 		if OS.has_environment("GREET_DEBUG") and voice_t < 0.0 and door_t >= 0.0:
 			print("DBG x=%.2f t=%.2f z=%.2f beat=%s show=%s hold=%.2f law=%s" % [(inv * town.get_player_position()).x, t, z, town.get_beat_name(), town._show_active, town._hold, str(town._law.suspends_story() if town._law != null else false)])
@@ -115,8 +113,8 @@ func _ready() -> void:
 			look_held += dt
 		if voice_t >= 0.0 and t - voice_t > 8.0:
 			break
-	check("in the town room the Sheriff's first line starts within 0.5 s of the doorway", door_t >= 0.0 and voice_t >= 0.0 and voice_t - door_t <= 0.5,
-		"door %.2f s, voice %.2f s" % [door_t, voice_t])
+	check("in the town room the Sheriff's first line starts within 0.5 s of his being inside, and not before", door_t >= 0.0 and voice_t >= door_t and voice_t - door_t <= 0.5,
+		"inside %.2f s, voice %.2f s" % [door_t, voice_t])
 	check("look control stays active while the Sheriff talks", not lost_control)
 	check("the eye is turned for a glance only, never held through the talk (< 3 s held of 8 s)", look_held < 3.0, "%.1f s" % look_held)
 	check("meanwhile Bull rode on up the road", tq != null and (not tq.visible or tq.position.distance_to(quad0) > 20.0))
