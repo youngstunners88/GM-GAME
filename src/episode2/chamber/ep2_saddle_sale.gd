@@ -25,7 +25,7 @@ const LIFTED := 1.55
 const OFFER_SECONDS := 0.45
 const GIVE_AT := 1.25                         # metres between the two of them
 const NEAR := 1.6
-const FOLLOW := 14.0
+const FOLLOW := 4.0                           # metres outside the yard's fence he still brings it
 const WAIT_MAX := 15.0                        # the closing line waits this long for the saddle to be there
 const TAKE_SECONDS := 0.40                    # Lil Blunt's hand reaches the horn
 const SETTLE_SECONDS := 0.55
@@ -228,7 +228,7 @@ func _lift_or_lay(delta: float, dude: Ep2TownFolk, wanted: bool) -> void:
 ## To Lil Blunt, wherever he has got to, and hold it out.
 func _bring(delta: float, dude: Ep2TownFolk, player: Vector3) -> void:
 	var gap := Vector3(dude.position.x - player.x, 0.0, dude.position.z - player.z)
-	if gap.length() <= NEAR and (not dude.is_walking() or gap.length() <= GIVE_AT + 0.05) or gap.length() > FOLLOW:
+	if gap.length() <= NEAR and (not dude.is_walking() or gap.length() <= GIVE_AT + 0.05) or not _reachable(player):
 		_goal = Vector3.INF
 		dude.stop()
 		dude.face_point(player)
@@ -241,6 +241,10 @@ func _bring(delta: float, dude: Ep2TownFolk, player: Vector3) -> void:
 		return
 	take = -1.0
 	_go(delta, dude, player + gap.normalized() * GIVE_AT, player)
+
+
+static func _reachable(player: Vector3) -> bool:
+	return Ep2StableYard.PADDOCK.grow(FOLLOW).has_point(Vector2(player.x, player.z))
 
 
 func _empty_arms(delta: float, dude: Ep2TownFolk, player: Vector3) -> void:

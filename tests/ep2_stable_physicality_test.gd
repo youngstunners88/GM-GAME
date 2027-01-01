@@ -31,6 +31,7 @@ func _ready() -> void:
 	_saddle_sale("credit", 0)
 	_sale_called_off()
 	_sale_from_the_saddle()
+	_sale_hurried()
 	_throw_it_on()
 	_reins_and_gun()
 	_finish()
@@ -441,12 +442,31 @@ func _sale_from_the_saddle() -> void:
 	while y._ride_distance < 4.0: y.step(1.0 / 30.0, FAR)
 	y.set_referred(true)
 	var near: Vector3 = y.horses[0].position + Vector3(2.9, 0.0, 0.0)
+	var held_out: Array = []
+	y.horse_bought.connect(func(_paid: int, _credit: int) -> void: held_out.append(y.sale.owner_now == Ep2SaddleSale.DUDE and y.sale.offer >= 1.0))
 	y.try_talk(near, 9.0)
 	for i in 1800:
 		y.sale.step_his(1.0 / 30.0)
 		y.step(1.0 / 30.0, near)
 		if y.sale.in_his_hands(): break
 	check("met in the saddle he gets down and brings it", y.sale.in_his_hands() and y._ride_state == "" and y._horse_deal_done)
+	check("...and the closing line waits until he holds it out", held_out == [true])
+	y.free()
+
+
+## The talk is skipped and he is already at the far end of the yard: no mount without the saddle, and it is brought to him there.
+func _sale_hurried() -> void:
+	var y := _sale_yard(2)
+	y.try_talk(BUYER, 9.0)
+	y._perform_conversation_action("horse_deal")
+	y._conv_queue.clear()
+	var far: Vector3 = y.horses[4].position + Vector3(1.6, 0.0, 0.0)
+	var waits: bool = y.mount_candidate(far) < 0 and y.sale.coming()
+	for i in 1800:
+		y.sale.step_his(1.0 / 30.0)
+		y.step(1.0 / 30.0, far)
+		if y.sale.in_his_hands(): break
+	check("a skipped talk makes the mount wait, and the saddle still comes to the far end of the yard", waits and y.sale.in_his_hands() and y.mount_candidate(y.horses[4].position) == 4)
 	y.free()
 
 

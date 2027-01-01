@@ -1,14 +1,12 @@
 class_name Ep2ReinHand
 extends Ep2PushArms
-## Lil Blunt's left hand on his horse's reins, seen from his own eye: in the saddle it takes them off the horn and holds them over the
-## withers, on the ground it leads the horse. While it holds them the gun is his right hand's alone. To reload he lays the reins over the
-## horn and that hand goes back to the gun; the bow needs both hands, so the reins stay on the horn.
-## The glove is set in the world, on the leather, never on the camera.
+## Lil Blunt's left hand on his horse's reins, riding or leading, seen from his own eye; the gun is then his right hand's alone.
+## To reload or draw the bow he lays the reins over the horn. The glove is set in the world, on the leather, never on the camera.
 
 ## Where he holds them, in the horse's rest space (Ep2HorseFrame): over the withers, a forearm ahead of him and left of the neck.
-const GRIP := Vector3(0.53, 1.97, -0.19)
+const GRIP := Vector3(0.56, 2.00, -0.18)
 ## Leading it: from his eye, along his own left, up and forward.
-const LEAD := Vector3(0.25, -0.36, 0.50)
+const LEAD := Vector3(0.25, -0.31, 0.52)
 const SIZE := Ep2SaddleSale.HAND_SIZE
 const RATE := 2.6                            # of the whole movement a second: down by his side -> the horn -> the grip
 const AT_HORN := 0.5

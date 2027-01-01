@@ -1,5 +1,14 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-01 Your saddle and reins note** (ready, ships on the next train; not founder-verified).
+  - **The sale:** a saddle stands ready on a rack by the stable doors. Dude fetches it while you two talk and holds it out; you take it on the line that closes the deal, cash or credit.
+  - **Mounting:** at any horse, Lil Blunt throws the saddle on, pulls the strap tight and gets up. This adds 1.9 seconds. If you skip ahead, the mount waits until Dude has brought it.
+  - **Reins:** real leather reins run from the bit to his left hand, and he fires and aims with his right. The same when he leads the wounded horse at Logan's Lake.
+  - **Every ridden horse has a saddle and bridle:** all coats, the trail, the lake, the auction road, and Hammer's horses that you capture.
+  - **Your call:** to reload, and to use the bow, he lays the reins over the saddle horn, because both need two hands.
+  - **So it stays fixed:** new skill `gm27-contact`, and 31 new checks.
+  - **Not checked:** a browser, a phone, or by ear.
+
 - **2027-01-01 Your "Meeting in the buildings" note, part 1: the talks** (ready, ships on the next train; not founder-verified).
   - **Nobody speaks to Lil Blunt outside the office any more.** The Sheriff only turns his head while he is on the porch or in the doorway. He and Mike Dean speak once Lil Blunt is 1.6 m inside.
   - **He can get close:** while they talk he can walk up to the man speaking, but cannot leave the building until the last line.
