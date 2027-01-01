@@ -1606,7 +1606,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798812729.9069068,
+      "seen": 1798813930.402282,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
       "since": 1798296450.5199106
     },
@@ -1656,6 +1656,13 @@
       "session": "ce8ebfa2-2bb2-50f0-8f80-24e44252a70c",
       "state": "working",
       "at": 1798812729.9069111
+    },
+    "claude/gm27-06": {
+      "brief": "Task: gm27-06 bathhouse curtains, 1/88 BTC bath, GoldMine chorus, attendant lips. Context: finished, see the last commit body. Constraints: no paid generation. Done: branch checks pass, then ship.py ready.",
+      "holder": "acct-9e9d83",
+      "session": "48b84f66-d90b-5c10-b10e-f9b496312e9c",
+      "state": "working",
+      "at": 1798813930.4022856
     }
   },
   "playtest": {
