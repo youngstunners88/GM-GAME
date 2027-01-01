@@ -61,7 +61,13 @@ plays without subtitles per `ep2-speech-no-subtitles`.
   changes `BED_SCALE`, `QUILT_TOP`, `MATTRESS_*` and `SEATS` together.
 - She pats the bed (`Ep2SeatPose.install_pat`) once all the invited sit, or 25 s after the first. He comes to the bed: `Ep2HotelNight` runs
   7.2 s on the town's step (black, yell, springs, light) and always ends. With nobody invited the sleep is still instant, no fade.
-- The parlour night (0.5 BTC) uses the same blackout; then `Ep2BathTrip` walks Daisy to the bathhouse and back.
+- The parlour visit (0.5 BTC) is a short moment in the same blackout: no heal, no talk of sleep or morning, his own line
+  (`hotel_lb_alive`). Then Scarlett and Daisy both wash at the bathhouse and come back.
+- Room 2: the women he chose wash in the morning before going back to their windows; all three gets `hotel_lb_all_three`.
+  Their hair is loose (`Ep2MessyHair`, on the Head bone) from morning until washed.
+- `Ep2BathTrip` walks parties of several: own way out and back, own spot (`Ep2ShopFit.WASH_SPOTS`), one behind the other,
+  one party on the road at a time. A walk in progress is not saved.
+- Room 1's leaf (`door_a`) always hangs in the doorway, open into the parlour off the right jamb; the same node shuts.
 - Tone stays as above: what happens is dark and sound, nothing is shown.
 
 ## Proof

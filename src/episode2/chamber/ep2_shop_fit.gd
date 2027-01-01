@@ -35,6 +35,8 @@ const PICTURES: Array = [["gold_bond", Vector3(-2.84, 2.92, -2.2), PI * 0.5, 1.7
 	["bond_factory", Vector3(1.02, 2.40, -6.85), 0.0, 3.3]]
 const STANDS_AT := 3.0                            # m wide: a picture this big stands on posts
 const WASH_AT := Vector3(-2.93, FLOOR, -3.6)      # at the basin nearest the door
+## One place at each of the bench's three basins, the door's end first.
+const WASH_SPOTS: Array = [WASH_AT, Vector3(-2.93, FLOOR, -4.4), Vector3(-2.93, FLOOR, -5.2)]
 const WASH_YAW := -PI * 0.5
 
 

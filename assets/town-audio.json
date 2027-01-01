@@ -1970,7 +1970,7 @@
   {
    "id": "hotel_scarlett_offer",
    "speaker": "scarlett",
-   "text": "Half a Bitcoin, sugar, and Daisy and I will keep you company till sunrise.",
+   "text": "Half a Bitcoin, sugar, and Daisy and I will give you a moment you won't forget.",
    "out_dir": "src/episode2/audio/town_main",
    "encode": {
     "rate": 16000,
@@ -1998,9 +1998,9 @@
    }
   },
   {
-   "id": "hotel_daisy_morning",
+   "id": "hotel_daisy_after",
    "speaker": "daisy",
-   "text": "Mornin', cowboy. Say hello to Rich and Utah for us.",
+   "text": "That was sweet, cowboy. Say hello to Rich and Utah for us.",
    "out_dir": "src/episode2/audio/town_main",
    "encode": {
     "rate": 16000,
@@ -2191,7 +2191,7 @@
   {
    "id": "hotel_scarlett_offer_2",
    "speaker": "scarlett",
-   "text": "The offer stands, sugar. Half a Bitcoin, and we'll talk till the rooster crows.",
+   "text": "The offer stands, sugar. Half a Bitcoin, and we'll give you a sweet little moment.",
    "out_dir": "src/episode2/extras/audio/town",
    "encode": {
     "rate": 16000,
@@ -4258,6 +4258,24 @@
    "voice_settings": {
     "stability": 0.15,
     "style": 0.8
+   }
+  },
+  {
+   "id": "hotel_lb_alive",
+   "speaker": "lil_blunt",
+   "text": "Yeehaw! I feel so alive. I'm ready for action!",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_lb_all_three",
+   "speaker": "lil_blunt",
+   "text": "Wow, that was amazing. I am so rejuvenated. It's the first time in my life! I can't wait to become a resident of Goldmine Town.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
    }
   },
   {

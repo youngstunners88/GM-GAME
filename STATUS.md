@@ -7,6 +7,15 @@
   - **The lady** greets him and explains. Her lips move, but **she has no recorded voice yet**: a notice gives the price meanwhile. Her three lines wait for you to choose her voice.
   - **Not checked:** a browser, a phone, or by ear.
 
+- **2027-01-02 Your Grand Hotel note** (ready, ships on the next train; not founder-verified).
+  - **Room 1's door is always there:** it stands open in the doorway and swings shut from there. Before, it lay flat on the corridor wall, hidden from inside the parlour.
+  - **Half a Bitcoin buys a moment, not a night:** new words for the offer, prompt, toast and Daisy. Lil Blunt now says he feels alive.
+  - **Both parlour girls go to the wash house** and come back.
+  - **The window women you chose wash first next morning,** with hair out of place until they have. One, two or all three.
+  - **All three:** Lil Blunt has a new line about becoming a Goldmine Town resident.
+  - **Not checked:** a browser, a phone, or by ear.
+
+
 - **2027-01-01 The skateboard ride, rebuilt to your ten steps** (ready, ships on the next train; not founder-verified).
   - **No ramp, no steps:** you buy the board from the ridge top, Rich calls up from the dock and heaves it up by rope. Nothing leads down there any more.
   - **The ride:** no leg on screen and no kick on the plank steps. On the flat he kicks about every 1.2 seconds, downhill about twice as fast. Wheels and kicks are louder, and the wheels rise in pitch with speed.

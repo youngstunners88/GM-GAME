@@ -24,6 +24,8 @@ const PARTITION_Z := -6.0
 const DOOR_A_X := -1.9                            # Room 1, the parlour: open but for a night
 const DOOR_B_X := 2.95                            # Room 2 (his, once paid)
 const DOOR_HALF := 0.46
+const PARLOUR_DOOR_OPEN := -PI * 0.465             # Room 1's leaf swung into the parlour off its right-hand jamb, its face to the doorway
+const PARLOUR_DOOR_PROUD := 0.09                  # its hinge stands this far off the partition's middle while open: clear of the wall
 const IW := 3.86                                  # the walls' inner faces (x = +-IW, z = -0.14 .. -8.86)
 const DESK_AT := Vector3(-1.3, 0.0, -6.6)         # Hotel_Desk (2.4 x 0.7, key board behind)
 const CUSTOMER := Vector3(-1.3, 0.0, -5.75)       # where a guest stands at the desk
@@ -130,8 +132,8 @@ const GIRL_ROOM := 0.95                                 # m kept between a strol
 const GIRL_TURN_START := deg_to_rad(38.0)               # further round than a turned head: she steps
 const GIRL_TURN_DONE := deg_to_rad(6.0)
 const SETTEE_AT := Vector3(-2.3, FLOOR_UP, -8.05)
-const WAKE_AT := Vector3(-3.35, FLOOR_UP, -6.5)         # where he comes to after the parlour night, clear of the doorway
-const NIGHT_STAND := Vector3(-2.35, FLOOR_UP, -7.2)     # where he watches the parlour's door shut
+const WAKE_AT := Vector3(-3.35, FLOOR_UP, -6.5)         # where he stands after the moment in the parlour, clear of the doorway
+const NIGHT_STAND := Vector3(-2.35, FLOOR_UP, -7.2)     # where he watches the parlour's door shut on them
 const DAISY_WAKES := Vector3(-2.35, FLOOR_UP, -6.95)
 const COMPANY_SPOT := Vector3(-1.9, FLOOR_UP, -6.45)    # just inside Room 1's door
 const PARLOUR_HELLO_R := 3.2                            # how near Room 1's door the girls notice him upstairs
@@ -143,7 +145,7 @@ const SCARLETT_OFFER := "hotel_scarlett_offer"
 const SCARLETT_OFFERS: Array = [SCARLETT_OFFER, "hotel_scarlett_offer_2", "hotel_scarlett_offer_3"]
 const SCARLETT_SHORT := "hotel_scarlett_short"
 const DAISY_PAID := "hotel_daisy_paid"
-const DAISY_MORNING := "hotel_daisy_morning"
+const DAISY_AFTER := "hotel_daisy_after"
 const SCARLETT_AFTER := "hotel_scarlett_after"
 const SCARLETT_AFTERS: Array = [SCARLETT_AFTER, "hotel_scarlett_after_2", "hotel_scarlett_after_3"]
 ## The receptionist's reveal when the deal came after Rich's (the line is the only place the game says what the girls' favour is).
@@ -180,7 +182,7 @@ var _pending: Array = []
 var _door_open: float = 0.0
 var _night_in: String = ""                         # the room a night is on in: "A" (parlour), "B" (Room 2) or ""
 var _night_shut: float = 0.0                       # how far that room's door has been shut on the night, 0..1
-var _parlour_shut: float = 0.0                     # 0 = Room 1's door folded open against the corridor, 1 = shut
+var _parlour_shut: float = 0.0                     # 0 = Room 1's door standing open in the doorway, 1 = shut
 var _voice_left: float = 0.0                       # s of whatever line was spoken last in the house
 var _lamp_nodes: Array = []                        # [light, its energy] upstairs: what goes out for a night
 var _any_call: float = 0.0
@@ -209,6 +211,7 @@ var _door_voice: AudioStreamPlayer3D = null
 var _up_called: Array[int] = []  # each host gets one call per visit
 ## Ids of the spoken lines played so far, oldest first (tests and captures read it).
 var lines_said: Array = []
+var _to_wash: Array = []                            # the window women who go to the bathhouse once the light is back
 ## Scarlett and Daisy ([{folk, name, voice}]), the armory state the deal is written to (set by the town), their queued lines.
 var girls: Array = []
 var armory: Ep2ArmoryState = null
@@ -287,11 +290,13 @@ static func build_sliced(parent: Node3D, kit: Node3D, props_out: Array, h: Ep2Gr
 	h._hang_lexy()
 	if Ep2Slice.due(): await Ep2Slice.next()
 	var door_src: Node3D = kit.find_child("GHotel_Door", true, false) as Node3D
-	if door_src != null:
-		if Ep2Slice.due(): await Ep2Slice.next()
-		h.door_a = h._hinge(door_src, DOOR_A_X, false)
-		h.door_a.rotation.y = PI                          # the parlour's door stands wide open, folded flat against the corridor face
-		h.door_a.position.z += 0.1
+	if Ep2Slice.due(): await Ep2Slice.next()
+	var leaf_a: Node3D = door_src if door_src != null else _plain_leaf()
+	h.door_a = h._hinge(leaf_a, DOOR_A_X, true)
+	h._swing_parlour(0.0)
+	if door_src == null:
+		leaf_a.free()
+	else:
 		h.door_b = h._hinge(door_src, DOOR_B_X, true)
 	await Ep2Slice.warm(PROPS_GLB)
 	h._furnish_room()
@@ -319,6 +324,28 @@ func _hinge(src: Node3D, door_x: float, right_hinge: bool) -> Node3D:
 	pivot.add_child(leaf)
 	Ep2GoldTown._texture_dark_wood(leaf)
 	return pivot
+
+
+## A plank leaf for a kit without GHotel_Door: 0.88 x 2.08, its hinge at the origin.
+static func _plain_leaf() -> Node3D:
+	var root := Node3D.new()
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.30, 0.17, 0.09)
+	wood.roughness = 0.8
+	var m := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.88, 2.08, 0.05)
+	m.mesh = box
+	m.material_override = wood
+	m.position = Vector3(0.45, 1.04, 0.0)
+	root.add_child(m)
+	return root
+
+
+## Room 1's door: `shut` 0 = standing open into the parlour, 1 = shut in its frame.
+func _swing_parlour(shut: float) -> void:
+	door_a.rotation.y = PARLOUR_DOOR_OPEN * (1.0 - shut)
+	door_a.position.z = PARTITION_Z - PARLOUR_DOOR_PROUD * (1.0 - shut)
 
 
 func _furnish_room() -> void:
@@ -458,6 +485,9 @@ func _build_walls() -> void:
 		_seg(Vector2(DOOR_A_X + DOOR_HALF, PARTITION_Z), Vector2(DOOR_B_X - DOOR_HALF, PARTITION_Z)),
 		_seg(Vector2(DOOR_B_X + DOOR_HALF, PARTITION_Z), Vector2(IW, PARTITION_Z)),
 		_seg(Vector2(0.0, PARTITION_Z), Vector2(0.0, -8.86)),
+		_seg(Vector2(DOOR_A_X + DOOR_HALF - 0.01, PARTITION_Z), Vector2(DOOR_A_X + DOOR_HALF - 0.01, PARTITION_Z - PARLOUR_DOOR_PROUD)),
+		_seg(Vector2(DOOR_A_X + DOOR_HALF - 0.01, PARTITION_Z - PARLOUR_DOOR_PROUD),      # Room 1's open leaf
+			Vector2(DOOR_A_X + DOOR_HALF - 0.01 - 0.88 * cos(-PARLOUR_DOOR_OPEN), PARTITION_Z - PARLOUR_DOOR_PROUD - 0.88 * sin(-PARLOUR_DOOR_OPEN))),
 	]
 
 
@@ -925,16 +955,15 @@ func tick(delta: float, player: Vector3, look_yaw: float, story_busy: bool = fal
 	_tick_parlour(delta, player, l)
 	# Room 2's door: open while a night is paid or he is in the room (never shuts him in)
 	var in_room: bool = level == 1 and l.z < PARTITION_Z and l.x > 0.0 and inside(player)
-	var want: float = 1.0 if nights_paid > 0 or in_room else 0.0
+	var leaving: bool = guests.any(func(g: Ep2HotelGuest) -> bool: return g.stage >= Ep2HotelGuest.Stage.RISE and g.folk.position.z < PARTITION_Z + 0.3 and g.folk.position.x > 0.0)
+	var want: float = 1.0 if nights_paid > 0 or in_room or leaving else 0.0
 	if _night_in == "B":
 		_door_open = 1.0 - _night_shut
 	else:
 		_door_open = move_toward(_door_open, want, delta / 0.9)
 	_parlour_shut = _night_shut if _night_in == "A" else move_toward(_parlour_shut, 0.0, delta / 0.9)
 	if door_a != null:
-		var shut: float = smoothstep(0.0, 1.0, _parlour_shut)
-		door_a.rotation.y = PI * (1.0 - shut)
-		door_a.position.z = PARTITION_Z + 0.1 * (1.0 - shut)
+		_swing_parlour(smoothstep(0.0, 1.0, _parlour_shut))
 	if door_b != null:
 		door_b.rotation.y = -deg_to_rad(100.0) * (_door_open * _door_open * (3.0 - 2.0 * _door_open))   # into the room, against the wall
 
@@ -1120,6 +1149,9 @@ func _tick_guests(delta: float, l: Vector3) -> void:
 			continue
 		var others: Array = []
 		for o in guests:
+			if (o as Ep2HotelGuest).stage == Ep2HotelGuest.Stage.BATH and bath.leg_of(o.folk) > Ep2BathTrip.Leg.SAYS:
+				others.append((o as Ep2HotelGuest).folk.position)
+		for o in guests:
 			var first: bool = (o as Ep2HotelGuest).seat < (g as Ep2HotelGuest).seat      # going in, the first leads; coming out, the last
 			if o != g and (o as Ep2HotelGuest).is_on_her_way() and first != ((g as Ep2HotelGuest).stage == Ep2HotelGuest.Stage.RETURN):
 				others.append((o as Ep2HotelGuest).folk.position)
@@ -1175,7 +1207,7 @@ func prompt(player: Vector3) -> String:
 	if level == 1 and inside(player) and not on_stair(player) and local_of(player).z > -5.15 and invited.is_empty():
 		return "Approach one host or invite all three from the gallery" if nights_paid > 0 else "Book Room 2 downstairs for company"
 	if at_parlour(player) and armory != null and not armory.company_deal:
-		return "Scarlett & Daisy's company till dawn - 0.5 BTC [E]"
+		return "A moment with Scarlett & Daisy - 0.5 BTC [E]"
 	return ""
 
 
@@ -1208,10 +1240,27 @@ func try_sleep(player: Vector3) -> bool:
 		return false
 	nights_paid -= 1
 	nights_slept += 1
+	_to_wash = invited.duplicate() if Ep2ShopFit.ready() else []
 	invited.clear()
 	for g in guests:
-		(g as Ep2HotelGuest).dismiss()
+		var chosen: bool = _to_wash.has((g as Ep2HotelGuest).window)
+		(g as Ep2HotelGuest).dismiss(chosen)
+		if chosen:
+			(g as Ep2HotelGuest).set_messy(true)
 	return true
+
+
+## The morning: whoever he chose goes over to the bathhouse, the one sitting nearest Room 2's door first, and home to her window after.
+func chosen_go_to_wash() -> void:
+	var party: Array = []
+	for i in _to_wash:
+		party.append(guests[i])
+	_to_wash = []
+	party.sort_custom(func(a: Ep2HotelGuest, b: Ep2HotelGuest) -> bool: return a.seat > b.seat)
+	bath.send(self, party.map(func(g: Ep2HotelGuest) -> Dictionary:
+		return {"folk": g.folk, "own_out": g.bath_way_out(), "own_back": g.bath_way_back(), "pace": Ep2HotelGuest.PACE, "line": "",
+			"ready": func() -> bool: return g.stage == Ep2HotelGuest.Stage.BATH,
+			"washed": func() -> void: g.set_messy(false), "arrived": g.at_home}), street)
 
 
 # --- the parlour -------------------------------------------------------------------------------------------------------------------
@@ -1266,7 +1315,7 @@ func _tick_parlour(delta: float, player: Vector3, l: Vector3) -> void:
 	for g in girls:
 		var f: Ep2TownFolk = g.folk
 		var look: Ep2HeadTrack = g.look
-		if bath.busy() and bath.girl == g and bath.leg != Ep2BathTrip.Leg.SAYS:
+		if bath.leg_of(f) > Ep2BathTrip.Leg.SAYS:
 			look.tracking = false
 			(g.voice as Node3D).position = f.position + Vector3.UP * 1.5
 			f.step(delta)
@@ -1286,14 +1335,14 @@ func _tick_parlour(delta: float, player: Vector3, l: Vector3) -> void:
 			g.talk_left = 0.0
 			if voice.playing:
 				voice.stop()
-	elif door_d < PARLOUR_HELLO_R and not _parlour_hello:
+	elif door_d < PARLOUR_HELLO_R and not _parlour_hello and not girls_away():
 		_parlour_hello = true
 		if armory != null and armory.company_deal:
 			_girl_says("Scarlett", _fresh(SCARLETT_AFTERS), "Greet")
 		else:
 			_girl_says("Scarlett", _fresh(SCARLETT_HELLOS), "Greet")
 			_girl_says("Daisy", _fresh(DAISY_HELLOS), "Greet")
-	if upstairs_here and at_parlour(player) and not _offer_said and (armory == null or not armory.company_deal):
+	if upstairs_here and at_parlour(player) and not girls_away() and not _offer_said and (armory == null or not armory.company_deal):
 		_offer_said = true
 		_girl_says("Scarlett", _fresh(SCARLETT_OFFERS))
 	# the receptionist's reveal: the deal came after Rich's, and he is crossing the lobby on his way out
@@ -1340,7 +1389,7 @@ func _girl_life(g: Dictionary, delta: float, l: Vector3, near: bool) -> void:
 		f.gesture("Talk", 1.0, 0.35)
 	g.idle_in = float(g.idle_in) - delta
 	g.stroll_in = float(g.stroll_in) - delta
-	if speaking or not free or g.turning or not _say_queue.is_empty():
+	if speaking or not free or g.turning or not _say_queue.is_empty() or bath.has(f):
 		return
 	if float(g.stroll_in) <= 0.0:
 		g.stroll_in = _rng.randf_range(GIRL_STROLL_GAP.x, GIRL_STROLL_GAP.y)
@@ -1355,8 +1404,8 @@ func _girl_life(g: Dictionary, delta: float, l: Vector3, near: bool) -> void:
 		f.gesture("Shift", 1.0, 0.45)
 
 
-## [E] in the parlour's doorway: pay the girls for their company till dawn. `seen_rich`: he has already been to Rich & Utah's.
-## "" when not there; "paid" (the caller passes the night: a save), "short" (nothing taken), "done" (the deal is already made).
+## [E] in the parlour's doorway: pay the girls for a moment of their company. `seen_rich`: he has already been to Rich & Utah's.
+## "" when not there; "paid" (the caller runs the moment and saves), "short" (nothing taken), "done" (the deal is already made).
 func try_company(player: Vector3, seen_rich: bool) -> String:
 	if not at_parlour(player) or armory == null:
 		return ""
@@ -1370,7 +1419,7 @@ func try_company(player: Vector3, seen_rich: bool) -> String:
 	return "paid"
 
 
-# --- a night with company (Ep2HotelNight) -------------------------------------------------------------------------------------------
+# --- company behind a shut door (Ep2HotelNight) -------------------------------------------------------------------------------------------
 
 ## What the night needs of the room it is in ("A" the parlour, "B" Room 2).
 func night_room(which: String) -> Dictionary:
@@ -1403,7 +1452,7 @@ func _dim(k: float) -> void:
 		(row[0] as OmniLight3D).light_energy = float(row[1]) * k
 
 
-## In the dark of the parlour night: who stands where in the morning.
+## In the dark of the parlour: who stands where when the light is back.
 func wake_girls() -> void:
 	_say_queue.clear()
 	_say_t = 0.0
@@ -1416,9 +1465,29 @@ func wake_girls() -> void:
 		g.at = 0
 
 
-func daisy_goes_to_wash() -> void:
-	_girl_says("Daisy", DAISY_MORNING, "Greet")
-	bath.start(self, _girl("Daisy"), street)
+## After the moment: Daisy says where they are off to, and both go over to the bathhouse and come back.
+func girls_go_to_wash() -> void:
+	_girl_says("Daisy", DAISY_AFTER, "Greet")
+	var party: Array = []
+	var head: Array = [Vector3(-1.95, FLOOR_UP, -6.75), Vector3(-1.9, FLOOR_UP, -5.5), Vector3(0.4, FLOOR_UP, -5.35)]
+	for name in ["Daisy", "Scarlett"]:
+		var g: Dictionary = _girl(name)
+		if g.is_empty() or bath.has(g.folk):
+			continue
+		var out: Array = head.duplicate()
+		if name == "Scarlett":
+			out.push_front(Vector3(-2.05, FLOOR_UP, -7.15))          # round the open leaf
+		var back: Array = out.duplicate()
+		back.reverse()
+		back.append(g.spots[0])
+		party.append({"folk": g.folk, "name": name, "own_out": out, "own_back": back, "pace": Ep2BathTrip.PACE,
+			"line": Ep2BathTrip.LINE if name == "Daisy" else "", "ready": Callable(), "washed": Callable(),
+			"arrived": func() -> void: g.at = 0})
+	bath.send(self, party, street)
+
+
+func girls_away() -> bool:
+	return girls.any(func(g): return bath.leg_of(g.folk) > Ep2BathTrip.Leg.SAYS)
 
 
 func door_b_open() -> float:

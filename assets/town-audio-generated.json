@@ -3325,15 +3325,15 @@
     "start_seconds": 0.01725
   },
   "hotel_scarlett_offer": {
-    "source_hash": "7c63e953b926b97304042393352603fe3cd399ba373d78f4eea38da31dd17e83",
+    "source_hash": "9629431cbd0815c1a7decc8c811889700e93c49f7e821029d885248543081c53",
     "processing_version": 2,
-    "sha256": "abbf231af86f3c0786ff8bebac97d8cd9ff41f7c8964f254abc83b85df614b9d",
-    "bytes": 19277,
-    "text": "Half a Bitcoin, sugar, and Daisy and I will keep you company till sunrise.",
+    "sha256": "ef64e0f45e8c1506e0cf216616cbc3fe1d1a0ca20b5255c9deab5cf430493f8c",
+    "bytes": 20171,
+    "text": "Half a Bitcoin, sugar, and Daisy and I will give you a moment you won't forget.",
     "speaker": "scarlett",
     "voice_id": "pFZP5JQG7iQjIQuC4Bku",
     "model_id": "eleven_v4",
-    "seconds": 4.605,
+    "seconds": 5.005,
     "start_seconds": 0
   },
   "hotel_scarlett_short": {
@@ -3359,18 +3359,6 @@
     "model_id": "eleven_v4",
     "seconds": 2.342938,
     "start_seconds": 0
-  },
-  "hotel_daisy_morning": {
-    "source_hash": "2f643fac84fddafb5426ea12df33534819e1c2a0f9537245eadcd2bbf0166e2c",
-    "processing_version": 2,
-    "sha256": "d934096edbf23cb6c16bfdd84ea2f19c78a900116664cbc7ddfe9344e2f4ac30",
-    "bytes": 14939,
-    "text": "Mornin', cowboy. Say hello to Rich and Utah for us.",
-    "speaker": "daisy",
-    "voice_id": "FGY2WhTYpPnrIDTdsKH5",
-    "model_id": "eleven_v4",
-    "seconds": 3.4815,
-    "start_seconds": 0.0235
   },
   "hotel_scarlett_after": {
     "source_hash": "8a1ab4c69f578d49795e258c47d833c889b40514d705d2c170ec43ec23694a2c",
@@ -6783,15 +6771,15 @@
     "start_seconds": 0.025563
   },
   "hotel_scarlett_offer_2": {
-    "source_hash": "7b423b012116bb0f5ff3d9794521647e50bca03be8c9b4a56fdbe07787e58b1f",
+    "source_hash": "58d24ca9d9c35317c97af68ac840124f4e82683dfbb7105abd100893fe5bbb6d",
     "processing_version": 2,
-    "sha256": "025497abe31d2cd425936b5f5675d0e3fdd215d3f18927486761f74b5e55f13f",
-    "bytes": 20770,
-    "text": "The offer stands, sugar. Half a Bitcoin, and we'll talk till the rooster crows.",
+    "sha256": "3a3c9c32fed1c411759286ad662deb42ca4208ff3b1de20b00dd604a965f40ac",
+    "bytes": 21466,
+    "text": "The offer stands, sugar. Half a Bitcoin, and we'll give you a sweet little moment.",
     "speaker": "scarlett",
     "voice_id": "pFZP5JQG7iQjIQuC4Bku",
     "model_id": "eleven_v4",
-    "seconds": 5.105063,
+    "seconds": 5.405,
     "start_seconds": 0
   },
   "hotel_scarlett_offer_3": {
@@ -7485,6 +7473,42 @@
     "voice_id": "01s40UXbrIC3SwHf5nUh",
     "model_id": "eleven_v4",
     "seconds": 4.105,
+    "start_seconds": 0
+  },
+  "hotel_daisy_after": {
+    "source_hash": "4d17d08b2aeca4f19ffa8997da103034bfa4b6ec8ff7484b6644b841a81dee9b",
+    "processing_version": 2,
+    "sha256": "87fc97093e478323ac1974cb0bc48e1ebba75907ef474a7d86c54ba271ca78a4",
+    "bytes": 16397,
+    "text": "That was sweet, cowboy. Say hello to Rich and Utah for us.",
+    "speaker": "daisy",
+    "voice_id": "FGY2WhTYpPnrIDTdsKH5",
+    "model_id": "eleven_v4",
+    "seconds": 3.776,
+    "start_seconds": 0.029
+  },
+  "hotel_lb_alive": {
+    "source_hash": "c3eb4491cccae98fcfe86589a8104449fb81a70f037a702a6620b9972dd9c8c7",
+    "processing_version": 2,
+    "sha256": "58b11a1421bcb66d5da66ee09e9c22714262bec8bacbcb9310662c87d81672a5",
+    "bytes": 19363,
+    "text": "Yeehaw! I feel so alive. I'm ready for action!",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 4.905,
+    "start_seconds": 0
+  },
+  "hotel_lb_all_three": {
+    "source_hash": "cb255be371329d72a7ff39b9b5fc3595ca4f20fe08029dd4f523fd247930fa63",
+    "processing_version": 2,
+    "sha256": "d7c808e0602eed3889c37c25e80a2ab4b1472655b462a56891ec9e7dfeabdf22",
+    "bytes": 36965,
+    "text": "Wow, that was amazing. I am so rejuvenated. It's the first time in my life! I can't wait to become a resident of Goldmine Town.",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 9.705,
     "start_seconds": 0
   }
 }
