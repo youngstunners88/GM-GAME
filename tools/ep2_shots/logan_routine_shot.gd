@@ -1,6 +1,6 @@
 extends Node
 ## Close side-camera frames of Logan at the lake, laid out on one sheet.
-##   xvfb-run -a <godot> --rendering-driver opengl3 --resolution 960x540 --path . res://tools/ep2_shots/logan_routine_shot.tscn -- out=<png> mode=board|cast|reel|gag|walk|horse|lead [cols=4] [from=s to=s n=12]
+##   xvfb-run -a <godot> --rendering-driver opengl3 --resolution 960x540 --path . res://tools/ep2_shots/logan_routine_shot.tscn -- out=<png> mode=board|cast|reel|gag|walk|horse|lead|float [eye=1] [own=1] [cols=4] [from=s to=s n=12]
 ##   Singing as a film with sound: the same command with mode=sing [seconds=14] (close to the boat, then from the shore path)
 ##   Rowing as a film: ... --write-movie <avi> --fixed-fps 15 ... -- mode=row [seconds=24]   (from the shore, the camera follows him)
 const DT := 1.0 / 30.0
@@ -34,6 +34,7 @@ func _ready() -> void:
 	match mode:
 		"walk", "board", "settle", "cast", "reel": await _routine(mode)
 		"row": await _row_film()
+		"float": await _float_from_the_bank()
 		"sing": await _sing_film()
 		"gag": await _gag()
 		"lead", "horse": await _horse(mode)
@@ -83,6 +84,20 @@ func _routine(mode: String) -> void:
 			_look(bt * (Vector3(5.8, 1.9, -3.4) if wide else Vector3(2.5, 1.15, -1.9)), bt * (Vector3(0, .7, -2.4) if wide else Vector3(0, .55, -.35)))
 		await _grab()
 		shot += 1
+
+
+## From the bank by the campfire: rowing, the first cast, the second cast, and the room set up again.
+func _float_from_the_bank() -> void:
+	c._staged = true
+	c._player_pos = Vector3(-9, 0, 30)
+	cam.fov = 40.0
+	for stop in [func() -> bool: return b.state == b.State.ROW and b._rowing_t > 9.0, func() -> bool: return b.casts == 1 and b.is_fishing_settled(),
+			func() -> bool: return b.casts == 2 and b.is_fishing_settled(), func() -> bool: return b.state == b.State.ROW and b._rowing_t > 4.0 and b.casts == 2]:
+		var guard := 0
+		while not stop.call() and guard < 4000: _step(); guard += 1
+		_look(Vector3(-3.4, 1.65, 7.0), Vector3(4.5, .2, 15.0))
+		print("FLOAT to tip %.2f m, at %s, boat %s, state %d" % [b.bobber_world().distance_to(b.rod_tip_world()), b.bobber_world(), b.boat.global_position, b.state])
+		await _grab()
 
 
 func _row_film() -> void:
@@ -156,7 +171,9 @@ func _horse(mode: String) -> void:
 		_step(); guard += 1; t += DT
 		if mode == "lead" and t > 1.0 + shot * 9.0 / n and shot < n:
 			var h: Vector3 = c._horse.global_position
-			if arg.has("eye"):
+			if arg.has("own"):
+				c._camera.make_current()                     # what he sees himself, hands and all
+			elif arg.has("eye"):
 				var eye: Vector3 = c._player_pos + Vector3(0, c.eye_height, 0)
 				_look(eye, h + Vector3(0, 1.2, 0))
 			else: _look(h + Vector3(4.6, 1.8, 2.6), h + Vector3(0, 1.0, 1.0))

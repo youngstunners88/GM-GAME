@@ -20,6 +20,7 @@ var want: bool = false
 var _vm: Ep2Viewmodel = null
 var _eye: Camera3D = null
 var _look: float = 0.0
+var _fold: MeshInstance3D = null            # leading, the spare leather is doubled up in his fist and fills it
 
 
 func build() -> void:
@@ -33,6 +34,15 @@ func build() -> void:
 	hand.scale = Vector3.ONE * SIZE
 	add_child(hand)
 	_hands.append(hand)
+	_fold = MeshInstance3D.new()
+	_fold.name = "FoldedLead"
+	var fold := CapsuleMesh.new()
+	fold.radius = 0.017
+	fold.height = 0.15
+	_fold.mesh = fold
+	_fold.material_override = Ep2HorseTack.leather()
+	_fold.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_fold)
 	visible = false
 
 
@@ -56,7 +66,7 @@ func step(delta: float, on: Node3D, leading: bool, vm: Ep2Viewmodel, eye: Camera
 
 ## His left hand is needed on the gun.
 func busy() -> bool:
-	if _vm == null or _vm.gun == null: return false
+	if _vm == null or _vm.gun == null or led and _vm.lowered: return false       # the gun is put away while he leads
 	var id: String = _vm.armory.equipped if _vm.armory != null else Ep2ArmoryState.WIN
 	return not Ep2OneHand.can(id) or _vm.gun.reloading and id != Ep2ArmoryState.PICK
 
@@ -103,4 +113,6 @@ func lay() -> void:
 		tack.let_go()
 	set_meta("grip", at)
 	if not visible: return
+	_fold.visible = led
+	_fold.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, through)), at)
 	reach(0, at, through, sh, yaw, eye)

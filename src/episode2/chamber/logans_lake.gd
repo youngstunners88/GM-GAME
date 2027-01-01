@@ -865,9 +865,9 @@ func _launched() -> void:
 	shipment_staged.emit()
 
 
-## His gun goes down out of the frame while both hands are on the crate, and comes back up (the same gun) as they come off.
+## His gun goes down out of the frame while both hands are on the crate or he leads the shot horse, and comes back up (the same gun) after.
 func _viewmodel_lowered() -> bool:
-	return pushing() or _hands_k > 0.05
+	return pushing() or _hands_k > 0.05 or _leading() or (_rein_hand != null and _rein_hand.led and _rein_hand.hold > 0.05)
 
 
 ## Once it is down, none of it is drawn: its barrel would stand up between his arms. Set only then, so its light on the way down is unchanged.
@@ -877,11 +877,17 @@ func _tick_viewmodel(delta: float) -> void:
 	super._tick_viewmodel(delta)
 
 
-## Both hands are on the crate: no shot.
+## Both hands are on the crate, or the lead is in his hand and the gun is away: no shot, no sights, no reload.
 func shoot() -> bool:
-	if pushing():
-		return false
-	return super.shoot()
+	return false if pushing() or _leading() else super.shoot()
+
+
+func set_aim(on: bool) -> void:
+	super.set_aim(on and not _leading())
+
+
+func reload() -> bool:
+	return false if _leading() else super.reload()
 
 
 ## A claw or a round does not shove him off the crate he is holding.
@@ -984,7 +990,7 @@ func _tick(delta: float) -> void:
 	elif _push != Push.NONE:
 		prompt = ""
 	elif _can_offer_salve():
-		prompt = ("Pay Logan 0.5 BTC / WBTC to patch the horse [E]" if armory.can_pay_half_btc() else "Logan patches it for 0.5 BTC / WBTC (short) · or Dude, 1 BTC")
+		prompt = "Let Logan patch the horse [E]" if armory.horse_care_paid else ("Pay Logan 0.5 BTC / WBTC to patch the horse [E]" if armory.can_pay_half_btc() else "Logan patches it for 0.5 BTC / WBTC (short) · or Dude, 1 BTC")
 	elif _beat == Beat.ARRIVE and _player_pos.distance_to(LOGAN_MARK) < 3.2:
 		prompt = ""
 	elif _beat == Beat.STAGE and armory.river_gear and _player_pos.distance_to(STAGING_MARK) < 2.8 and (_cargo == null or _cargo_on_cradle()):
@@ -1273,7 +1279,7 @@ func _bullet_hits_horse() -> bool:
 ## end. A wound in the saddle puts him down at once: the "hurt" rule says nobody rides a shot horse.
 func _wound_lake_horse() -> void:
 	armory.wound_horse()
-	if _patch != null: _patch.cancel()
+	_break_off_patch()
 	_horse_whinny()
 	if _riding:
 		_dismount()
@@ -1313,7 +1319,7 @@ func _bullet_hits_logan() -> bool:
 func _logan_draws() -> void:
 	_logan_draw_t = 0.0
 	_logan_fired = false
-	if _patch != null: _patch.cancel()
+	_break_off_patch()
 	_meeting.interrupt()
 	_show_blocks_control = true
 	_move_input = Vector2.ZERO
@@ -1434,6 +1440,7 @@ func _build_horse() -> void:
 		_patch._ground = _ground_at
 		_patch._place = _place_horse
 		add_child(_patch)
+		_patch.healed.connect(_on_horse_healed)
 		_patch.finished.connect(_on_horse_patched)
 	else:
 		patch.free()
@@ -1751,6 +1758,7 @@ func arrive_from_trail(mounted: bool) -> void:
 		_horse_state = "lead"                   # F6: it walks to the water and drinks there, not where it stood
 	_dismount_t = -1.0
 	if mounted:
+		_break_off_patch()                       # he comes on a horse: Logan is not still at work on one
 		_horse.visible = true                    # he may ride in on another horse than the one shot here
 		_riding = true
 		_horse_state = "ridden"
@@ -1940,20 +1948,25 @@ static func _flat_gap(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
-## Half a Bitcoin (or the same in WBTC) and Logan goes to work. The care is bought the moment it is paid; short of coin is a clear line.
+## Half a Bitcoin (or the same in WBTC) and Logan goes to work; short of coin is a clear line. Work he was paid for and had to break off
+## costs nothing the second time.
 func _buy_salve() -> bool:
-	if not armory.pay_half_btc():
-		_salve_refused = true
-		_say(SALVE_SHORT_LINE, 5.0)
-		return false
+	if not armory.horse_care_paid:
+		if not armory.pay_half_btc():
+			_salve_refused = true
+			_say(SALVE_SHORT_LINE, 5.0)
+			return false
+		armory.horse_care_paid = true
+		_hud.toast("PAID LOGAN · -0.5 %s" % armory.half_paid_in.to_upper(), 2.5)
 	_say_horse_objective()
-	armory.treat_horse()
+	_held_for_logan = _horse_state == "led"
+	set_aim(false)
 	_horse_state = "patch"
 	_set_horse_clip("horse_stand", 0.6)
-	_hud.toast("PAID LOGAN · -0.5 %s" % armory.half_paid_in.to_upper(), 2.5)
 	_hud.objective = "Hold the horse steady. Logan is patching it up."
 	_gesture_t = 0.0
 	_logan.hold_clip("Idle")
+	_patch.show_wounds(armory.horse_wounds, armory.horse_dressed)
 	_patch.start(_logan, LOGAN_MARK, _ground_at, _player_pos)
 	return true
 
@@ -1965,12 +1978,13 @@ func _tick_patch(delta: float) -> void:
 	var was: int = _patch.phase
 	_patch.advance(delta)
 	if _horse_state == "patch":
+		if _flat_gap(_player_pos, _horse.position) > LEAD_ROPE: _held_for_logan = false
 		var stepping: bool = _patch.phase == Ep2HorsePatch.Phase.TURN
 		_set_horse_clip("horse_walk" if stepping else "horse_stand", 0.7 if stepping else 0.6)
 	if was == Ep2HorsePatch.Phase.WALK and _patch.phase == Ep2HorsePatch.Phase.WORK:
 		_say(SALVE_LINE, 5.5)
 		look_toward(_patch.wound_point(), 1.8)         # a glance at the work; his own look takes the eye straight back
-	_patch.show_wounds(armory.horse_wounds)
+	_patch.show_wounds(armory.horse_wounds, armory.horse_dressed)
 	if _horse_state == "led":
 		_say_horse_objective()
 		if not _horse_line_said and _beat != Beat.INVESTIGATE and _talk_t <= 0.0 and _flat_gap(_player_pos, _logan.position) < GREET_R:
@@ -1983,7 +1997,20 @@ func _tick_patch(delta: float) -> void:
 				_say(HORSE_SHOT_LINE, 5.0)
 
 
-## The dressing is on: the horse walks itself down to the water and drinks.
+## The last bandage is tied: every wound is healed there and then.
+func _on_horse_healed() -> void:
+	armory.patch_horse()
+	_hud.toast("HORSE PATCHED UP · FULL HEALTH", 2.5)
+
+
+## Logan stops in the middle of it. Unhealed, the horse stands as it was before and the work can be taken up again.
+func _break_off_patch() -> void:
+	if _patch == null: return
+	_patch.cancel()
+	if _horse_state == "patch": _horse_state = "lead" if armory.horse_is_sound() else ("led" if _held_for_logan else "hurt")
+
+
+## Logan steps back: the horse walks itself down to the water and drinks.
 func _on_horse_patched() -> void:
 	_horse_state = "lead"
 	if _beat == Beat.ROAD:
@@ -1995,7 +2022,7 @@ func _on_horse_patched() -> void:
 
 ## Coming in with a shot horse on the reins, the horse is seen to before the talk.
 func _horse_first() -> bool:
-	return (_horse_state == "led" and not _salve_refused) or _horse_state == "patch" or (_patch != null and _patch.is_working()) \
+	return (_horse_state == "led" and not _salve_refused) or (armory.horse_care_paid and _horse_needs_logan()) or _horse_state == "patch" or (_patch != null and _patch.is_working()) \
 		or (armory.horse_is_sound() and _greeted and _beat == Beat.ARRIVE and _talk_t > 0.0)
 
 
@@ -2014,6 +2041,7 @@ func _can_take_reins() -> bool:
 
 func _take_reins() -> void:
 	_horse_state = "led"
+	set_aim(false)
 	_say_horse_objective()
 
 
@@ -2036,6 +2064,12 @@ func _current_speed() -> float:
 	return minf(super._current_speed(), LEAD_SPEED) if _horse_state == "led" else super._current_speed()
 
 
+## The lead is in his hand: he walks the shot horse, or holds it while Logan works.
+func _leading() -> bool:
+	return _horse != null and _horse.visible and (_horse_state == "led" or _horse_state == "patch" and _held_for_logan)
+
+
+var _held_for_logan: bool = false
 var _led_walking: bool = false
 var _limp: float = 0.0
 ## It follows on the reins a length behind him, favouring the shot side, and stands when he stands.
@@ -2058,10 +2092,10 @@ func _tick_led(delta: float) -> void:
 		_set_horse_clip("horse_stand", 0.6)
 
 
-## In his left hand while he rides (once he is up) and while he walks the shot horse to Logan.
+## In his left hand while he rides (once he is up), walks the shot horse to Logan and holds it for him.
 func _reins() -> Array:
 	if _horse == null or not _horse.visible: return []
-	if _horse_state == "led": return [_horse, true]
+	if _leading(): return [_horse, true]
 	return [_horse, false] if _riding and _mount_t < 0.0 else []
 
 
