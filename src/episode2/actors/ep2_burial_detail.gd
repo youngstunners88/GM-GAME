@@ -1,9 +1,8 @@
 class_name Ep2BurialDetail
 extends RefCounted
-## The undertaker, his man and their cart. Everybody Lil Blunt kills is reported here once, fetched from where he fell, driven out past
-## the auction house and buried; his blood stays where it was spilt. Owned by the session, so the work goes on whichever room he is in.
-## The crew's poses follow from `phase`, `s` (metres along `line()`), `t` and `way` alone: a save resumes in the middle of a step.
-## All positions are in the town's frame; `_frame` stands for it in whichever outdoor room shares that ground.
+## The undertaker, his man and their cart: each of the dead is reported once, fetched, and buried past the auction house; the blood stays.
+## Every pose follows from `phase`, `s` (metres along `line()`), `t` and `way` alone, so a save resumes in the middle of a step.
+## Positions are in the town's frame; `_frame` stands for it in whichever outdoor room shares that ground.
 
 const FOLK := preload("res://src/episode2/extras/folk_mpfb/mpfb_folk.gd")
 const MEN := [["au_bidder", 1.80], ["au_elder", 1.72]]
@@ -1009,7 +1008,7 @@ static func _vec(v: Variant) -> Vector3:
 	return Vector3(v[0], v[1], v[2])
 
 
-## Takes up a save. Anything unreadable is left out; a job that no longer makes sense sends the crew home to start again.
+## Takes up a save. Anything unreadable is left out; with an unreadable job the crew is at home.
 func restore(data: Variant) -> void:
 	clear()
 	if not data is Dictionary or data.get("version") != 1 or not data.get("dead") is Array:

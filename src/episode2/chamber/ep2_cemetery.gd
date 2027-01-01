@@ -95,7 +95,7 @@ static func in_way(l: Vector3) -> bool:
 	return _ground_rect().has_point(Vector2(y.x, y.z)) or _nearest_on_track(l).distance_to(l) <= WAY_HALF
 
 
-## `l` kept on that ground and out of the fence, the posts and the old stones (house frame, height untouched).
+## `l` held to that ground, clear of the fence, the posts and the headstones (house frame; its height is not changed).
 static func walk(l: Vector3, radius: float = 0.35) -> Vector3:
 	var at := Vector3(l.x, 0.0, l.z)
 	var inv: Transform3D = yard_xform().affine_inverse()
