@@ -7,6 +7,8 @@ signal chamber_failed
 signal line_spoken(line_id: String)
 signal beat_changed(beat: int)
 signal prebuild_requested(chamber_id: String)
+## Somebody Lil Blunt shot is dead where `body` lies (`laid_out`: his own people have wrapped him and carried him to the street).
+signal person_died(who: String, body: Node3D, laid_out: bool)
 
 # --- free roam (the same feel as the hideout; skill ep2-free-roam-controls) ----------------------------------------
 const RUN_SPEED := 5.6

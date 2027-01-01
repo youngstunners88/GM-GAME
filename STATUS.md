@@ -1,5 +1,13 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-01 Your note about bodies and the cemetery** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-01_bodies_cemetery/`.
+  - **The body goes, the blood stays.** An undertaker in black and his helper come from behind the church with a donkey cart. They wrap the dead man in canvas, carry him to the cart on a stretcher and drive him out of town.
+  - **The cemetery** is past the auction house, on the side the train is on: arch, fence, old graves and a bare tree. Turn left at the CEMETERY sign just before the auction gate; you can ride or walk in.
+  - **One grave each:** they dig it, lower him, fill it and set a cross. The work goes on while you are elsewhere, and a saved game picks it up at the same step.
+  - **Who:** townspeople, the Stockpile's men, the claim clerk and officer, the gate guards, and the stranger once Inferno has seen his body. Wounded men stay. The arrest and the cell are unchanged.
+  - **Not yet:** outlaws on the lake trail and the river, and people shot inside the auction hall.
+  - **Not checked:** a browser, a phone, or by ear. The cart and the digging have no sounds of their own.
+
 - **2027-01-01 Your "make this a real community" note: fights and witnesses** (ready, ships on the next train; not founder-verified). Picture: `docs/captures/town-brawl-gm27-08/board.jpg`.
   - **Two townsmen can now fall out** in Main Street while you walk it: the first after a minute or so, then every few minutes. Some only argue, others come to blows.
   - **The street reacts:** one able person goes in and parts them, others cheer it on or stand back and watch, five at most, each from their own spot. Children only watch. An argument draws nobody.
