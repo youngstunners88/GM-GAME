@@ -3823,7 +3823,7 @@ func _rideoff_past_horses(delta: float) -> float:
 			var people: Array = [_player_pos]
 			if _people != null:
 				people.append_array(_people.people.map(func(q: Ep2TownPeople.Person) -> Vector3: return q.folk.position))
-			ground.append(_quad_road.open_ground(_quad.position, _town_col.get("walls", []), _town_col.get("props", []), people))
+			ground.append(_quad_road.open_ground(_quad.position, _town_col.get("walls", []), _town_col.get("props", []), people, Ep2GoldTown.kit_v2))
 		return (ground[0] as Callable).call(at, yaw)
 	var room: float = _quad_road.look(delta, _rideoff["pts"], float(_rideoff["s"]), _quad_yaw, _town_life.horse_bodies(), fits)
 	if not _quad_road.bent.is_empty():

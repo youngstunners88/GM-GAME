@@ -2595,7 +2595,7 @@ func _quad_past_horses(delta: float) -> void:
 	var ground: Array = []
 	var fits := func(at: Vector3, yaw: float) -> bool:
 		if ground.is_empty():
-			ground.append(_quad_road.open_ground(_quad.position, _town_col.get("walls", []), _town_col.get("props", []), _town_bodies(_bull)))
+			ground.append(_quad_road.open_ground(_quad.position, _town_col.get("walls", []), _town_col.get("props", []), _town_bodies(_bull), Ep2GoldTown.kit_v2))
 		return (ground[0] as Callable).call(at, yaw)
 	var room: float = _quad_road.look(delta, _quad.path, _quad.travelled(), _quad.yaw, horses, fits)
 	if not _quad_road.bent.is_empty():

@@ -190,13 +190,14 @@ static func _clear(road: Array, s: float, yaw: float, way: float, fits: Callable
 
 
 ## The `fits` test for a room: nothing of its walls, props, fixed things or `people` (Vector3) under the hull, near `here`.
-static func open_ground(here: Vector3, walls: Array, props: Array, people: Array) -> Callable:
+## `drawn`: the town kit is in, so Ep2TownSolids holds its things.
+static func open_ground(here: Vector3, walls: Array, props: Array, people: Array, drawn: bool) -> Callable:
 	var tiles: Dictionary = {}
 	var from := Vector2(here.x, here.z)
 	for w in walls:
 		_lay(tiles, from, [w[0], w[1], 0.1])
 	for p in props:
-		if p.size() > 2 and Ep2GoldTown.kit_v2:
+		if p.size() > 2 and drawn:
 			continue                            # a berth round a drawn thing: Ep2TownSolids has the thing itself
 		_lay(tiles, from, [p[0], p[0], float(p[1])])
 	for q: Vector3 in people:
