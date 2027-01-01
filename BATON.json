@@ -1438,7 +1438,7 @@
       "since": 1798553317.328633
     },
     "acct-unknown": {
-      "seen": 1798602987.1017792
+      "seen": 1798793349.4264889
     }
   },
   "jobs": {
@@ -1448,6 +1448,13 @@
       "session": "79ef007d-51f9-5c71-b616-15d9afbf16e7",
       "state": "working",
       "at": 1798403858.67323
+    },
+    "claude/gm27-repair": {
+      "brief": "Task: GM27 repair packet, session 01, office entry in gold_town.gd and interlude_base.gd. Context: both office talks start inside, skill ep2-talk-starts-inside. Constraints: keep the jail visit and the street beats. Done: ep2_kept_in_talk_test 47 checks, sheriff greet tests and gold_town test pass.",
+      "holder": "acct-unknown",
+      "session": "f7c9d3bf-62aa-4c89-8583-068d5f523e87",
+      "state": "working",
+      "at": 1798793349.4264905
     }
   },
   "playtest": {
