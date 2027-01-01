@@ -48,6 +48,7 @@ const SONG_END_S := 365.0                          # = PORCH_S - 30: the hall's 
 const ARRIVE_S := 345.0                            # the auction grounds' gate
 const PORCH_S := Ep2SharedFacts.AUCTION_PORCH_S                             # the auction house's porch edge (Ep2AuctionHouse's origin)
 const HORSE_POST_PAD := 1.25                        # from a ridden horse's middle to a lamp post
+const HORSE_ROUND := 0.8                            # the room a ridden horse needs from a fence or a stone
 const HITCH_RUN_IN := 2.8                           # how far out from the rail the horse lines up before walking in
 const HITCH_GROUND := Rect2(-26.0, -46.0, 52.0, 42.0)   # house x/z searched for the horse's walk
 const DISMOUNT_S := PORCH_S - 26.0                 # level with the hitching rail: he gets down and walks the last stretch
@@ -207,7 +208,7 @@ func _init() -> void:
 	title_card = "THE ROAD TO THE AUCTION"
 	viewmodel_exposure = 0.82
 	camera_min = Vector3(-400, -3, -400)
-	camera_max = Vector3(400, 120, 400)
+	camera_max = Vector3(600, 120, 600)
 
 
 func _chamber_id() -> String: return "auction_road"
@@ -222,7 +223,7 @@ func _build_steps() -> Array:
 		steps.append(_build_house)
 	for i in GATE_GUARDS.size() + 3:
 		steps.append(_build_people)
-	return steps + [_ensure_hooves]
+	return steps + [_build_cemetery, _ensure_hooves]
 
 
 ## The certificate comes after the guns: it is held by the same hand.
@@ -241,6 +242,24 @@ func _build_house() -> void:
 		_house.say = func(text: String, secs: float) -> void: _caption(text, secs)
 		_house.door_asked.connect(_on_door_asked)
 	await _house.build_sliced()
+
+
+func _build_cemetery() -> void:
+	var ground := Node3D.new()
+	ground.name = "CemeteryGround"
+	ground.transform = porch_transform()
+	_visuals.add_child(ground)
+	await Ep2Cemetery.build(ground)
+
+
+## Off this road's own ground: on the cemetery's track, or in its yard.
+func off_road(p: Vector3) -> bool:
+	return absf(p.dot(_right)) > CORRIDOR or road_s(p) > PORCH_S + 38.0
+
+
+## How far down the road he is for the story. At the cemetery he is no nearer the gate than where its track leaves the road.
+func story_s() -> float:
+	return minf(road_s(_player_pos), Ep2Cemetery.LEAVES_S) if off_road(_player_pos) else road_s(_player_pos)
 
 
 func to_house(p: Vector3) -> Vector3:
@@ -758,7 +777,7 @@ func _road_props() -> void:
 		if absf(s - SPOOK_S) < 8.0 and absf(d - 9.0) < 6.0:
 			continue                              # keep the carcass clear
 		var p: Vector3 = at(s, d)
-		var on_trail: bool = Ep2LakeRoad.trail_dist(to_trail(p)) < 8.0
+		var on_trail: bool = Ep2LakeRoad.trail_dist(to_trail(p)) < 8.0 or _on_cart_way(p, 3.0)
 		if rng.randf() < 0.45:
 			var size: float = rng.randf_range(0.4, 1.8)
 			var rot: float = rng.randf() * TAU
@@ -798,6 +817,16 @@ func _road_props() -> void:
 		_visuals.add_child(post)
 
 
+## `p` is where the undertaker's cart passes off this road: round the claim office, and on to the cemetery.
+func _on_cart_way(p: Vector3, half: float) -> bool:
+	var down: float = road_s(p)
+	if absf(p.dot(_right)) < ROAD_HALF or absf(p.dot(_right)) > CORRIDOR * 2.5 or down < 92.0 or (down > 172.0 and down < 280.0):
+		return false
+	var q: Vector3 = to_trail(p) + Ep2LakeRoad.ORIGIN
+	var s: float = Ep2BurialDetail.nearest_s(q)
+	return Vector2(Ep2BurialDetail.at(s).x - q.x, Ep2BurialDetail.at(s).z - q.z).length() < half
+
+
 ## Whitewashed kerb stones along both edges of the carriage way, clear of the fork, the claim wagon's turn and the gate.
 func _kerbs() -> void:
 	var white: StandardMaterial3D = _plain(Color(0.86, 0.83, 0.76), 0.85)
@@ -815,7 +844,7 @@ func _kerbs() -> void:
 		if absf(s - CLAIM_S - 4.0) > 11.0:
 			for side in [-1.0, 1.0]:
 				var p: Vector3 = at(s, side * KERB_D)
-				if Ep2LakeRoad.trail_dist(to_trail(p)) < 6.0:
+				if Ep2LakeRoad.trail_dist(to_trail(p)) < 6.0 or _on_cart_way(p, 3.2):
 					continue
 				xf.append(Transform3D(Basis(Vector3.UP, ROAD_YAW).scaled(Vector3(0.46, 0.3, 0.62)), p + Vector3(0, 0.06, 0)))
 		s += KERB_EVERY
@@ -1163,6 +1192,7 @@ func _drop_guard(g: Ep2TownFolk) -> void:
 		_visuals.add_child(gun)
 		gun.global_transform = Transform3D(Basis(Vector3.UP, g.rotation.y + 1.2) * Basis(Vector3.FORWARD, PI * 0.5), at_ground)
 	g.fall_dead()
+	person_died.emit("road_" + g.name, g, false)
 
 
 func _build_guards() -> void:
@@ -1868,7 +1898,7 @@ func _tick(delta: float) -> void:
 	var ground_speed: float = Vector2(_player_pos.x - _hoof_prev.x, _player_pos.z - _hoof_prev.z).length() / maxf(delta, 0.0001)
 	_hoof_prev = _player_pos
 	_hooves.step(delta, ground_speed if (_mounted and not _hitched and ground_speed < 20.0) else 0.0)
-	var s: float = road_s(_player_pos)
+	var s: float = story_s()
 	_tick_song(s)
 	_tick_guards(delta, s)
 	if _vultures != null:
@@ -2064,6 +2094,9 @@ func _collide(p: Vector3) -> Vector3:
 		if _house.aftermath.getaway.in_chase_lane(l):
 			var c: Vector3 = _house.collide(Vector3(l.x, p.y, l.z), _vel_y <= 0.0 and p.y <= _ground_y + 0.001)
 			return from_house(Vector3(c.x, 0.0, c.z)) + Vector3(0, p.y, 0)
+	if off_road(p) and (off_road(_player_pos) or Ep2Cemetery.in_way(to_house(p))):
+		var l: Vector3 = Ep2Cemetery.walk(to_house(p), HORSE_ROUND if _on_horseback() else 0.35)
+		return at(PORCH_S + l.z, l.x) + Vector3(0, p.y, 0)
 	var s: float = clampf(p.dot(_forward), START_S - 2.0, PORCH_S + 38.0)
 	var half: float = lerpf(NEAR_LAKE_HALF, CORRIDOR, smoothstep(START_S + 6.0, START_S + 40.0, s))   # the road's width at the lake end
 	var d: float = clampf(p.dot(_right), -half, half)
@@ -2170,7 +2203,7 @@ func _on_player_shot() -> void:
 		return
 	var eye: Vector3 = _camera.global_position
 	var dir: Vector3 = -_camera.global_transform.basis.z
-	if _house != null and _house.built and road_s(_player_pos) > ARRIVE_S - 10.0:
+	if _house != null and _house.built and story_s() > ARRIVE_S - 10.0:
 		if _house.shot(_house.to_local(eye), _house.global_transform.basis.inverse() * dir):
 			if _hud != null:
 				_hud.hit_marker(true)
@@ -2191,6 +2224,8 @@ func _on_player_shot() -> void:
 			_down["clerk" if folk == _clerk else "claimant"] = true
 			folk.rotation.x = -PI * 0.5
 			folk.position.y = 0.25
+			Ep2BloodFx.pool(_visuals, _flat(folk.position) + _flat(folk.basis.y).normalized() * 0.85, 0.55)
+			person_died.emit("road_" + folk.name, folk, false)
 			if _hud != null:
 				_hud.hit_marker(true)
 			if _claim_line >= 0 and not _claim_done:

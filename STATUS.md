@@ -1,5 +1,13 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-01 Your note about bodies and the cemetery** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-01_bodies_cemetery/`.
+  - **The body goes, the blood stays.** An undertaker in black and his helper come from behind the church with a donkey cart. They wrap the dead man in canvas, carry him to the cart on a stretcher and drive him out of town.
+  - **The cemetery** is past the auction house, on the side the train is on: arch, fence, old graves and a bare tree. Turn left at the CEMETERY sign just before the auction gate; you can ride or walk in.
+  - **One grave each:** they dig it, lower him, fill it and set a cross. The work goes on while you are elsewhere, and a saved game picks it up at the same step.
+  - **Who:** townspeople, the Stockpile's men, the claim clerk and officer, the gate guards, and the stranger once Inferno has seen his body. Wounded men stay. The arrest and the cell are unchanged.
+  - **Not yet:** outlaws on the lake trail and the river, and people shot inside the auction hall.
+  - **Not checked:** a browser, a phone, or by ear. The cart and the digging have no sounds of their own.
+
 - **2027-01-01 Your "Meeting in the buildings" note, part 1: the talks** (ready, ships on the next train; not founder-verified).
   - **Nobody speaks to Lil Blunt outside the office any more.** The Sheriff only turns his head while he is on the porch or in the doorway. He and Mike Dean speak once Lil Blunt is 1.6 m inside.
   - **He can get close:** while they talk he can walk up to the man speaking, but cannot leave the building until the last line.

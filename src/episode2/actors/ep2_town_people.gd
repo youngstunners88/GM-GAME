@@ -1476,7 +1476,7 @@ func _body_clear(point: Vector2, owner: Person, player: Vector3, respect_cold: b
 	var clearance: float = maxf(player_clearance, COLD_CLEARANCE) if respect_cold and _town_cold() else player_clearance
 	if absf(player.y) < 2.2 and point.distance_to(Vector2(player.x, player.z)) < clearance: return false
 	for other in people:
-		if other == owner: continue
+		if other == owner or (other.folk.dead and not other.folk.visible): continue
 		if point.distance_to(_pos(other)) < BODY_R * 2.0: return false
 	if not keep_clear.is_empty():
 		var here: Vector2 = _pos(owner) if owner != null else point

@@ -58,6 +58,10 @@ func _build_hall() -> void:
 	hall.name = "AuctionHouse"
 	hall.transform = AuctionRoadChamber.porch_transform()
 	add_child(hall)
+	var beyond := Node3D.new()
+	beyond.transform = AuctionRoadChamber.porch_transform()
+	add_child(beyond)
+	await Ep2Cemetery.build(beyond, true)
 	for mi in find_children("*", "GeometryInstance3D", true, false):
 		(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_drop_rig()

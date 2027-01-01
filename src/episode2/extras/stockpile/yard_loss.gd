@@ -343,6 +343,8 @@ func put_right() -> void:
 	for j in jobs():
 		var m: Node3D = body(j)
 		if m.down == "dead":
+			if not m.gone and town is Ep2Interlude:
+				town.person_died.emit("yard_" + str(m.id), m, true)
 			m.carry_off()
 		elif m.down == "hurt":
 			if not _seats.has(m):
