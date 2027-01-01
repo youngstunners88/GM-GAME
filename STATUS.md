@@ -7,11 +7,25 @@
   - **The window women you chose wash first next morning,** with hair out of place until they have. One, two or all three.
   - **All three:** Lil Blunt has a new line about becoming a Goldmine Town resident.
   - **Not checked:** a browser, a phone, or by ear.
+
+- **2027-01-01 Your note about bodies and the cemetery** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-01_bodies_cemetery/`.
+  - **The body goes, the blood stays.** An undertaker in black and his helper come from behind the church with a donkey cart. They wrap the dead man in canvas, carry him to the cart on a stretcher and drive him out of town.
+  - **The cemetery** is past the auction house, on the side the train is on: arch, fence, old graves and a bare tree. Turn left at the CEMETERY sign just before the auction gate; you can ride or walk in.
+  - **One grave each:** they dig it, lower him, fill it and set a cross. The work goes on while you are elsewhere, and a saved game picks it up at the same step.
+  - **Who:** townspeople, the Stockpile's men, the claim clerk and officer, the gate guards, and the stranger once Inferno has seen his body. Wounded men stay. The arrest and the cell are unchanged.
+  - **Not yet:** outlaws on the lake trail and the river, and people shot inside the auction hall.
+  - **Not checked:** a browser, a phone, or by ear. The cart and the digging have no sounds of their own.
+
 - **2027-01-01 Your "make this a real community" note: fights and witnesses** (ready, ships on the next train; not founder-verified). Picture: `docs/captures/town-brawl-gm27-08/board.jpg`.
   - **Two townsmen can now fall out** in Main Street while you walk it: the first after a minute or so, then every few minutes. Some only argue, others come to blows.
   - **The street reacts:** one able person goes in and parts them, others cheer it on or stand back and watch, five at most, each from their own spot. Children only watch. An argument draws nobody.
   - **Then life goes on:** everyone returns to the errand they were on. A shot, the draw, a story scene or the Sheriff needing the ground ends it at once.
   - **Still to do:** the Stockpile men argue but do not fight, and nobody has recorded words for a town quarrel (only cheers, grunts and a shout).
+- **2027-01-01 Your note on the jam woman** (ready, ships on the next train; not founder-verified). Picture: `docs/founder-feedback/2027-01-01_jam/jam_sale.jpg`.
+  - **Only she is heard in her shop.** The men at the back are heard only when Lil Blunt stands beside them (within 3.5 m, no wall between). Step into her shop and their line stops; go back and they tell it again.
+  - **Her jam is for sale:** INTERACT / E at her counter, 1/888 BTC, one jar a visit. She leans over and hands him the jar, he eats it and leaps for joy.
+  - **Not checked:** a browser, a phone, or by ear.
+
 - **2027-01-01 Your saddle and reins note** (ready, ships on the next train; not founder-verified).
   - **The sale:** a saddle stands ready on a rack by the stable doors. Dude fetches it while you two talk and holds it out; you take it on the line that closes the deal, cash or credit.
   - **Mounting:** at any horse, Lil Blunt throws the saddle on, pulls the strap tight and gets up. This adds 1.9 seconds. If you skip ahead, the mount waits until Dude has brought it.
@@ -19,6 +33,13 @@
   - **Every ridden horse has a saddle and bridle:** all coats, the trail, the lake, the auction road, and Hammer's horses that you capture.
   - **Your call:** to reload, and to use the bow, he lays the reins over the saddle horn, because both need two hands.
   - **So it stays fixed:** new skill `gm27-contact`, and 31 new checks.
+  - **Not checked:** a browser, a phone, or by ear.
+
+- **2027-01-01 Your "make this a real community" note: fights and witnesses** (ready, ships on the next train; not founder-verified). Picture: `docs/captures/town-brawl-gm27-08/board.jpg`.
+  - **Two townsmen can now fall out** in Main Street while you walk it: the first after a minute or so, then every few minutes. Some only argue, others come to blows.
+  - **The street reacts:** one able person goes in and parts them, others cheer it on or stand back and watch, five at most, each from their own spot. Children only watch. An argument draws nobody.
+  - **Then life goes on:** everyone returns to the errand they were on. A shot, the draw, a story scene or the Sheriff needing the ground ends it at once.
+  - **Still to do:** the Stockpile men argue but do not fight, and nobody has recorded words for a town quarrel (only cheers, grunts and a shout).
   - **Not checked:** a browser, a phone, or by ear.
 
 - **2027-01-01 Your "Meeting in the buildings" note, part 2: the quad and Utah** (ready, ships on the next train; not founder-verified).

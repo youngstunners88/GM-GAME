@@ -85,6 +85,7 @@ func _ready() -> void:
 func configure(plan: Array, commit_to_economy: bool = true) -> void:
 	_persist_town()
 	farmer_trip.clear()
+	burials.clear()
 	Ep2DrawMusic.finish_lake(self)
 	Ep2DrawMusic.finish(self)
 	world_routes.clear()
@@ -154,6 +155,7 @@ func restore_section(record: Dictionary) -> bool:
 	else:
 		_chain_id = str(section.room)
 		if not CHAMBER_SCENES.has(_chain_id): return false
+		burials.restore(SaveSafe.to_dict(record.state.get("town_people_state", {})).get("burials"))
 		_resume_handoff = section_handoff(section)
 		# Legacy saves already at the ridge had passed Logan's staging beat.
 		if _chain_id == "river_cover" and not SaveSafe.to_dict(record.state.get("personal_armory", {})).has("day88_outflow_started"):
@@ -431,6 +433,7 @@ const PREBUILD_SETTLE := 1.0
 var _pb_settle: float = 0.0
 var world_routes := Ep2WorldRoutes.new()
 var farmer_trip := Ep2FarmerTrip.new()
+var burials := Ep2BurialDetail.new()
 var _pb_node: Node = null
 var _pb_id: String = ""
 var _pb_vp: SubViewport = null
@@ -717,12 +720,19 @@ func _wire_chamber(c: Node) -> void:
 		c.lift_restart_requested.connect(_restart_at_elevator, CONNECT_DEFERRED)
 	if c is LakeTrailChamber:
 		c.road_ready = func() -> bool: return is_prebuilt("auction_road")
+	if c is GoldTownChamber or c is AuctionRoadChamber:
+		if not c.person_died.is_connected(_on_person_died):
+			c.person_died.connect(_on_person_died.bind(c))
+	if c is AuctionRoadChamber: burials.enter_road()
 	if "rooms_ahead" in c:
 		_ahead_since_ms = 0
 		_ahead_lift_draws = 0
 		c.set("rooms_ahead", build_ahead)
 	if "handoff_ready" in c:
 		c.set("handoff_ready", func() -> bool: return _pb_node == null or not is_instance_valid(_pb_node) or bool(_pb_node.call("is_prebuilt")))
+
+func _on_person_died(who: String, body: Node3D, laid_out: bool, room: Node) -> void:
+	burials.report(who, body, laid_out, room)
 
 ## The cliff or the wolves in the bear woods: he starts again at the bottom of the mine elevator, and the wood waits as it was reset.
 func _restart_at_elevator() -> void:
@@ -1133,7 +1143,9 @@ func _on_mode_changed_touch(_mode_now: int) -> void:
 func _process(_delta: float) -> void:
 	_free_retired(RETIRE_MS)
 	world_routes.tick(self,_delta)
-	if _mode==Mode.CHAMBER:farmer_trip.tick(self,_delta)
+	if _mode==Mode.CHAMBER:
+		farmer_trip.tick(self,_delta)
+		burials.tick(self,_delta)
 	_town_save_due -= _delta
 	if _town_save_due <= 0.0 and _town_save_ok():
 		_town_save_due = 20.0 + randf() * 4.0
@@ -1290,6 +1302,7 @@ func _restore_town(chamber: Node) -> void:
 		chamber.get_people().restore(manager.town_people_state)
 		var saved: Variant=manager.town_people_state.get("farmer_trip",{})
 		farmer_trip.enter_town(chamber,world_routes.rooms.get("woods_quad",{}).get("node",null),saved if saved is Dictionary else {})
+		burials.enter_town(chamber)
 	_town_save_due = 20.0
 
 ## Quiet frames only: never inside a transition, a film, a cutscene or a scripted show.
@@ -1314,11 +1327,16 @@ func _farmer_sets_out() -> Ep2RoadCart:
 func _persist_town() -> void:
 	var town: GoldTownChamber=farmer_trip.town
 	if is_instance_valid(_active) and _active is GoldTownChamber:town=_active as GoldTownChamber
-	if not is_instance_valid(town): return
 	var manager: Node = get_node_or_null("/root/GameManager")
+	if not is_instance_valid(town):
+		if manager != null and not burials.ledger.is_empty():
+			manager.town_people_state["burials"] = burials.snapshot()
+			manager.save_session()
+		return
 	var crowd: Ep2TownPeople = town.get_people()
 	if manager != null and crowd != null:
 		manager.town_people_state = crowd.snapshot()
+		manager.town_people_state["burials"] = burials.snapshot()
 		if is_instance_valid(farmer_trip.cart):manager.town_people_state["farmer_trip"]=farmer_trip.snapshot()
 		manager.save_session()
 
@@ -1446,6 +1464,7 @@ func _exit_tree() -> void:
 	Ep2DrawMusic.finish(self)
 	_persist_town()
 	farmer_trip.clear()
+	burials.clear()
 	Ep2Interlude.release_shared_art()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
