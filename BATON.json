@@ -17,11 +17,10 @@
     "suspects": [],
     "train": null,
     "landed": {
-      "sha": "00cf8de223a72df4ce425817fa7fec7f875104a4",
+      "sha": "e5503161834bc3be3b88fcf2134a15670603868d",
       "branches": [
-        "claude/keen-johnson-0uhn3c"
-      ],
-      "live": true
+        "claude/gm27-06"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
