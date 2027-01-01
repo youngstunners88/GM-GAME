@@ -1636,13 +1636,6 @@
       "state": "working",
       "at": 1798803138.4736702
     },
-    "claude/keen-johnson-0uhn3c": {
-      "brief": "Task: rebuild the trail board ride from the day-88 ridge to Logan's shore. Rope haul only (no ramp, steps or stairs), no leg on screen, no kicks on plank steps, kicks faster downhill, new recorded Lil Blunt lines, ride continues into logans_lake.gd to the shore by the skiff, new Logan line on reaching him, trade the board for 2 BTC, Logan stays on the water until the trade is done. Context: ep2_dock_ride.gd, river_cover.gd, logans_lake.gd, ep2_logan_skiff.gd, assets/town-audio.json; undoes parts of 09c63006. Constraints: add no steps of any kind, no text-only lines, ask the founder when unclear. Done: ep2_trail_board_test covers every step's check, CI counts, skill and STATUS updated.",
-      "holder": "acct-9e9d83",
-      "session": "80b972e4-6224-5a5d-ae6d-977c541a3eab",
-      "state": "working",
-      "at": 1798808309.9105725
-    },
     "claude/vigilant-pascal-13dfe2": {
       "brief": "Task: Grand Hotel changes (founder, 8 steps): 1 parlour door leaf always visible in Room 1 doorway, same node swings shut; 2 parlour 0.5 BTC visit is a short moment (new LB line, no dawn/night wording); 3 Scarlett AND Daisy walk to bathhouse (multi-walker Ep2BathTrip, one wash spot each); 4 chosen window women walk to bathhouse next morning then home; 5 their hair messy from morning until washed; 6 LB says new line after all three; 7 record every new/changed line (town-audio.json, ElevenLabs, voice bank, lip tracks); 8 tests, check count in export-game.yml, skill, STATUS, ship.\nContext: tone unchanged, nothing explicit, all adults. Founder: if something is unclear or cannot be done as written, ask instead of choosing. Files: src/episode2/chamber/ep2_grand_hotel.gd, ep2_bath_trip.gd, ep2_hotel_guest.gd, gold_town.gd, ep2_shop_fit.gd, tests/ep2_grand_hotel_test.gd.\nConstraints: branch claude/vigilant-pascal-13dfe2; no new furniture without asking; no moving girls for the door.\nDone: each step's check passes with captures, full tests, ship.py ready.",
       "holder": "acct-9e9d83",
