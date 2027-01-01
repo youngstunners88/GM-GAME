@@ -1,5 +1,13 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-01 The skateboard ride, rebuilt to your ten steps** (ready, ships on the next train; not founder-verified).
+  - **No ramp, no steps:** you buy the board from the ridge top, Rich calls up from the dock and heaves it up by rope. Nothing leads down there any more.
+  - **The ride:** no leg on screen and no kick on the plank steps. On the flat he kicks about every 1.2 seconds, downhill about twice as fast. Wheels and kicks are louder, and the wheels rise in pitch with speed.
+  - **He rides all the way to Logan** and stops on the board by the water. Six new short shouts on the way, closer together than 10 seconds so that all of them fit (your choice).
+  - **Logan stays in his skiff the whole time.** He speaks only when you reach him: the Day 88 battle and the horse line. His old auction directions are gone; the way still stands at the top of the screen.
+  - **Trade:** E sells the board for 2 BTC. Logan casts his rod, hooks the board, reels it over the water and props it on his bow. It stays his after a save, and Rich does not sell a second one.
+  - **A shot horse:** Logan rows in for it only after the talk and the trade.
+  - **The horse whistle** is loud and clear now.
 - **2027-01-01 Your note about bodies and the cemetery** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-01_bodies_cemetery/`.
   - **The body goes, the blood stays.** An undertaker in black and his helper come from behind the church with a donkey cart. They wrap the dead man in canvas, carry him to the cart on a stretcher and drive him out of town.
   - **The cemetery** is past the auction house, on the side the train is on: arch, fence, old graves and a bare tree. Turn left at the CEMETERY sign just before the auction gate; you can ride or walk in.
@@ -50,8 +58,8 @@
   - **Bar:** drinkers now stand clear of your place and Inferno's. He walks on the boards, not through them, and horses at the rail are solid along their whole body.
   - **Logan's Lake music:** it now plays on through the river battle until you are back on the horse. This replaces the 27 December "lake song only at the lake".
   - **Rich and Utah:** their heads no longer roll and swing about, and Rich's elbows stay in while carrying.
-  - **Skateboard:** golden edges. After you buy it Rich heaves it up to the ridge on a rope, and you walk up new timber steps (the ramp is gone). It rolls and kicks with sound, you see your boot push, and it runs faster down the big hill.
-  - **Lil Blunt:** thanks Rich, talks of home on Uranus, whoops on the hill, and says goodbye to the board when you mount your horse at Logan's.
+  - **Skateboard:** golden edges. Rich heaves it up to the ridge on a rope. (The timber steps, the visible boot and the goodbye from this version are gone: see 1 January, the ride.)
+  - **Lil Blunt:** thanks Rich, talks of home on Uranus and whoops on the hill.
   - **Not checked:** a browser, a phone, or the new sounds and voice lines by ear.
 
 - 2026-12-30: **Level 3's opening no longer freezes** (LIVE on itch since 22:43 KST; not founder-verified).

@@ -973,7 +973,7 @@ func _dress_ridge() -> void:
 				var r := _box(Vector3(0.028, 0.028, span.length()), last + span * 0.5 + Vector3(0, 1.02, 0), rope, root)
 				r.look_at_from_position(r.position, at + Vector3(0, 1.02, 0), Vector3.UP)
 			last = at
-		if absf(a.y - b.y) > 3.0 and a.y > b.y:              # a drop to the next ledge: planks laid across the slope
+		if is_plank_leg(i):              # a drop to the next ledge: planks laid across the slope
 			for k in 8:
 				var at: Vector3 = a.lerp(b, (float(k) + 0.5) / 8.0)
 				var step := _box(Vector3(RIDGE_HALF * 1.7, 0.1, 0.55), at + Vector3(0, 0.05, 0), plank, root)
@@ -1062,29 +1062,33 @@ func _build_dock_ride() -> void:
 	_visuals.add_child(_ride)
 	_ride.build(self)
 
-## The boards or the earth he walks on at `p`: the ridge, and once the Shipment is in the ramp and the dock too.
+## The ridge's earth under `p`.
 func floor_at(p: Vector3) -> float:
-	var ridge: Array = ridge_nearest(p)
-	if _ride != null and _ride.is_open():
-		var on: Vector3 = _ride.stand(p)
-		if _flat(on).distance_to(_flat(p)) < _off_ridge(p, ridge) - 0.0005:
-			return on.y
-	return (ridge[0] as Vector3).y
+	return (ridge_nearest(p)[0] as Vector3).y
 
-## How far `p` lies outside the ridge's walk (0 on it).
-func _off_ridge(p: Vector3, near: Array) -> float:
-	var c: Vector3 = near[0]
-	var right: Vector3 = near[2]
-	return _flat(p).distance_to(_flat(c + right * clampf((p - c).dot(right), -RIDGE_HALF, RIDGE_HALF)))
+const LAKE_RUN := 33.0                      # m from the ridge's first point down to where he stops beside Logan
+
+## Metres he still has to ride to Logan's shore.
+func board_to_go(p: Vector3) -> float:
+	return ridge_s(p) + LAKE_RUN
+
+## Ridge leg `i` drops to the next ledge and wears planks across its slope.
+static func is_plank_leg(i: int) -> bool:
+	return (RIDGE_POINTS[i] as Vector3).y - (RIDGE_POINTS[i + 1] as Vector3).y > 3.0
+
+## On the planks laid across one of the big drops, or a board's length off their ends.
+func plank_steps_at(p: Vector3) -> bool:
+	var s: float = ridge_s(p)
+	for i in RIDGE_POINTS.size() - 1:
+		if is_plank_leg(i) and s > _ridge_arc[i] - 1.2 and s < _ridge_arc[i + 1] + 1.2:
+			return true
+	return false
 
 func _current_speed() -> float:
-	return maxf(_ride.v, 0.6) * hit_reaction.speed_scale() if _ride != null and _ride.mounted else super._current_speed()
+	return maxf(_ride.ride.v, 0.6) * hit_reaction.speed_scale() if _ride != null and _ride.riding() else super._current_speed()
 
 func _on_foot() -> bool:
-	return not (_ride != null and _ride.mounted)
-
-func _foot_surface() -> String:
-	return "wood" if _ride != null and _ride.is_open() and _off_ridge(_player_pos, ridge_nearest(_player_pos)) > 0.01 else "dirt"
+	return not (_ride != null and _ride.riding())
 
 func _build_dock() -> void:
 	if not Ep2Pbr.available():
@@ -1646,10 +1650,6 @@ func _on_ridge(p: Vector3) -> Vector3:
 	var off: float = clampf((p - c).dot(right), -RIDGE_HALF, RIDGE_HALF)
 	var out: Vector3 = c + right * off
 	out.y = p.y
-	if _ride != null and _ride.is_open():
-		var on: Vector3 = _ride.stand(p)
-		if _flat(on).distance_to(_flat(p)) < _flat(out).distance_to(_flat(p)) - 0.0005:
-			return Vector3(on.x, p.y, on.z)
 	return _barrack_push(out) if not _barracks.is_empty() else out
 
 # --- setup ---------------------------------------------------------------------------------------------------------------------
@@ -1734,8 +1734,8 @@ func _tick(delta: float) -> void:
 	_invuln = maxf(0.0, _invuln - delta)
 	_shot_mercy = maxf(0.0, _shot_mercy - delta)
 	eye_height = move_toward(eye_height, FPS_EYE_HEIGHT, delta * 0.8)
-	if _ride != null and (_ride.mounted or (_ride.is_open() and _off_ridge(_player_pos, ridge_nearest(_player_pos)) > 0.01)):
-		_set_ground(floor_at(_player_pos))              # his boots and her wheels keep to the slope of the ramp
+	if _ride != null and _ride.riding():
+		_set_ground(floor_at(_player_pos))              # her wheels keep to the slope
 	else:
 		_ground_y = floor_at(_player_pos)
 	match _beat:
@@ -1753,12 +1753,16 @@ func _tick(delta: float) -> void:
 			_tick_dock(delta)
 		Beat.DONE:
 			if not _world_revisit and ridge_s(_player_pos) <= HOME_S and not _resolved and has_player_control() and _handoff_ok():
+				if _ride != null:
+					_ride.ride.hush()
 				_resolve({"next_chamber": "logans_lake", "after_day88": true, "river_complete": true, "gates": _gates_passed, "losses": _losses,
 					"downs": _downs, "companion": ""})
 	if _beat != Beat.DOCK:
 		_tick_utah(delta)                             # out with Rich since the last gate began (_tick_dock ticks him on the dock beat)
 	_tick_rich(delta)
 	if _ride != null:
+		if _world_revisit and _ride.riding():
+			_ride.leave()                            # he rode her on to the lake
 		_ride.tick(delta)
 	if _dock_view:
 		_tick_dock_view()
@@ -5391,13 +5395,13 @@ func at_barrack() -> bool:
 
 ## Ep2SessionRoot's C / Ctrl. Returns the new cover state.
 func toggle_cover() -> bool:
-	if not _in_cover and (not has_player_control() or not at_barrack()):
+	if not _in_cover and (not has_player_control() or not at_barrack() or (_ride != null and _ride.riding())):
 		return false
 	_set_cover(not _in_cover)
 	return _in_cover
 
 func take_cover() -> void:
-	if has_player_control() and at_barrack():
+	if has_player_control() and at_barrack() and not (_ride != null and _ride.riding()):
 		_set_cover(true)
 
 func leave_cover() -> void:
@@ -5471,7 +5475,6 @@ func get_handoff() -> Dictionary:
 		result["lake_player"] = Vector3(_player_pos.x - LAKE_OFFSET.x, _player_pos.y - LAKE_OFFSET.y, _player_pos.z - LAKE_OFFSET.z)
 		result["lake_yaw"] = _look_yaw
 		result["lake_pitch"] = _look_pitch
-		if _ride != null and armory.trail_board_owned and _flat(_ride.board.position).distance_to(_flat(_player_pos)) < 6.0:
-			result["trail_board"] = _ride.board.position - LAKE_OFFSET          # where she rolled to a stop, in the lake's ground
-			result["trail_board_yaw"] = _ride.board.rotation.y
+		if _ride != null and _ride.riding():
+			result["board_ride"] = _ride.ride.carry(LAKE_OFFSET)
 	return result
