@@ -1,8 +1,8 @@
 extends RefCounted
-## Lil Blunt calls his horse: a few clicks of the tongue and one soft low whistle (tools/ep2_audio/build_mount_call.py).
+## Lil Blunt calls his horse: a loud two-finger whistle that swoops up and falls (tools/ep2_audio/build_mount_call.py).
 
 const PATH := "res://src/episode2/extras/audio/horse/mount_whistle.wav"
-const VOLUME_DB := -7.0
+const VOLUME_DB := 0.0
 ## How long the call lasts (s): a horse at the water hears it and lifts its head while it plays.
 const LENGTH := 1.3
 ## Meta set on the parent each time it whistles (a count), so a check can see that [E] whistled without listening.

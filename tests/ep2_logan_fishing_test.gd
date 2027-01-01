@@ -246,7 +246,8 @@ func test_logan_lake_huge_fish_jumps_once_with_splash() -> void:
 		check("fish gag is built with the skiff", false); c.queue_free(); return
 	c._player_pos = Vector3(-7.0, 0, 30.0)
 	c._look_yaw = PI; c._look_pitch = 0.0
-	_advance(c, 3.0)
+	_until(c, func() -> bool: return not c._meeting.is_open(), 30.0)          # Logan has his say first
+	_until(c, func() -> bool: return b.is_fishing_settled(), 12.0)
 	check("no fish while Logan is out of view", not c.fish_gag_fired)
 	# Act: he looks at Logan
 	_look_at_boat(c, b)

@@ -322,14 +322,79 @@
      }
   },
   {
-     "id": "river_lb_board_bye",
+     "id": "river_lb_board_best",
      "speaker": "lil_blunt",
-     "text": "Aw... so long, little board. You made me miss home. I'll come back for you.",
+     "text": "Skateboarding is the best thing ever!",
      "voice_settings": {
-        "stability": 0.45,
-        "style": 0.45,
-        "speed": 0.9
+        "stability": 0.35,
+        "style": 0.55,
+        "speed": 1.05
      }
+  },
+  {
+     "id": "river_lb_board_wind",
+     "speaker": "lil_blunt",
+     "text": "Ahh, feel that wind!",
+     "voice_settings": {
+        "stability": 0.35,
+        "style": 0.55,
+        "speed": 1.05
+     }
+  },
+  {
+     "id": "river_lb_board_free",
+     "speaker": "lil_blunt",
+     "text": "No reins, no saddle. Just free!",
+     "voice_settings": {
+        "stability": 0.35,
+        "style": 0.55,
+        "speed": 1.05
+     }
+  },
+  {
+     "id": "river_lb_board_smooth",
+     "speaker": "lil_blunt",
+     "text": "Man, she rolls so smooth!",
+     "voice_settings": {
+        "stability": 0.35,
+        "style": 0.55,
+        "speed": 1.05
+     }
+  },
+  {
+     "id": "river_lb_board_fast",
+     "speaker": "lil_blunt",
+     "text": "So fast! So fast! Yeehaw!",
+     "voice_settings": {
+        "stability": 0.25,
+        "style": 0.7,
+        "speed": 1.08
+     }
+  },
+  {
+     "id": "river_lb_board_again",
+     "speaker": "lil_blunt",
+     "text": "Best ride of my life!",
+     "voice_settings": {
+        "stability": 0.25,
+        "style": 0.7,
+        "speed": 1.08
+     }
+  },
+  {
+     "id": "lake_lb_board_offer",
+     "speaker": "lil_blunt",
+     "text": "Hey Logan, want this board? Two Bitcoin and she's yours."
+  },
+  {
+     "id": "logan_day88_lived",
+     "speaker": "logan",
+     "text": "Well I'll be. You lived through the battle of the Day 88 Shipment? Your horse found the lake before you did!"
+  },
+  {
+     "id": "logan_board_deal",
+     "speaker": "logan",
+     "text": "Two Bitcoin? Deal. Hold still, I'll reel her in!"
   },
   {
    "id": "trail_lb_start",
@@ -1295,11 +1360,6 @@
    "id": "logan_horse_gone",
    "speaker": "logan",
    "text": "You walked in. They shot your horse out from under you, then. Dude can find you another."
-  },
-  {
-   "id": "logan_day88_in",
-   "speaker": "logan",
-   "text": "Day-eighty-eight's in, then. Your horse found the water before you did. The auction's back down the trail - take the fork south, you'll see their smoke. Go see who's taking numbers."
   },
   {
    "id": "logan_easy",
