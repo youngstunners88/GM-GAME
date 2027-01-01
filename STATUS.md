@@ -8,11 +8,16 @@
   - **Not yet:** outlaws on the lake trail and the river, and people shot inside the auction hall.
   - **Not checked:** a browser, a phone, or by ear. The cart and the digging have no sounds of their own.
 
+- **2027-01-01 Your "Meeting in the buildings" note, part 2: the quad and Utah** (ready, ships on the next train; not founder-verified).
+  - **Inferno's quad no longer drives through a horse.** It slows down, waits about three seconds, then goes round if the horse is still there. This covers riding back in, riding away, and leaving after he drops Lil Blunt off.
+  - **The roaming horse minds the quad too:** it stops for it and turns back.
+  - **Lil Blunt can't walk through Utah:** in the shop, upstairs, on the porch or in the lane, standing or walking. He slides past instead.
+  - **Not checked:** a browser, a phone, or by ear. Rich, the Sheriff, Mike Dean and the barman are still not solid to Lil Blunt; that was outside this job.
+
 - **2027-01-01 Your "Meeting in the buildings" note, part 1: the talks** (ready, ships on the next train; not founder-verified).
   - **Nobody speaks to Lil Blunt outside the office any more.** The Sheriff only turns his head while he is on the porch or in the doorway. He and Mike Dean speak once Lil Blunt is 1.6 m inside.
   - **He can get close:** while they talk he can walk up to the man speaking, but cannot leave the building until the last line.
   - **So it stays fixed:** new skill `ep2-talk-starts-inside`, and the tests walk both visits from the side wall, porch and doorway.
-  - **Still to do from that note:** the quad going through horses, and walking through Utah.
   - **Not checked:** a browser, a phone, or by ear.
 
 - **2026-12-31 Your "Inferno issues in bar" notes** (LIVE on itch since about 20:40 KST; not founder-verified). Pictures: `docs/founder-feedback/2026-12-31/`.

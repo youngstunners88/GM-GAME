@@ -8,6 +8,7 @@ const BRAKE_DIST := 10.0               # starts easing off this far from the par
 const MIN_V := 0.7
 const OPEN_ROAD := 12.0
 const ENGINE := "res://src/assets/sounds/ep2_quad_loop.mp3"
+const ROAD := preload("res://src/episode2/actors/ep2_quad_road.gd")
 const START := "res://src/assets/sounds/ep2_quad_start.mp3"
 
 var path: Array = []
@@ -17,6 +18,7 @@ var speed: float = 0.0
 var _s: float = 0.0
 var _len: float = 0.0
 var _seg: int = 0                      # index of the path point it last passed (it is between path[_seg] and path[_seg + 1])
+var _added: Array = []                 # points a way round put into its path
 var _wheels: Array = []
 var _modelled: bool = false
 var _engine: AudioStreamPlayer3D = null
@@ -129,6 +131,7 @@ func drive(points: Array) -> void:
 		_len += (path[i] as Vector3).distance_to(path[i + 1])
 	_s = 0.0
 	_seg = 0
+	_added = []
 	speed = CRUISE * 0.8
 	is_parked = path.size() < 2
 	visible = true
@@ -140,25 +143,23 @@ func drive(points: Array) -> void:
 		_engine.play()
 
 
-func step(delta: float) -> void:
+## `room`: metres of clear road in front of it (Ep2QuadRoad.look); it eases off and stands within them.
+func step(delta: float, room: float = INF) -> void:
 	if is_parked or path.size() < 2 or delta <= 0.0:
 		return
 	var left: float = _len - _s
 	var cruise: float = OPEN_ROAD if (position.z > 1495.0 or absf(position.x) > 45.0) and left > 3.0 * BRAKE_DIST else CRUISE
 	var want: float = cruise if left > BRAKE_DIST else maxf(MIN_V, CRUISE * left / BRAKE_DIST)
-	speed = move_toward(speed, want, ACCEL * delta)
-	_s = minf(_len, _s + speed * delta)
-	var acc: float = 0.0
-	var i: int = 0
-	while i < path.size() - 2 and acc + (path[i] as Vector3).distance_to(path[i + 1]) < _s:
-		acc += (path[i] as Vector3).distance_to(path[i + 1])
-		i += 1
-	_seg = i
-	var a: Vector3 = path[i]
-	var b: Vector3 = path[i + 1]
-	var t: float = clampf((_s - acc) / maxf(a.distance_to(b), 0.01), 0.0, 1.0)
-	position = a.lerp(b, t)
-	yaw = lerp_angle(yaw, atan2(b.x - a.x, b.z - a.z), clampf(4.0 * delta, 0.0, 1.0))
+	speed = ROAD.pace(speed, want, ACCEL, room, delta)
+	var rolled: float = minf(speed * delta, minf(room, left))
+	_s += rolled
+	var at: Array = ROAD.pose(path, _s)
+	_seg = at[2]
+	var a: Vector3 = path[_seg]
+	var b: Vector3 = path[_seg + 1]
+	position = at[0]
+	if rolled > 0.0:                                          # a standing quad does not turn on the spot
+		yaw = lerp_angle(yaw, at[1], clampf(4.0 * delta, 0.0, 1.0))
 	rotation = Vector3(-atan2(b.y - a.y, Vector2(b.x - a.x, b.z - a.z).length()), yaw, 0.0)    # nose up / down on the bridge's ramps (C5)
 	for w in _wheels:
 		(w as Node3D).rotation.x += speed * delta / Ep2SharedFacts.QUAD_WHEEL_R
@@ -186,7 +187,15 @@ func park_here() -> void:
 
 ## How many of the path's points are behind it (passed), for a ride back out the way it came from wherever it stopped.
 func points_behind() -> int:
-	return mini(_seg + 1, path.size())
+	return path.slice(0, _seg + 1).filter(func(p: Vector3) -> bool: return not _added.has(p)).size()
+
+
+## Takes the road bent round something (Ep2QuadRoad.bent): it goes on from where it is, at its own pace.
+func take_road(bent: Dictionary) -> void:
+	path = bent["pts"]
+	_s = bent["s"]
+	_len = ROAD.length(path)
+	_added.append_array(bent["added"])
 
 
 ## Inferno's actor origin on the saddle for the quad's current pose (the woods ride's seat: WoodsQuadChamber._bull_seat_position).
