@@ -822,6 +822,12 @@ func _build_shopkeepers() -> void:
 		_shopkeepers.append([piece, k])
 		if piece == JAM_SHOP:
 			_build_jam_shop(k)
+		if piece == BATH_HOUSE.PIECE and Ep2ShopFit.ready():
+			_bath = BATH_HOUSE.new()
+			_bath.setup(self, k, _visuals)
+
+const BATH_HOUSE := preload("res://src/episode2/chamber/ep2_bath_house.gd")
+var _bath: BATH_HOUSE = null
 
 const JAM_SHOP := "Bldg_A"
 const JAM_COUNTER := preload("res://src/episode2/chamber/ep2_jam_counter.gd")
@@ -1412,7 +1418,7 @@ func _tick_viewmodel(delta: float) -> void:
 		_hud.on_target = false
 
 func start_rig(_payment: String = "") -> bool:
-	if _jam_try():
+	if _jam_try() or _bath != null and _bath.try_buy():
 		return true
 	if can_mount_departure():
 		_depart_mounted = true
@@ -3327,31 +3333,40 @@ func _tick(delta: float) -> void:
 	if _jam_prompt and not _jam_offer():
 		_hud.set_search_prompt("")
 		_jam_prompt = false
+	if _bath != null and _bath.prompt and not _bath.offer():
+		_hud.set_search_prompt("")
+		_bath.prompt = false
 	_tick_ladder(delta)
 	_tick_darts(delta)
 	var indoors_or_script: bool = _show_active or _hold > 0.0 or _at_claim_office()
-	_tick_hotel(delta, indoors_or_script)
+	var bath_room: bool = _bath != null and _in_room(BATH_HOUSE.PIECE, -0.4)
+	_tick_hotel(delta, indoors_or_script or bath_room)      # no woman calls him from a window while he is in the bathhouse
 	_tick_upstairs()
 	if _assay != null:
 		_assay.tick(delta, _player_pos, _in_room("Bldg_C", -0.4), indoors_or_script or _shop_open or _beat in [Beat.SQUARE_UP, Beat.DRAW])
 	var hotel_focus: bool = _hotel != null and _hotel.owns_dialogue_space(_player_pos) or _assay != null and _assay.owns_dialogue_space()
-	var scene_speaks: bool = indoors_or_script or hotel_focus or _shop_open \
+	var story_scene: bool = indoors_or_script or _shop_open \
 		or _beat in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW, Beat.OFFICE, Beat.WON, Beat.JOB, Beat.BODY, Beat.JAIL]
+	var scene_speaks: bool = story_scene or hotel_focus
 	var jam_room := is_instance_valid(_jam_keeper) and _in_room(JAM_SHOP, -0.4)
 	_jam_focus = jam_room and not scene_speaks and not (_intro != null and _intro.has_the_floor())
 	if not _jam_focus and _jam_wait > 0.0 and is_instance_valid(_jam_voice):
 		_jam_voice.stop()
 		_jam_wait = 0.0
 		_jam_said.pop_back()
-	scene_speaks = scene_speaks or jam_room
+	if _bath != null:
+		var story_calls: bool = story_scene or _intro != null and _intro.has_the_floor() or _law != null and _law.suspends_story()
+		_bath.tick(delta, bath_room, not story_calls and not hotel_focus, story_calls)
+	var shop_room: bool = jam_room or bath_room
+	scene_speaks = scene_speaks or shop_room
 	if _miners != null: _miners.set_foreground_speech(scene_speaks)
-	if jam_room:
+	if shop_room:
 		_give_dialogue_the_floor()
 	_step_jam_order(delta)
 	if _stockpile != null and _stockpile.voice != null: _stockpile.voice.quiet = scene_speaks
 	_sheriff_says_t = maxf(0.0, _sheriff_says_t - delta)
 	if _people != null:
-		_people.hold_remarks = jam_room or _sheriff_says_t > 0.0
+		_people.hold_remarks = shop_room or _sheriff_says_t > 0.0
 		_people.brawl.aloud = not scene_speaks and _sheriff_says_t <= 0.0
 		_people.quarrels = _people.brawl.aloud and not _mounted and not (_law != null and _law.is_arrest_active()) \
 			and not (_intro != null and _intro.has_the_floor())
@@ -3379,11 +3394,11 @@ func _tick(delta: float) -> void:
 		_dude_treats_horse()
 	_tick_ufo(delta)
 	if _town_audio != null:
-		var speech_focus: bool = jam_room or indoors_or_script or hotel_focus or intro_busy or _shop_open
+		var speech_focus: bool = shop_room or indoors_or_script or hotel_focus or intro_busy or _shop_open
 		_town_audio.step(delta, _people, _player_pos, speech_focus, duel)
 		if not speech_focus and not duel and _town_audio.has_queued():
 			_begin_carry_line(_town_audio.take_line())
-	if _bumps != null and not _climbing() and not _on_balcony():
+	if _bumps != null and not _climbing() and not _on_balcony() and not _bathing():
 		var shove: Vector3 = _bumps.step(delta, _player_pos)
 		if shove.length_squared() > 0.0001:
 			# Several ordinary collision moves, never a teleport through a wall. The town has no damage/hearts.
@@ -3582,6 +3597,14 @@ func _tick(delta: float) -> void:
 			_hud.toast("Homemade jam - " + _jam_price(), 3.0)      # a phone draws no key prompt: the price still comes before the press
 		_jam_prompt = true
 		_hud.set_search_prompt("Buy homemade jam - " + _jam_price() + (" [E]" if TouchUi.keys_shown() else ""))
+	if _hud != null and _bath != null and _bath.offer():
+		if not _bath.prompt and not TouchUi.keys_shown():
+			_hud.toast("Hot bath - " + BATH_HOUSE.price(), 3.0)
+		_bath.prompt = true
+		_hud.set_search_prompt(("Take the bath you paid for" if _bath.owed else "Take a hot bath - " + BATH_HOUSE.price()) + (" [E]" if TouchUi.keys_shown() else ""))
+
+func _bathing() -> bool:
+	return _bath != null and _bath.busy()
 
 func _stable_interaction_allowed() -> bool:
 	return (_world_revisit or _beat not in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW, Beat.GEARED, Beat.DONE]) and _hold <= 0.0 and not _show_active and not _shop_open and not (_intro != null and _intro.has_the_floor())
@@ -3879,7 +3902,7 @@ func _tick_opp_close_look(delta: float) -> void:
 ## The weapon stays completely out of frame until the player draws after the bell.
 func _viewmodel_lowered() -> bool:
 	if _saddle_in_hand() and (_stable_yard.sale.needs_both_hands() or not Ep2OneHand.can(armory.equipped)): return true
-	return _jam_t >= 0.0 or (_beat == Beat.DRAW and not _player_drawn) or _reaching_for_glass() or _fp_drink_t >= 0.0   # the glass is up
+	return _jam_t >= 0.0 or _bathing() or (_beat == Beat.DRAW and not _player_drawn) or _reaching_for_glass() or _fp_drink_t >= 0.0   # the glass is up
 
 ## Feet stay planted in the duel: he may look and aim, not walk.
 func _current_speed() -> float:
@@ -4167,12 +4190,14 @@ func _opp_fires() -> void:
 		_hud.objective = ""
 
 func has_player_control() -> bool:
-	return _jam_t < 0.0 and super.has_player_control() and (_law == null or not _law.blocks_control()) and (_night == null or not _night.busy())
+	return _jam_t < 0.0 and not _bathing() and super.has_player_control() and (_law == null or not _law.blocks_control()) and (_night == null or not _night.busy())
 
 ## A checkpoint rollback frees the attempt's marks; the back-lot heaps the miners dug since go back to their first size too (F3).
 func clear_attempt_fx() -> void:
 	if _jam_t >= 0.0:
 		_finish_jam()
+	if _bath != null:
+		_bath.cancel()
 	super.clear_attempt_fx()
 	if _miners != null and is_instance_valid(_miners): _miners.reset_ground()
 	_roll_back_stockpile()
