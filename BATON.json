@@ -11,11 +11,10 @@
     "suspects": [],
     "train": null,
     "landed": {
-      "sha": "b54f4e03828cb5e5127aff340f3bf71e7dad5e8c",
+      "sha": "4de50fd41084f63503299e172213329550d17741",
       "branches": [
-        "claude/sleepy-archimedes-fezl2d"
-      ],
-      "live": true
+        "claude/gm27-repair"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
