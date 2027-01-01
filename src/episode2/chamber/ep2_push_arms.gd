@@ -9,6 +9,8 @@ const PUSH_FOREARM := 0.09
 ## Glove scale in the world (1.0 = the model's metres, the size it is held at on the lake bank and in the town).
 const GLOVE_SCALE := 0.95
 
+var size: float = GLOVE_SCALE
+
 var _hands: Array[Node3D] = []
 var _glb: bool = false
 var _dim: float = 0.0                           # 0: his gloves as they come
@@ -21,7 +23,7 @@ func build() -> void:
 		for left in [true, false]:
 			var hand: Node3D = Ep2LilBluntArms.glove(left)
 			Ep2LilBluntArms.bare_fist(hand, left)
-			hand.scale = Vector3.ONE * GLOVE_SCALE                      # keeps glove()'s names GunHandLeft / GunHand (the gates find his gloves by them)
+			hand.scale = Vector3.ONE * size                      # keeps glove()'s names GunHandLeft / GunHand (the gates find his gloves by them)
 			add_child(hand)
 			_hands.append(hand)
 		return
@@ -80,6 +82,18 @@ func pose(eye: Vector3, body_yaw: float, grips: Array, around: Vector3, shown: b
 			continue
 		Ep2ArmoryGunView._regrip(hand, grip, forearm, around, i == 0)
 		_grow_skin_arm(hand, i == 0, sh, eye)
+
+
+## One fist at `grip` (world), closed round `around`, its arm solved back to the shoulder `sh`.
+func reach(i: int, grip: Vector3, around: Vector3, sh: Vector3, body_yaw: float, eye: Vector3) -> void:
+	var side: float = -1.0 if i == 0 else 1.0
+	var right := Vector3(-cos(body_yaw), 0.0, sin(body_yaw))
+	var forearm: Vector3 = ((sh - grip).normalized() + Vector3.DOWN * 0.30 + right * side * 0.30).normalized()
+	if not _glb:
+		_hands[i].transform = Transform3D(Ep2BowView._frame(-forearm), grip)
+		return
+	Ep2ArmoryGunView._regrip(_hands[i], grip, forearm, around, i == 0)
+	_grow_skin_arm(_hands[i], i == 0, sh, eye)
 
 
 ## His bare arm on one glove, this frame: the muscled forearm out of the bracer to the elbow, the upper arm on to `sh` (his shoulder, this

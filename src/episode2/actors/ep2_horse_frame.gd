@@ -45,7 +45,12 @@ static func of(who: Node3D) -> Ep2HorseFrame:
 
 ## Rest space -> the horse's parent's space, moving with `bone`.
 func on(bone: String = "spine") -> Transform3D:
-	return horse.transform * _rel * skel.get_bone_global_pose(_bone[bone]) * _from_rest(bone)
+	return horse.transform * inside(bone)
+
+
+## Rest space -> the horse's own space, moving with `bone`.
+func inside(bone: String = "spine") -> Transform3D:
+	return _rel * skel.get_bone_global_pose(_bone[bone]) * _from_rest(bone)
 
 
 func _from_rest(bone: String) -> Transform3D:
@@ -53,13 +58,14 @@ func _from_rest(bone: String) -> Transform3D:
 
 
 ## Fix a mesh modelled on the resting horse to one of its bones.
-func wear(node: Node3D, bone: String) -> void:
+func wear(node: Node3D, bone: String) -> BoneAttachment3D:
 	var hook := BoneAttachment3D.new()
 	hook.name = node.name + "Hook"
 	skel.add_child(hook)
 	hook.bone_name = bone
 	hook.add_child(node)
 	node.transform = _from_rest(bone)
+	return hook
 
 
 ## The coat at length `x` and height `y` on his left (side -1) or right (+1), in rest space.

@@ -28,6 +28,8 @@ void fragment() {
 static var _shader: Shader = null
 ## The coat of the horse Lil Blunt rides, for a room built before he enters it. Ep2ArmoryState.horse_coat is the fact; `wear_his` applies it.
 static var ridden: String = "brown"
+## A mesh that hangs on a horse and is not its coat (saddle, bridle, reins) carries this meta: no colour is laid on it.
+const NOT_COAT := "not_coat"
 ## The horse's own material a coat was made from (kept on the coat material: re-coating and "brown" always start from it).
 const SRC_META := "coat_source_material"
 
@@ -45,7 +47,7 @@ static func apply(horse: Node, coat: String) -> int:
 		# the supplied look is the brown one: a horse coated before goes back to exactly its own materials
 		for mi in horse.find_children("*", "MeshInstance3D", true, false):
 			var back: MeshInstance3D = mi
-			if back.mesh == null:
+			if back.mesh == null or back.has_meta(NOT_COAT):
 				continue
 			for s in back.mesh.get_surface_count():
 				var cur: Material = back.get_surface_override_material(s)
@@ -59,7 +61,7 @@ static func apply(horse: Node, coat: String) -> int:
 	var n: int = 0
 	for mi in horse.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node: MeshInstance3D = mi
-		if mesh_node.mesh == null:
+		if mesh_node.mesh == null or mesh_node.has_meta(NOT_COAT):
 			continue
 		for s in mesh_node.mesh.get_surface_count():
 			var src: Material = mesh_node.get_active_material(s)

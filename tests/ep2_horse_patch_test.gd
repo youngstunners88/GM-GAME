@@ -65,7 +65,7 @@ func test_horse_patch_shot_horse_is_walked_to_logan_and_mended_by_hand() -> void
 	if c._skiff == null or not c._skiff.ready_art or p == null:
 		check("Logan, his boat and the horse are built", false); c.queue_free(); return
 	c.step(DT)
-	check("he is off the shot horse with its reins in his hand", c.get_horse_state() == "led" and not c.is_riding_horse() and c._rein.visible)
+	check("he is off the shot horse with its reins in his hand", c.get_horse_state() == "led" and not c.is_riding_horse() and c.get_rein_hand() != null and c.get_rein_hand().led and c.get_rein_hand().holding())
 	check("the wound shows on its flank", p.is_wound_open() and not p.is_dressed())
 	check("away from Logan nobody can patch it", not c._can_offer_salve())
 	# Act: he walks it to Logan, holding the run key

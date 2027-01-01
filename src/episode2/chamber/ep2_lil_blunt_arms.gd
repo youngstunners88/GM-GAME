@@ -555,6 +555,8 @@ const SCAN_ARM_LEN := 2.0
 const WRIST_EASE := 0.16
 const GLOVE_VALUES := ["albedo_color", "albedo_texture", "metallic", "metallic_specular", "metallic_texture", "roughness", "roughness_texture", "normal_scale", "normal_texture"]
 static var _bare_scans: Dictionary = {}
+## On the arm and bracer grown for the supporting hand of a scanned gun (Ep2OneHand hides them with it).
+const SUPPORT_ARM := "support_arm"
 
 
 ## Take the scan's own forearm off a weapon model and grow his out of its bracer, under `holder`. `at` is the model's place in the holder and `eye`
@@ -577,6 +579,7 @@ static func grow_on_scan(model: Node3D, id: String, holder: Node3D, at: Transfor
 		arm.set_meta("arm_cut", {"at": Vector3.ZERO, "axis": Vector3.UP, "to": Vector3.UP, "bend": {}, "elbow": ELBOW_K * ARM_LEN, "r": WRIST_R, "r_max": BELLY_R,
 			"len": SCAN_ARM_LEN, "inside": inside})
 		arm.transform = at * place
+		if mouth_at.x > 0.0: arm.set_meta(SUPPORT_ARM, true)
 		holder.add_child(arm, true)
 		if spec.has("bracer"):
 			_wear_bracer(spec, face, holder, at)
@@ -600,6 +603,7 @@ static func _wear_bracer(spec: Dictionary, face: Vector3, holder: Node3D, at: Tr
 	var turn: Basis = Basis(out.cross(face), out, face) * Basis(opens.cross(leaf), opens, leaf).inverse()
 	var size: float = spec["bracer_size"]
 	band.transform = at * Transform3D(turn.scaled(Vector3.ONE * size), (spec["bracer"] as Vector3) - turn * mouth(left) * size)
+	if left: band.set_meta(SUPPORT_ARM, true)
 	holder.add_child(band, true)
 
 

@@ -5,6 +5,13 @@
   - **The street reacts:** one able person goes in and parts them, others cheer it on or stand back and watch, five at most, each from their own spot. Children only watch. An argument draws nobody.
   - **Then life goes on:** everyone returns to the errand they were on. A shot, the draw, a story scene or the Sheriff needing the ground ends it at once.
   - **Still to do:** the Stockpile men argue but do not fight, and nobody has recorded words for a town quarrel (only cheers, grunts and a shout).
+- **2027-01-01 Your saddle and reins note** (ready, ships on the next train; not founder-verified).
+  - **The sale:** a saddle stands ready on a rack by the stable doors. Dude fetches it while you two talk and holds it out; you take it on the line that closes the deal, cash or credit.
+  - **Mounting:** at any horse, Lil Blunt throws the saddle on, pulls the strap tight and gets up. This adds 1.9 seconds. If you skip ahead, the mount waits until Dude has brought it.
+  - **Reins:** real leather reins run from the bit to his left hand, and he fires and aims with his right. The same when he leads the wounded horse at Logan's Lake.
+  - **Every ridden horse has a saddle and bridle:** all coats, the trail, the lake, the auction road, and Hammer's horses that you capture.
+  - **Your call:** to reload, and to use the bow, he lays the reins over the saddle horn, because both need two hands.
+  - **So it stays fixed:** new skill `gm27-contact`, and 31 new checks.
   - **Not checked:** a browser, a phone, or by ear.
 
 - **2027-01-01 Your "Meeting in the buildings" note, part 2: the quad and Utah** (ready, ships on the next train; not founder-verified).
