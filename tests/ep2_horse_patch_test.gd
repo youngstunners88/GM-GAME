@@ -203,9 +203,13 @@ func test_horse_patch_after_the_ridge_and_paid_in_wbtc() -> void:
 	_purse(0, 1)
 	var c := _lake(true, {"after_day88": true})
 	await get_tree().process_frame
-	check("Logan waits ashore for the shot horse", c._skiff.is_ashore() and c.get_horse_state() == "hurt")
+	check("the shot horse waits on the shore path, Logan is out on the water", not c._skiff.is_ashore() and c.get_horse_state() == "hurt")
 	c._player_pos = c._collide(c._horse.position + Vector3(-1.2, 0, -1.6))
 	c.step(DT)
+	var t := 0.0
+	while not c._skiff.is_ashore() and t < 80.0:
+		c.step(DT); t += DT
+	check("once he has had his say Logan rows in for it", c._skiff.is_ashore() and not c._meeting.is_open(), "%.0f s" % t)
 	check("the reins are there to take", c._can_take_reins() and c.start_rig())
 	_walk_to(c, Vector3(-5.2, 0, 8.4), 25.0)
 	for i in 45: c.step(DT)

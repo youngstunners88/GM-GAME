@@ -1,5 +1,5 @@
 extends Node3D
-## The day-88 rafts, the prone men on the ridge and the trail board on the dock, through Lil Blunt's own eyes.
+## The day-88 rafts, the prone men on the ridge and the dock from the ridge top, through Lil Blunt's own eyes.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --fixed-fps 30 --rendering-driver opengl3 --resolution 1280x720 --path . \
 ##       res://tools/ep2_shots/day88_fight_and_board_shot.tscn -- out=<dir>
 ## Drawing is off between pictures: the waits need --fixed-fps, and this must go if the room gets GPU particles.
@@ -96,25 +96,4 @@ func _ready() -> void:
 	_face(c._ride.board.global_position)
 	await _run(0.3)
 	await _snap("dock_from_the_ridge")
-	c._player_pos = Ep2DockRide.RAMP[1]
-	_face(Ep2DockRide.RAMP[2])
-	await _run(0.2)
-	await _snap("ramp")
-	c._player_pos = c._on_dock(Vector3(1.0, 0, -0.9))
-	_face(c._ride.board.global_position + Vector3(-0.6, 0.6, 0.4))
-	await _run(1.0)
-	await _snap("rich_sells")
-	var at: Vector3 = c._ride.board.global_position
-	await _zoom(at + Vector3(0, 0.15, 0), at + Vector3(1.1, 0.75, 0.9), 45.0, "board_close")
-	await _zoom(at + Vector3(0, 0.12, 0), at + Vector3(0.9, 0.3, -1.0), 45.0, "board_low")
-	c.start_rig()
-	c.start_rig()
-	await _run(0.6)
-	await _snap("on_the_board")
-	c._player_pos = Vector3(-31, 15, 160)
-	c._look_yaw = PI
-	c._look_pitch = -0.35
-	c._move_input = Vector2(0, 1)
-	await _run(2.0)
-	await _snap("riding")
 	get_tree().quit()

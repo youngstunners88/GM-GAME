@@ -89,7 +89,6 @@ var _auction_sign: Node3D
 var _patch: Ep2HorsePatch = null
 var _horse_objective: String = ""                 # what the objective said before the shot horse took it over
 var _salve_refused: bool = false                  # he could not pay: Logan talks to him all the same
-var _road_line_owed: bool = false
 const HORSE_GONE_LINE := "LOGAN: You walked in. They shot your horse out from under you, then. Dude can find you another."
 var _logan_draw_t: float = -1.0
 var _logan_fired: bool = false
@@ -151,7 +150,7 @@ func _gun_in_the_sun() -> bool:
 
 func _build_steps() -> Array:
 	return [_light] + _hold_steps(Ep2LakeLandscape.GROUND_ART) + [_land] + _hold_steps(Ep2LakeShorePath.art()) + Ep2LakeShorePath.steps(_visuals) + [_water] \
-		+ _hold_steps([DOCK]) + [_dock, _shore_sign.bind(0), _shore_sign.bind(1), _shore_sign.bind(2), _shore_sign.bind(3), _build_cargo_ramp, _build_logan_camp] \
+		+ _hold_steps([DOCK]) + [_dock, _shore_sign.bind(0), _shore_sign.bind(1), _shore_sign.bind(2), _shore_sign.bind(3), _build_cargo_ramp, _build_logan_camp, _build_meeting] \
 		+ _hold_steps([Ep2LakeLandscape.KIT, Ep2LakeLandscape.BRANCH, Ep2LakeLandscape.BARK]) + [_vegetation] \
 		+ _hold_steps([LOGAN]) + [_people] + _hold_steps([Ep2LoganSkiff.MODEL]) + [_build_skiff] \
 		+ _hold_steps(Ep2LoganCabin.ART) + [_build_cabin, _build_ambience] + _hold_steps([HORSE_MODEL]) + [_build_horse, _build_stock,
@@ -326,29 +325,26 @@ func _build_skiff() -> void:
 		_skiff.boat.add_child(_fish_gag)
 		_fish_gag.landed.connect(_skiff.rock)
 
-## Moored at the dock for the first visit; already out fishing when he comes back from the ridge after day-88 (never reset to rowing).
-var _trail_board: Ep2TrailBoard = null
-const BOARD_BYE := "Aw... so long, little board. You made me miss home. I'll come back for you."
-var _board_bid: bool = false               # he has said goodbye to it
+var _meeting: Ep2Day88Meeting = null        # back from day-88: the end of the ride, Logan's words, the board sold
 
-## The board he rode in on stands where it stopped.
-func _park_trail_board() -> void:
-	var at: Variant = handoff.get("trail_board")
-	if _trail_board != null:
-		_trail_board.queue_free()
-		_trail_board = null
-	if at is Vector3:
-		_trail_board = Ep2TrailBoard.new()
-		_visuals.add_child(_trail_board)
-		_trail_board.position = at
-		_trail_board.rotation.y = float(handoff.get("trail_board_yaw", 0.0))
+func _build_meeting() -> void:
+	_meeting = Ep2Day88Meeting.new()
+	_visuals.add_child(_meeting)
+	_meeting.build(self)
 
+## The ground, the way still to ride and the plank steps, as the board asks for them.
+func floor_at(p: Vector3) -> float: return _ground_at(p)
+func board_to_go(p: Vector3) -> float: return _meeting.to_go(p)
+func plank_steps_at(_p: Vector3) -> bool: return false
+
+## Moored at the dock for the first visit; out on the water fishing when he comes back from the ridge after day-88.
 func _reset_skiff() -> void:
 	if _skiff == null: return
-	if after_day88 and armory.horse_is_sound(): _skiff.start_fishing_now()
+	if after_day88:
+		_skiff.start_fishing_now(Ep2LoganSkiff.SHORE_YAW)
+		_meeting.skiff_ready()
 	else:
-		_skiff.reset_routine()                      # a shot horse is waiting: he is ashore for it, and fishes once it is patched
-		_skiff.hold_fishing = after_day88
+		_skiff.reset_routine()
 
 func _build_cabin() -> void:
 	await _cabin.build(_visuals)
@@ -415,11 +411,11 @@ func _on_setup() -> void:
 	var horse_yaw: float = float(handoff.get("lake_horse_yaw", _look_yaw))   # it keeps the heading it walked in on
 	_logan_draw_t = -1.0
 	after_day88 = bool(handoff.get("after_day88", false))
+	_meeting.begin()
 	_reset_skiff()
 	fish_gag_fired = false
 	_fish_gag_seen = 0.0
 	_salve_refused = false
-	_road_line_owed = false
 	_horse_objective = ""
 	if _auction_sign != null:
 		_auction_sign.visible = after_day88
@@ -454,7 +450,6 @@ func _on_setup() -> void:
 		_place_horse(HORSE_DRINK, HORSE_DRINK_YAW)
 		_horse_state = "drink"
 	_clear_water()
-	_park_trail_board()
 	if after_day88:
 		_advance_to(Beat.ROAD)
 	elif armory.river_gear and armory.day88_outflow_started:
@@ -516,7 +511,7 @@ var _talk_voiced: bool = false
 ## The first talk (INVESTIGATE, ten lines turn about) is held as one: the ridge (requested on its first word) builds after the last line,
 ## not in the breath between two of them.
 func prebuild_quiet() -> bool:
-	return (_talk_voiced and _talk_t > 0.0) or (_beat == Beat.INVESTIGATE and _line < LINES.size()) or _mount_t >= 0.0 or _seated_t >= 0.0 or salve_running()
+	return (_talk_voiced and _talk_t > 0.0) or (_beat == Beat.INVESTIGATE and _line < LINES.size()) or _meeting.is_busy() or _mount_t >= 0.0 or _seated_t >= 0.0 or salve_running()
 
 func _gesture(name: String, seconds: float) -> void:
 	_logan.hold_clip(name)
@@ -553,14 +548,11 @@ func _on_beat_entered(b: int) -> void:
 		Beat.ROAD:
 			_road_objective()
 			prebuild_requested.emit("auction_road")          # the road builds now; he takes it off the trail's fork (C7), one cut there
-			if armory.horse_is_sound(): _say_road_line()
-			else: _road_line_owed = true                   # first the horse
-
-func _say_road_line() -> void:
-	_say("LOGAN: Day-eighty-eight's in, then. Your horse found the water before you did. The auction's back down the trail - take the fork south, you'll see their smoke. Go see who's taking numbers.", 10.0)
 
 func start_rig(_payment: String = "") -> bool:
 	if not has_player_control() or armory_open(): return false
+	if _meeting.interact() or _meeting.riding():
+		return true
 	if _can_offer_salve():
 		_buy_salve()
 		return true
@@ -949,6 +941,7 @@ func _tick(delta: float) -> void:
 	_build_cabin()
 	_cabin.refresh_materials()
 	_set_ground(_ground_at(_player_pos))   # the cabin floor, the shore path, or past its first point the ridge road (one ground at the hand-over)
+	_meeting.tick(delta)
 	if _logan == null:
 		_people()
 		if _logan == null:
@@ -992,6 +985,8 @@ func _tick(delta: float) -> void:
 	var prompt := ""
 	if pushing():
 		prompt = PUSH_HINT
+	elif _meeting.riding() or _meeting.can_trade():
+		prompt = _meeting.prompt()
 	elif _push != Push.NONE:
 		prompt = ""
 	elif _can_offer_salve():
@@ -1014,7 +1009,7 @@ func _tick(delta: float) -> void:
 		prompt = prompt.replace(" [E]", "")
 	_hud.set_search_prompt(prompt)
 	if _skiff != null:
-		if _horse_needs_logan(): _skiff.call_ashore()
+		if _horse_needs_logan() and not _meeting.is_open(): _skiff.call_ashore()
 		else: _skiff.release()
 		_skiff.may_sing = _talk_t <= 0.0
 		_skiff.advance(delta, _logan_may_go(), _staged)
@@ -1047,7 +1042,7 @@ func _logan_may_go() -> bool:
 func _tick_fish_gag(delta: float) -> void:
 	if _fish_gag == null: return
 	_fish_gag.advance(delta)
-	if fish_gag_fired or not _skiff.is_fishing_settled() or not has_player_control():
+	if fish_gag_fired or _talk_t > 0.0 or _meeting.riding() or _skiff.is_fetching() or not _skiff.is_fishing_settled() or not has_player_control():
 		return
 	if fish_gag_in_view():
 		_fish_gag_seen += delta
@@ -1076,7 +1071,7 @@ func _fire_fish_gag() -> void:
 	_skiff.flinch(_fish_gag.until_overhead() - .42)        # he hears it break the water and is down under it as it passes
 
 func _collide(p: Vector3) -> Vector3:
-	return _keep_off_logan(_collide_bank(p))
+	return _keep_off_logan(_meeting.funnel(_collide_bank(p)) if _meeting != null else _collide_bank(p))
 
 
 ## H4: Logan is solid. Whatever the bank allows, he (and, riding, the horse's head and neck) stops short of Logan, sliding round him.
@@ -1325,6 +1320,7 @@ func _logan_draws() -> void:
 	_logan_draw_t = 0.0
 	_logan_fired = false
 	_break_off_patch()
+	_meeting.interrupt()
 	_show_blocks_control = true
 	_move_input = Vector2.ZERO
 	set_aim(false)
@@ -1618,15 +1614,16 @@ func _on_horseback() -> bool:
 	return _riding
 
 
+func _on_foot() -> bool:
+	return not _riding and not (_meeting != null and _meeting.riding())
+
+
 ## The boards of Logan's porch and its steps; the shore everywhere else.
 func _foot_surface() -> String:
 	return "wood" if _player_pos.x < -16.0 and _ground_at(_player_pos) > Ep2LakeLandform.drawn_height(_player_pos.x, _player_pos.z) + 0.1 else "dirt"
 
 
 func _mount() -> void:
-	if _trail_board != null and not _board_bid:
-		_board_bid = true
-		_say("LIL BLUNT: " + BOARD_BYE, 5.6)
 	_riding = true
 	_horse_state = "ridden"
 	_mount_from = _player_pos
@@ -2018,9 +2015,6 @@ func _on_horse_patched() -> void:
 	_horse_state = "lead"
 	if _beat == Beat.ROAD:
 		_road_objective()
-		if _road_line_owed:
-			_road_line_owed = false
-			_say_road_line()
 	elif _horse_objective != "":
 		_hud.objective = _horse_objective
 	_horse_objective = ""
@@ -2065,6 +2059,8 @@ func _say_horse_objective() -> void:
 
 ## A shot horse is walked, whatever he presses.
 func _current_speed() -> float:
+	if _meeting.riding():
+		return _meeting.speed() * hit_reaction.speed_scale()
 	return minf(super._current_speed(), LEAD_SPEED) if _horse_state == "led" else super._current_speed()
 
 

@@ -29,6 +29,7 @@ const LINE_STOWED := 0.05
 const FISH_SPOT := Vector3(6.5, -0.15, 26.0)
 const FISH_YAW := -1.28             # boat -Z (his rod) points east over the lake, slightly south: a three-quarter view from the path
 const MODEL := "res://src/episode2/extras/lake/rowing_skiff.glb"
+const SHORE_YAW := 1.75              # boat -Z points at the bank: he fishes facing whoever comes down the path
 const SPLASH := "res://src/episode2/extras/audio/river/body_splash.wav"
 const WATER_Y := -0.18
 const MOOR := Vector3(2.2, -0.15, 13.0)
@@ -279,6 +280,8 @@ func reset_routine() -> void:
 	state = State.MOORED
 	hold_fishing = false
 	_called = false
+	_rest_rod = false
+	_drop_catch()
 	casts = 0
 	_fish_t = 0.0
 	_fish_c = 0.0
@@ -313,6 +316,8 @@ func reset_routine() -> void:
 ## He stays there until `release()`.
 func call_ashore() -> void: _called = true
 func release() -> void: _called = false
+## Somebody talks to him: he winds in and sits with the rod up and the float at its tip until told otherwise.
+func rest_rod(on: bool) -> void: _rest_rod = on
 func is_called() -> bool: return _called
 ## On his feet at the shore, free to be sent somewhere.
 func is_ashore() -> bool: return ready_art and state == State.MOORED
@@ -734,6 +739,7 @@ func _cycle_keys(c: float) -> Array:
 	var tip: float = Ep2MotionTrack.at([[0.0, .62], [.4, .42], [1.0, 2.0], [1.16, 2.0], [1.5, .72], [1.75, .26], [2.5, .30], [CAST_END, .40], [BITE_AT, .40],
 		[STRIKE_AT, .28], [STRIKE_AT + .35, 1.22], [REEL_AT + .3, .92], [REEL_END, .92], [CYCLE_SECONDS, .62]], c)
 	var swing: float = Ep2MotionTrack.at([[0.0, 0.0], [.4, 0.0], [1.0, -.30], [1.16, -.30], [1.6, .03], [2.5, 0.0], [CYCLE_SECONDS, 0.0]], c)
+	if _catch_at != Catch.NONE: tip += .55 * smoothstep(REEL_END - .7, REEL_END + .3, c) * (1.0 - smoothstep(REEL_END + .4, CYCLE_SECONDS, c))
 	if c > REEL_AT and c < REEL_END:
 		tip += .20 * sin((c - REEL_AT) * 2.7) * smoothstep(REEL_AT, REEL_AT + .5, c) * (1.0 - smoothstep(REEL_END - .6, REEL_END, c))
 	elif c > CAST_END and c < BITE_AT:
@@ -747,7 +753,7 @@ func _flex_rod(held: Array) -> void:
 	if state == State.FISH:
 		bend = clampf((float(_cycle_keys(maxf(0.0, _fish_c - .07))[1]) - float(held[1])) * 1.5, -.75, .75)
 		if _fish_c > STRIKE_AT and _fish_c < REEL_END:
-			bend -= (.95 if _fish_on() else .28) * smoothstep(STRIKE_AT, STRIKE_AT + .3, _fish_c) * (1.0 - smoothstep(REEL_END - 1.4, REEL_END - .7, _fish_c))
+			bend -= (1.15 if _catch_at != Catch.NONE else .95 if _fish_on() else .28) * smoothstep(STRIKE_AT, STRIKE_AT + .3, _fish_c) * (1.0 - smoothstep(REEL_END - 1.4, REEL_END - .7, _fish_c))
 	_rod_bend = bend
 	var total: float = 0.0
 	for i in _rod_segments.size(): total += float(i * i)
@@ -755,36 +761,45 @@ func _flex_rod(held: Array) -> void:
 
 
 ## Every second cast something takes it: it fights at the end of the line and throws the hook beside the boat.
-func _fish_on() -> bool: return casts % 2 == 0
+func _fish_on() -> bool: return casts % 2 == 0 and _catch_at == Catch.NONE
 
 
 func _advance_cycle(delta: float) -> void:
 	if _flinch_t >= 0.0: return                              # he forgets the line while something flies over him
-	if _called and _fish_c > CAST_END and _fish_c < REEL_AT:
+	if _called and _catch == null and _fish_c > CAST_END and _fish_c < REEL_AT:
 		_fish_c = REEL_AT
 	var was: float = _fish_c
+	if (_rest_rod or _catch != null) and _catch_at == Catch.NONE:
+		if was < .1:                                        # the float hangs from the tip: he listens, or casts for what he was asked to fetch
+			if _catch == null: return
+			_catch_at = Catch.CAST
+		elif was > CAST_END and was < BITE_AT:
+			_fish_c = BITE_AT
+	elif _catch_at == Catch.HOOKED and was > CAST_END and was < BITE_AT:
+		_fish_c = BITE_AT + .2
 	_fish_c += delta
 	if was < CAST_RELEASE and _fish_c >= CAST_RELEASE:
 		casts += 1
 		_flying = true
 		var land: Vector3 = _cast_mark()
 		_lure_v = (land - _lure) / CAST_FLIGHT + Vector3(0, 4.9 * CAST_FLIGHT, 0)
-	if was < STRIKE_AT and _fish_c >= STRIKE_AT:
+	if was < STRIKE_AT and _fish_c >= STRIKE_AT and _catch_at == Catch.NONE:
 		_touch_water(_lure, 1.2)
 		_plop(_lure, 1.7, -13.0)
-	if _fish_c >= CYCLE_SECONDS or (_called and (_fish_c >= REEL_END or _fish_c < .1)):
-		if _called or (not hold_fishing and _fish_t >= CYCLE_SECONDS * FISH_CYCLES - .1):
+	if _fish_c >= CYCLE_SECONDS or (_called and _catch == null and (_fish_c >= REEL_END or _fish_c < .1)):
+		if _called and _catch == null or (not hold_fishing and _catch == null and _fish_t >= CYCLE_SECONDS * FISH_CYCLES - .1):
 			state = State.UNSETTLE                           # the same chain backwards: rod down, oars out
 			_fish_c = 0.0
 			for i in 2:
 				var sign_side: float = -1.0 if i == 0 else 1.0
 				_oar_from[i] = Vector3(0.0, sign_side * -.32, -sign_side * .24)   # stroke phase 0: the catch he rows on from
 		else:
-			_fish_c -= CYCLE_SECONDS
+			_fish_c = 0.0 if _rest_rod or _catch != null else _fish_c - CYCLE_SECONDS
 
 
 ## Where the float comes down, in the yard: out past the stern, on the water.
 func _cast_mark() -> Vector3:
+	if _catch_at == Catch.CAST: return _catch.position + _catch.basis * CATCH_HOOK
 	var p: Vector3 = boat.transform * Vector3(.25 * sin(casts * 2.1), 0, -CAST_REACH)
 	return Vector3(p.x, WATER_Y, p.z)
 
@@ -1039,6 +1054,25 @@ func _step_line(delta: float) -> void:
 		_lure_v.y -= 9.8 * h
 		if not _flying: _lure_v *= maxf(0.0, 1.0 - (1.2 if waiting else 3.2) * h)
 		var next: Vector3 = _lure + _lure_v * h
+		if _catch_at == Catch.CAST and _flying:
+			_lure = next
+			if _fish_c >= CAST_RELEASE + CAST_FLIGHT: _hook_catch(tip)
+			continue
+		if _catch_at == Catch.HOOKED:
+			if _fish_c < STRIKE_AT:
+				_lure_v = Vector3.ZERO
+				continue
+			_lure_v *= maxf(0.0, 1.0 - 3.0 * h)
+			var bed: float = _catch_floor(next)
+			if next.y <= bed:
+				next.y = bed
+				_lure_v = Vector3(_lure_v.x, 0, _lure_v.z) * maxf(0.0, 1.0 - 4.0 * h)
+			if next.distance_to(tip) > _line_out:
+				next = tip + (next - tip).normalized() * _line_out
+				next.y = clampf(next.y, bed, maxf(bed, tip.y - _line_out * .8))      # a load hangs: it never swings up over the tip
+				_lure_v = ((next - _lure) / h).limit_length(6.0)
+			_lure = next
+			continue
 		if next.y <= WATER_Y and tip.y - _line_out <= WATER_Y:
 			if _flying:
 				_flying = false
@@ -1054,8 +1088,10 @@ func _step_line(delta: float) -> void:
 		_lure = next
 	if _flying: _cast = clampf((_fish_c - CAST_RELEASE) / CAST_FLIGHT, 0.0, .99)
 	elif not waiting: _cast = 0.0
+	_step_catch(delta)
 	_ripple_t -= delta
-	if waiting and _cast >= 1.0 and _ripple_t <= 0.0:
+	if _catch_at != Catch.NONE: pass
+	elif waiting and _cast >= 1.0 and _ripple_t <= 0.0:
 		var nibble: bool = _nibble() > .02
 		_ripple_t = .5 if nibble else 3.4
 		_touch_water(_lure, .55 if nibble else .3)
@@ -1066,9 +1102,104 @@ func _step_line(delta: float) -> void:
 	_draw_line()
 
 
+# --- fetching something off the bank with the rod ------------------------------------------------------------------------------------
+
+enum Catch { NONE, CAST, HOOKED, ABOARD }
+const CATCH_HOOK := Vector3(0, .2, .52)                  # where his hook bites: the horseshoe on the board's nose
+const CATCH_LIES := Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0.9131, 0.4078), Vector3(0, 0.4078, -0.9131)), Vector3(0, .30, -1.48))      # propped on the bow, clear of his boots
+var _rest_rod: bool = false
+var _catch: Node3D = null
+var _catch_at: int = Catch.NONE
+var _catch_bed: Callable
+var _catch_wet: bool = false
+var _catch_lift: float = 0.0
+var _catch_tow := Vector3.RIGHT
+var _catch_k: float = 0.0                                # 0 hanging from the rod .. 1 lying in the boat
+var _catch_from := Transform3D.IDENTITY
+signal caught
+
+
+## Cast for `thing` (a node in this lake's space), hook it, reel it over the water and lay it in the boat. `bed` gives the ground at (x, z).
+func fetch(thing: Node3D, bed: Callable) -> void:
+	_catch = thing
+	_catch_bed = bed
+	_catch_at = Catch.NONE
+	_catch_wet = false
+	_catch_lift = 0.0
+	_catch_k = 0.0
+
+
+func is_fetching() -> bool: return _catch != null
+
+
+## It lies in the boat from the start (he fetched it on an earlier day).
+func stow(thing: Node3D) -> void:
+	if thing.get_parent() != null: thing.get_parent().remove_child(thing)
+	boat.add_child(thing)
+	thing.transform = CATCH_LIES
+
+
+func _drop_catch() -> void:
+	_catch = null
+	_catch_at = Catch.NONE
+
+
+func _hook_catch(tip: Vector3) -> void:
+	_flying = false
+	_cast = 1.0
+	_catch_at = Catch.HOOKED
+	_lure = _catch.position + _catch.basis * CATCH_HOOK
+	_lure_v = Vector3.ZERO
+	_line_out = _lure.distance_to(tip) + .1
+	_catch_tow = _catch.basis.z
+
+
+func _catch_floor(at: Vector3) -> float:
+	return maxf(float(_catch_bed.call(at.x, at.z)) + CATCH_HOOK.y, WATER_Y + .12)
+
+
+## The board follows the hook: round onto the line, down the bank, across the water, up off it under the rod's tip, then into the boat.
+func _step_catch(delta: float) -> void:
+	if _catch == null or _catch_at < Catch.HOOKED: return
+	if _catch_at == Catch.HOOKED and _fish_c >= STRIKE_AT:
+		var tip: Vector3 = _tip()
+		var flat := Vector3(tip.x - _lure.x, 0, tip.z - _lure.z)
+		if flat.length() > .6:
+			_catch_tow = _catch_tow.slerp(flat.normalized(), clampf(delta * 5.0, 0.0, 1.0)).normalized()
+		_catch_lift = move_toward(_catch_lift, smoothstep(.05, .6, _lure.y - _catch_floor(_lure)), delta * 3.0)
+		var a: float = _catch_lift * 1.45
+		var nose: Vector3 = _catch_tow * cos(a) + Vector3.UP * sin(a)
+		var deck: Vector3 = Vector3.UP * cos(a) - _catch_tow * sin(a)
+		_catch.basis = Basis(deck.cross(nose), deck, nose)
+		_catch.position = _lure - _catch.basis * CATCH_HOOK
+		var wet: bool = float(_catch_bed.call(_lure.x, _lure.z)) < WATER_Y and _catch_lift < .3
+		if wet and not _catch_wet:
+			_touch_water(_lure, 2.0)
+			_plop(_lure, .9, -5.0)
+		_catch_wet = wet
+		if wet and _ripple_t <= 0.0:
+			_ripple_t = .16
+			_touch_water(_lure, .9)
+		if _fish_c >= REEL_END + .3:
+			_catch_at = Catch.ABOARD
+			_catch_from = boat.transform.affine_inverse() * _catch.transform
+			_catch.get_parent().remove_child(_catch)
+			boat.add_child(_catch)
+			_catch.transform = _catch_from
+	elif _catch_at == Catch.ABOARD:
+		_catch_k = minf(1.0, _catch_k + delta / 1.1)
+		var e: float = smoothstep(0.0, 1.0, _catch_k)
+		_catch.transform = Transform3D(Basis(_catch_from.basis.get_rotation_quaternion().slerp(CATCH_LIES.basis.get_rotation_quaternion(), e)),
+			_catch_from.origin.lerp(CATCH_LIES.origin, e) + Vector3(0, .25 * sin(PI * e), 0))
+		if _catch_k >= 1.0:
+			rock()
+			_drop_catch()
+			caught.emit()
+
+
 ## How far something under the water is pulling the float down: two nibbles, then the take.
 func _nibble() -> float:
-	if state != State.FISH or _cast < 1.0: return 0.0
+	if state != State.FISH or _cast < 1.0 or _catch_at != Catch.NONE: return 0.0
 	var pull: float = 0.0
 	for at in [8.6, 9.3, 12.4]:
 		pull = maxf(pull, .05 * sin(PI * clampf((_fish_c - float(at)) / .35, 0.0, 1.0)))
@@ -1142,7 +1273,7 @@ func _draw_line() -> void:
 # --- what the lake asks him ---------------------------------------------------------------------------------------------------------
 
 ## Already fishing when Lil Blunt rides back from the ridge: seated at FISH_SPOT, oars shipped, line in the water. No reset to rowing.
-func start_fishing_now() -> void:
+func start_fishing_now(yaw: float = FISH_YAW) -> void:
 	if not ready_art: return
 	reset_routine()
 	hold_fishing = true
@@ -1151,7 +1282,7 @@ func start_fishing_now() -> void:
 	_fish_t = 0.0
 	_fish_c = CAST_END
 	boat.position = FISH_SPOT
-	boat.rotation = Vector3(0.0, FISH_YAW, 0.0)
+	boat.rotation = Vector3(0.0, yaw, 0.0)
 	_rope.hide()
 	_wake.hide()
 	for i in 2:

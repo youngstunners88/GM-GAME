@@ -89,8 +89,10 @@ func _real_frames_at_the_line() -> void:
 		if s._pb_vp != null: s._pb_vp.queue_free()
 		s._pb_id = ""
 	await get_tree().process_frame
-	# Back from the ridge: the ROAD beat's own entry - the road request and Logan's Day-88 line, on one frame.
+	# Back from the ridge and beside Logan: the road request and his Day-88 line, on one frame.
 	lake.call("_on_beat_entered", LogansLakeChamber.Beat.ROAD)
+	lake._player_pos = Vector3(-6.0, 0.0, 27.0)
+	lake._meeting.tick(0.0)
 	check("Logan's Day-88 line is heard (his recorded take) and the room he rides into next (the trail: this run is resumed at the lake) is requested on it", str(s._pb_id) == "lake_trail" and lake._talk_t > 5.0)
 	var line_ms: float = 0.0
 	var line_frames: int = 0
