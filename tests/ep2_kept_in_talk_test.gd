@@ -98,11 +98,15 @@ func _dude() -> void:
 	town._player_pos = yard.dude_position() + Vector3(1.8, 0.0, 0.0)
 	town._player_pos.y = 0.0
 	check("Dude's talk starts", town.start_rig() and yard.conversation_active())
-	var start: float = _gap(yard.dude_position())
-	var far := 0.0
+	# Dude may walk off for the saddle himself: what counts is that no step of Lil Blunt's takes him further away
+	var away := 0.0
 	for goal in [Vector3(30, 0, 0), Vector3(-30, 0, 0), Vector3(0, 0, 30), Vector3(0, 0, -30)]:
-		far = maxf(far, await _run(yard.dude_position() + goal, 1.5, at, yard.conversation_active))
-	check("Dude talks: he cannot leave him, whichever way he runs", far <= maxf(Ep2Interlude.KEEP_R, start) + 0.05, "%.2f m" % far)
+		for i in int(1.5 / DT):
+			if not yard.conversation_active(): break
+			var dude: Vector3 = yard.dude_position()
+			var most: float = maxf(Ep2Interlude.KEEP_R, _gap(dude))
+			away = maxf(away, await _run(dude + goal, DT * 1.5, func() -> Vector3: return dude, yard.conversation_active) - most)
+	check("Dude talks: he cannot leave him, whichever way he runs", away <= 0.05, "%.3f m further by his own feet" % away)
 
 
 func _giant() -> void:
