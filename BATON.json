@@ -1486,7 +1486,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798554897.7437608,
+      "seen": 1798805106.4152102,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
       "since": 1798296450.5199106
     },
@@ -1515,6 +1515,13 @@
       "session": "680e8c40-a885-47d1-a149-38a6d4f422cc",
       "state": "working",
       "at": 1798803138.4736702
+    },
+    "claude/gm27-08": {
+      "brief": "Task: GM27 08, witnesses and fights in the Episode 2 town and stockpile yard. Context: repair packet session 08; yard talk, town people and law reactions exist, no physical NPC fight entry. Constraints: duel lane, law response, one story voice at a time, capped responders, no paid assets. Done: new regression gate passes with argument, unarmed fight, duel and gunfire cases, and pictures from the player's camera.",
+      "holder": "acct-9e9d83",
+      "session": "48d3bc84-0e90-514e-bf67-5c2d6a826bc1",
+      "state": "working",
+      "at": 1798805106.4152138
     }
   },
   "playtest": {
