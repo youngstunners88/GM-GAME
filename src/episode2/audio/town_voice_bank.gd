@@ -37,73 +37,73 @@ const LINES: Dictionary = {
 	"river_lb_board_best": {
 		"speaker": "lil_blunt",
 		"text": "Skateboarding is the best thing ever!",
-		"seconds": 0,
+		"seconds": 2.899042,
 		"start_seconds": 0,
-		"ready": false,
+		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/river_lb_board_best.ogg"
 	},
 	"river_lb_board_wind": {
 		"speaker": "lil_blunt",
 		"text": "Ahh, feel that wind!",
-		"seconds": 0,
+		"seconds": 2.468333,
 		"start_seconds": 0,
-		"ready": false,
+		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/river_lb_board_wind.ogg"
 	},
 	"river_lb_board_free": {
 		"speaker": "lil_blunt",
 		"text": "No reins, no saddle. Just free!",
-		"seconds": 0,
+		"seconds": 3.305,
 		"start_seconds": 0,
-		"ready": false,
+		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/river_lb_board_free.ogg"
 	},
 	"river_lb_board_smooth": {
 		"speaker": "lil_blunt",
 		"text": "Man, she rolls so smooth!",
-		"seconds": 0,
+		"seconds": 2.965333,
 		"start_seconds": 0,
-		"ready": false,
+		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/river_lb_board_smooth.ogg"
 	},
 	"river_lb_board_fast": {
 		"speaker": "lil_blunt",
 		"text": "So fast! So fast! Yeehaw!",
-		"seconds": 0,
-		"start_seconds": 0,
-		"ready": false,
+		"seconds": 3.868292,
+		"start_seconds": 0.03675,
+		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/river_lb_board_fast.ogg"
 	},
 	"river_lb_board_again": {
 		"speaker": "lil_blunt",
 		"text": "Best ride of my life!",
-		"seconds": 0,
+		"seconds": 1.961542,
 		"start_seconds": 0,
-		"ready": false,
+		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/river_lb_board_again.ogg"
 	},
 	"lake_lb_board_offer": {
 		"speaker": "lil_blunt",
 		"text": "Hey Logan, want this board? Two Bitcoin and she's yours.",
-		"seconds": 0,
+		"seconds": 4.305,
 		"start_seconds": 0,
-		"ready": false,
+		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/lake_lb_board_offer.ogg"
 	},
 	"logan_day88_lived": {
 		"speaker": "logan",
 		"text": "Well I'll be. You lived through the battle of the Day 88 Shipment? Your horse found the lake before you did!",
-		"seconds": 0,
+		"seconds": 6.805042,
 		"start_seconds": 0,
-		"ready": false,
+		"ready": true,
 		"path": "res://src/episode2/audio/logan/logan_day88_lived.ogg"
 	},
 	"logan_board_deal": {
 		"speaker": "logan",
 		"text": "Two Bitcoin? Deal. Hold still, I'll reel her in!",
-		"seconds": 0,
+		"seconds": 4.105,
 		"start_seconds": 0,
-		"ready": false,
+		"ready": true,
 		"path": "res://src/episode2/audio/logan/logan_board_deal.ogg"
 	},
 	"trail_lb_start": {

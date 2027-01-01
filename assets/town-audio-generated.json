@@ -7378,5 +7378,113 @@
     "loop": false,
     "model_id": "eleven_text_to_sound_v2",
     "start_seconds": 0
+  },
+  "river_lb_board_best": {
+    "source_hash": "3c2a72edb204279d8e246d412266ae27dea73789eba15ed39d8ff0152ba5612f",
+    "processing_version": 2,
+    "sha256": "d896ef63102e09448cdfd2c656b1a5c0f693149070a4dad994fb1c347c2a83e9",
+    "bytes": 18341,
+    "text": "Skateboarding is the best thing ever!",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 2.899042,
+    "start_seconds": 0
+  },
+  "river_lb_board_wind": {
+    "source_hash": "d5d8d517a6040c1c5e1e735b7652a7a9ad76c218c943e01db8739fd61230e5a3",
+    "processing_version": 2,
+    "sha256": "b15f81cd2f0593577f362d9e74f67764296f3bf5dd76434d8b112b2db20581be",
+    "bytes": 15406,
+    "text": "Ahh, feel that wind!",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 2.468333,
+    "start_seconds": 0
+  },
+  "river_lb_board_free": {
+    "source_hash": "805230866bd9be2d94f6145af8ccb69a6d81a118f78e5180a126f25cda813773",
+    "processing_version": 2,
+    "sha256": "92a15ffbdaebdb9b6a6a422754f602d54283abe0755d3df9041245d29aeb47fa",
+    "bytes": 19050,
+    "text": "No reins, no saddle. Just free!",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 3.305,
+    "start_seconds": 0
+  },
+  "river_lb_board_smooth": {
+    "source_hash": "2e6c39adee3176987cce2a7a2cf77777146317da7095e67b844b8d4655aaaca8",
+    "processing_version": 2,
+    "sha256": "9259e7d1c1f93f0ec6f6990224d6c47778663513917d76b8de131adf265d869d",
+    "bytes": 18195,
+    "text": "Man, she rolls so smooth!",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 2.965333,
+    "start_seconds": 0
+  },
+  "river_lb_board_fast": {
+    "source_hash": "5f61ec676902e66e5746945f22702e404de18120e2ec31025641dca313a8b054",
+    "processing_version": 2,
+    "sha256": "f2b3558872263a94b313c46f73a187b4b185581f9bdbc8895fa717007320c046",
+    "bytes": 21565,
+    "text": "So fast! So fast! Yeehaw!",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 3.868292,
+    "start_seconds": 0.03675
+  },
+  "river_lb_board_again": {
+    "source_hash": "da15512e04c2f67927931fb0301cea61af9ff3518f8c652d02e4bddc047dbc0b",
+    "processing_version": 2,
+    "sha256": "0d714dc8c85301b8233ca701ff7091b9feed1ae783b0f668ec4190518e4ae3fa",
+    "bytes": 12989,
+    "text": "Best ride of my life!",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 1.961542,
+    "start_seconds": 0
+  },
+  "lake_lb_board_offer": {
+    "source_hash": "53b111f1ef11f38d481c629dd0a8706d2f541038712f7246f904ac0ac3ba1e5c",
+    "processing_version": 2,
+    "sha256": "0f525eff22458679d2739b7751325aeb5614f260f55e3365caa8c1f81353800d",
+    "bytes": 23871,
+    "text": "Hey Logan, want this board? Two Bitcoin and she's yours.",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 4.305,
+    "start_seconds": 0
+  },
+  "logan_day88_lived": {
+    "source_hash": "0bab008d919fa1341e856b6b26845322ada77bf34c956258cd4c13df930b3b97",
+    "processing_version": 2,
+    "sha256": "c7b38bafae4cbe244632f7a3956eca01b5db86480f82a399df272af4579c2230",
+    "bytes": 33703,
+    "text": "Well I'll be. You lived through the battle of the Day 88 Shipment? Your horse found the lake before you did!",
+    "speaker": "logan",
+    "voice_id": "01s40UXbrIC3SwHf5nUh",
+    "model_id": "eleven_v4",
+    "seconds": 6.805042,
+    "start_seconds": 0
+  },
+  "logan_board_deal": {
+    "source_hash": "71f388866f15b112b654805ac9200b41603075621aadab1dacb4b414dff01d43",
+    "processing_version": 2,
+    "sha256": "1f22385b140c4f121ece878136f929facda2807795bc5ebe563ba00828cf09d3",
+    "bytes": 20716,
+    "text": "Two Bitcoin? Deal. Hold still, I'll reel her in!",
+    "speaker": "logan",
+    "voice_id": "01s40UXbrIC3SwHf5nUh",
+    "model_id": "eleven_v4",
+    "seconds": 4.105,
+    "start_seconds": 0
   }
 }
