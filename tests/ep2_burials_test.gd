@@ -120,6 +120,18 @@ func _town() -> void:
 	check("nobody fetches them while the Sheriff is at it", dead.phase == "home" and a.visible and b.visible, law.law_state)
 	law._enter_cell()
 	check("the undertaker, his man and one cart are there", dead.men.size() == 2 and dead.cart != null)
+	_run(func() -> bool: return false, 0.5)
+	var man: Node3D = dead.men[0]
+	var from: Vector3 = man.position + dead.cart_xform().basis.x * 3.0 + Vector3.UP * 1.3
+	var struck: Dictionary = law.trace(from, (man.position + Vector3.UP * 1.1 - from).normalized())
+	check("a round at the undertaker is a round at a man, and the law's business", struck.get("id") == "undertaker" and struck.get("kind") == "story", str(struck.get("kind")))
+	law._set_state("idle")
+	town._player_pos = dead.cart_xform() * Vector3(0.1, 0.0, -1.0)
+	_run(func() -> bool: return false, 0.5)
+	var me: Vector3 = dead.cart_xform().affine_inverse() * town._player_pos
+	check("nobody stands inside their cart", absf(me.x) > 1.0 or me.z < -2.9 or me.z > 2.6, str(me))
+	town._player_pos = Vector3(2.0, 0.0, 1392.0)
+	law._enter_cell()
 	_run(func() -> bool: return dead.phase == "collect")
 	check("one goes out for the nearer of them once he is locked up", dead.phase == "collect" and dead.target == "town_rancher", "%s %s" % [dead.phase, dead.target])
 	check("...and no wall is in the way of it", _clear(dead.way), str(dead.way.size()))
