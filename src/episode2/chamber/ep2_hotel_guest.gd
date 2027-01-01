@@ -1,9 +1,9 @@
 class_name Ep2HotelGuest
 extends RefCounted
 ## One window woman of the Grand Hotel once Lil Blunt has chosen her: she takes the Bitcoin from his hand, tucks it in her blouse, walks to
-## Room 2 and sits on the bed until the night is slept. Then she gets up and walks back to her window. All positions are the hotel's own.
+## Room 2 and sits on the bed until the night is slept. Then she gets up, goes to wash (Ep2BathTrip) and walks back to her window. All positions are the hotel's own.
 
-enum Stage { HOME, TAKE, WAIT, WALK, SETTLE, LOWER, SEATED, RISE, RETURN }
+enum Stage { HOME, TAKE, WAIT, WALK, SETTLE, LOWER, SEATED, RISE, RETURN, BATH }
 
 const F := Ep2GrandHotel.FLOOR_UP
 const PACE := 0.85                                # m/s, an easy stroll
@@ -40,6 +40,8 @@ var _can_sit: bool = false
 var pats: int = 0                                 # times she has patted the bed for him
 var _pat_left: float = 0.0
 var _cloth: Array = []                            # [mesh, surface, its own material, the draped one]
+var hair: Node3D = null                           # the loose strands of a night, shown until she has washed
+var _bathing: bool = false                        # when she rises it is for the bathhouse, not her window
 
 
 func _init(who: Ep2TownFolk, at_window: int) -> void:
@@ -160,10 +162,31 @@ func _drape(k: float) -> void:
 		(row[3] as ShaderMaterial).set_shader_parameter("on", k)
 
 
-## The night is over: up, and back to her window.
-func dismiss() -> void:
+## Her hair, out of place or tidy.
+func set_messy(on: bool) -> void:
+	if on and not is_instance_valid(hair):
+		hair = Ep2MessyHair.make(folk)
+	if is_instance_valid(hair):
+		hair.visible = on
+
+
+func messy() -> bool:
+	return is_instance_valid(hair) and hair.visible
+
+
+## The night is over: up, and back to her window, or (`to_wash`) up and waiting to go to the bathhouse from Room 2.
+func dismiss(to_wash: bool = false) -> void:
+	_bathing = to_wash
+	if to_wash and stage in [Stage.TAKE, Stage.WAIT, Stage.WALK, Stage.SETTLE]:
+		_drop_coin()                                   # she had not sat down yet: she is in Room 2 when the light comes back
+		tucked = has_coin
+		folk.stop()
+		folk.hold_clip("Idle")
+		folk.place(SEATS[seat][0])
+		stage = Stage.BATH
+		return
 	match stage:
-		Stage.HOME, Stage.RETURN:
+		Stage.HOME, Stage.RETURN, Stage.BATH:
 			return
 		Stage.LOWER, Stage.SEATED:
 			stage = Stage.RISE
@@ -248,12 +271,34 @@ func tick(delta: float, him: Vector3, others: Array) -> void:
 		Stage.RISE:
 			_seat_height(1.0 - clampf(_t / Ep2SeatPose.MOVE_S, 0.0, 1.0))
 			if _t >= Ep2SeatPose.MOVE_S:
-				_go_home()
+				if _bathing:
+					stage = Stage.BATH
+					folk.hold_clip("Idle")
+				else:
+					_go_home()
 		Stage.RETURN:
 			if _advance(him, others):
-				stage = Stage.HOME
-				has_coin = false
-				folk.hold_clip("Idle")
+				at_home()
+
+
+func at_home() -> void:
+	stage = Stage.HOME
+	has_coin = false
+	folk.hold_clip("Idle")
+
+
+## For Ep2BathTrip: from her place in Room 2 to the stair head, and from the stair head back to her window.
+func bath_way_out() -> Array:
+	var mark: Vector3 = SEATS[seat][0]
+	return [Vector3(1.35, F, mark.z + 0.3), Vector3(1.7, F, -6.45), Vector3(2.95, F, -6.35), Vector3(2.95, F, -5.8)]
+
+
+func bath_way_back() -> Array:
+	var way: Array = route(window, seat)
+	way = way.slice(0, way.find(Vector3(0.6, F, -5.4)) + 1)
+	way.reverse()
+	way.append(home())
+	return way
 
 
 func _seat_height(k: float) -> void:

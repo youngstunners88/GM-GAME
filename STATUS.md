@@ -1,5 +1,13 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-02 Your Grand Hotel note** (ready, ships on the next train; not founder-verified).
+  - **Room 1's door is always there:** it stands open in the doorway and swings shut from there. Before, it lay flat on the corridor wall, hidden from inside the parlour.
+  - **Half a Bitcoin buys a moment, not a night:** new words for the offer, prompt, toast and Daisy. Lil Blunt now says he feels alive.
+  - **Both parlour girls go to the wash house** and come back.
+  - **The window women you chose wash first next morning,** with hair out of place until they have. One, two or all three.
+  - **All three:** Lil Blunt has a new line about becoming a Goldmine Town resident.
+  - **Not checked:** a browser, a phone, or by ear.
+
 - **2027-01-01 Your note about bodies and the cemetery** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-01_bodies_cemetery/`.
   - **The body goes, the blood stays.** An undertaker in black and his helper come from behind the church with a donkey cart. They wrap the dead man in canvas, carry him to the cart on a stretcher and drive him out of town.
   - **The cemetery** is past the auction house, on the side the train is on: arch, fence, old graves and a bare tree. Turn left at the CEMETERY sign just before the auction gate; you can ride or walk in.
