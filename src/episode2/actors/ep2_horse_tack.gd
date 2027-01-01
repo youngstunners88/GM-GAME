@@ -142,16 +142,16 @@ func draw() -> void:
 		var line: float = bit.distance_to(end)
 		var hang: Vector3 = bit.lerp(end, 0.5) - Vector3.UP * clampf(0.36 - 0.12 * line, 0.05, 0.3)
 		var neck: Vector3 = (on * Vector3(NECK.x, NECK.y, NECK_MID + side * NECK.z)).lerp(head * Vector3(NECK.x, NECK.y, NECK_MID + side * NECK.z), 0.35)
-		_strap([bit, bit.lerp(neck, 0.5).lerp(hang, beside) - Vector3.UP * 0.03, neck.lerp(hang, beside), end], Vector3(0.0, 0.0, side))
+		strap(_reins, [bit, bit.lerp(neck, 0.5).lerp(hang, beside) - Vector3.UP * 0.03, neck.lerp(hang, beside), end], Vector3(0.0, 0.0, side))
 	if show:
 		# what is left over hangs out of the fist, or down the near side from the horn
 		var out: Vector3 = (Vector3.DOWN * 0.8 + Vector3(-0.25, 0.0, -0.5)) * LOOP
-		_strap([grip, grip + through * 0.05 * held + Vector3(0.0, 0.0, -0.05), grip + out + Vector3(0.05, 0.0, 0.0), grip + out * 1.25], Vector3(0.0, 0.0, -1.0))
+		strap(_reins, [grip, grip + through * 0.05 * held + Vector3(0.0, 0.0, -0.05), grip + out + Vector3(0.05, 0.0, 0.0), grip + out * 1.25], Vector3(0.0, 0.0, -1.0))
 		_reins.surface_end()
 
 
-## One strap along a cubic through four control points, its flat face toward `face`.
-func _strap(c: Array, face: Vector3) -> void:
+## One strap in the open surface of `into`, along a cubic through four control points, its flat face toward `face`.
+static func strap(into: ImmediateMesh, c: Array, face: Vector3) -> void:
 	var last: Array = []
 	for k in PARTS + 1:
 		var u: float = float(k) / PARTS
@@ -165,8 +165,8 @@ func _strap(c: Array, face: Vector3) -> void:
 			for s in 4:
 				var e: int = (s + 1) % 4
 				for v in [last[s], ring[e], ring[s], last[s], last[e], ring[e]]:
-					_reins.surface_set_normal(out[s])
-					_reins.surface_add_vertex(v)
+					into.surface_set_normal(out[s])
+					into.surface_add_vertex(v)
 		last = ring
 
 

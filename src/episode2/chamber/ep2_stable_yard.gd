@@ -129,6 +129,7 @@ var obstacles: Array = []                     # what stands still in the yard, f
 var rider: Ep2DudeRider = null
 var hand: Ep2StableHand = null
 var sale: Ep2SaddleSale = null                # the saddle that goes with the sold horse
+var work: Ep2WorkHorse = null                 # the horse he lends the Stockpile
 var _sounds: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 var _referred: bool = false
@@ -209,6 +210,7 @@ static func build_sliced(parent: Node3D, props: Array, walls: Array, yard: Ep2St
 		yard.hand = Ep2StableHand.hire(yard, yard.actors[1])
 		if Ep2Slice.due(): await Ep2Slice.next()
 		yard.sale = Ep2SaddleSale.open(yard, props)
+		yard.work = Ep2WorkHorse.open(yard, props)
 
 
 func _part(parent: Node3D, label: String, at: Vector3, size: Vector3, mat: Material) -> MeshInstance3D:
@@ -592,6 +594,7 @@ func _on_horse_died(_at: Vector3, index: int) -> void:
 		_dismount_dead_horse(horse)
 	Ep2CreatureHealth.topple(horse, Ep2TownLife.DEAD_ROLL, 0.0, Ep2TownLife.DEAD_LYING_Y)
 	_remove_solid(horse)
+	if work != null: work.horse_died(index)
 	if index == _drink_horse:
 		_drink_left = 0.0
 		_drink_next = _time + 22.0
@@ -803,7 +806,7 @@ func nearest_horse(player: Vector3) -> int:
 	var best: int = -1
 	var best_d: float = CHOOSE_RADIUS
 	for i in horses.size():
-		if not _horse_alive(i) or (i == 0 and is_dude_riding()):
+		if not _horse_alive(i) or (i == 0 and is_dude_riding()) or work != null and work.has(i):
 			continue
 		var d: float = player.distance_to(horses[i].global_position)
 		if d < best_d:
@@ -843,6 +846,7 @@ func mark_ridden(i: int) -> void:
 	_rail_horse = i
 	_taken = i
 	if sale != null: sale.gone()
+	if work != null: work.settle()
 
 
 ## Lil Blunt has ridden this one away (or is on it now).
@@ -923,6 +927,7 @@ func step(delta: float, player: Vector3, quiet: bool = false) -> void:
 	_quiet = quiet
 	_talk_cd = maxf(0, _talk_cd - delta)
 	prepare_patch_step()
+	if work != null: work.step(delta, player)
 	# Offscreen routines tick at2Hz; nearby people and animals retain full rate.
 	_distant_dt += delta
 	if player.distance_to(STABLE_POS) > 150.0 and _distant_dt < 0.5: return
@@ -949,8 +954,9 @@ func step(delta: float, player: Vector3, quiet: bool = false) -> void:
 				_sfx3d("horse_whinny" if _horse_sound_index % 3 == 0 else "horse_snort", horses[i].position + Vector3(0,1.5,0), -4.0, 55.0)
 			_horse_sound_index += 1
 			_horse_sound_left = 9.0 + float((_horse_sound_index * 7) % 8)
-	for ap in _horse_anims:
-		(ap as AnimationPlayer).advance(dt if not quiet else 0.0)
+	for i in _horse_anims.size():
+		if work != null and work.away() and work.has(i): continue      # out of the yard it moves in its own time
+		(_horse_anims[i] as AnimationPlayer).advance(dt if not quiet else 0.0)
 	# hands, feet and seat go on last, over where the horses have moved to
 	var seen: bool = player.distance_to(STABLE_POS) < 90.0
 	if hand != null:
@@ -960,6 +966,7 @@ func step(delta: float, player: Vector3, quiet: bool = false) -> void:
 	elif actors.size() > 1: _tick_routine(1, 0.0 if quiet else dt)
 	_seat_dude(dt if not quiet else 0.0, seen)
 	if sale != null: sale.pose(seen)
+	if work != null and (sale == null or not sale.dude_hands_full()): work.pose(dt if not quiet else 0.0, seen)
 	for entry in _solids:
 		var p: Vector3 = (entry[0] as Node3D).position
 		(entry[1] as Array)[0] = Vector2(p.x, p.z)
@@ -1009,7 +1016,10 @@ func _tick_dude(delta: float, player: Vector3, quiet: bool) -> void:
 			dude.stop()
 			_advance_folk(dude, delta)
 		return
-	if sale != null and sale.tick(delta, player): return
+	if sale != null and sale.tick(delta, player):
+		if work != null: work.drop()
+		return
+	if work != null and work.tick_dude(delta, player): return
 	if _ride_state in ["", "to_horse"] and (_conv_active or caller == Vector3.INF and player.distance_to(dude.position) < 3.0):
 		if _ride_state == "to_horse":
 			_ride_state = ""
@@ -1131,7 +1141,7 @@ func _seat_dude(delta: float, seen: bool) -> void:
 	_ride_sway = move_toward(_ride_sway, 1.0 if walking else 0.0, delta * 1.6)
 	if _dude_gesture != null:
 		_dude_gesture.mounted = _ride_state == "ride"
-		_dude_gesture.occupied = _ride_state in ["mount", "dismount"] or sale != null and sale.dude_hands_full()
+		_dude_gesture.occupied = _ride_state in ["mount", "dismount"] or sale != null and sale.dude_hands_full() or work != null and work.hands_full()
 	rider.attend = move_toward(rider.attend, 1.0 if _conv_active and _ride_state == "ride" else 0.0, delta / 0.7)
 	rider.attend_at = _last_player
 	if weight > 0.0:
@@ -1371,6 +1381,9 @@ func snapshot() -> Dictionary:
 			var l: Dictionary = _leads[i]
 			horse_state.append({"pos": l["to"], "yaw": l["yaw"], "clip": l["clip"], "speed": 1.0})
 			continue
+		if work != null and work.has(i):      # the save knows whether it is out; anywhere else it is on its own ground
+			horse_state.append({"pos": HORSES[i][0], "yaw": HORSES[i][1], "clip": HORSES[i][2], "speed": 1.0})
+			continue
 		horse_state.append({"pos": horses[i].position, "yaw": horses[i].rotation.y,
 			"clip": (_horse_anims[i] as AnimationPlayer).current_animation,
 			"speed": (_horse_anims[i] as AnimationPlayer).speed_scale})
@@ -1464,6 +1477,7 @@ func restore(data: Dictionary) -> void:
 	hay_bales_moved = int(chore.get("bales", 0))
 	if hand != null: hand.restore(chore.get("hand", {}))
 	if sale != null: sale.restore(data.get("saddle", {}))
+	if work != null: work.settle()
 	for f in actors: f.clip_blend = CLIP_BLEND
 	var drink: Dictionary = data.get("drink", {})
 	_drink_next = float(drink.get("next", 16.0))

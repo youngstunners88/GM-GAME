@@ -3,6 +3,7 @@ extends RefCounted
 ## clear, says his piece and goes home. Whenever Lil Blunt has business with that person he waits outside, or, already in the room, breaks
 ## off, steps aside and picks up again afterwards.
 
+const DEAL := preload("res://src/episode2/extras/stockpile/yard_deal.gd")
 const WHO := {
 	"minister": {"piece": "Bldg_Certificates", "hold": Vector3(-1.9, 0.0, 4.7), "in": [Vector3(0.0, 0.0, 4.3), Vector3(0.0, 0.0, 1.0), Vector3(0.0, 0.0, -1.1)],
 		"stand": Vector3(1.3, 0.0, -3.55), "aside": Vector3(2.9, 0.0, -1.6), "counter": Vector3(0.6, 0.0, -3.4), "talk": [16.0, 26.0]},
@@ -38,12 +39,16 @@ var _greeted: bool = false
 var _host_t: float = 0.0
 var _answered: String = ""
 var _rng: RandomNumberGenerator = null
+var deal: RefCounted = null               # what he and Dude have to settle
 
 
 func open(p_town: Node, who: String, rng: RandomNumberGenerator) -> void:
 	town = p_town
 	to = who
 	_rng = rng
+	if who == "dude":
+		deal = DEAL.new()
+		deal.town = p_town
 	need = rng.randf_range(WHO[who].talk[0], WHO[who].talk[1])
 
 
@@ -103,6 +108,25 @@ func in_place() -> bool:
 	return town._stable_yard._ride_state == "" and not town._stable_yard.is_dude_riding()
 
 
+## He has one of Dude's horses on a rope.
+func leading(m: Node3D) -> bool:
+	return deal != null and town._stable_yard != null and deal.leading(m)
+
+
+func horse() -> Ep2WorkHorse:
+	return deal.horse() if deal != null else null
+
+
+## How a horse let go of at `from` finds its way back to Dude's yard.
+func horse_way(from: Vector3) -> Array:
+	var gate: Array = WHO.dude["in"].map(at)
+	if from.x < -4.4 and from.z < 1245.0:
+		return []
+	if from.z > ROAD[0].y:
+		return street(from, gate[0]) + [gate[1]]
+	return ROAD.filter(func(p: Vector2) -> bool: return p.y < from.z - 1.0).map(func(p: Vector2) -> Vector3: return Vector3(p.x, 0.0, p.y)) + gate
+
+
 func way_in() -> Array:
 	return WHO[to]["in"].map(at) + [at(WHO[to].stand)]
 
@@ -146,6 +170,10 @@ func clear_for(delta: float) -> float:
 
 ## Turn and turn about across the counter. `voice` says his line for him; without lines he talks for as long as it takes to make a point.
 func take_turns(m: Node3D, voice: RefCounted, delta: float) -> void:
+	if deal != null:
+		deal.step(m, at(WHO[to].stand), voice, delta)
+		mine = deal.his_turn()
+		return
 	_turn -= delta
 	if _turn > 0.0:
 		return
@@ -161,11 +189,17 @@ func take_turns(m: Node3D, voice: RefCounted, delta: float) -> void:
 
 ## He has said it all and had his answer.
 func finished() -> bool:
+	if deal != null:
+		return deal.over()
 	return said > need if lines.is_empty() else line >= lines.size() and not mine and _turn < 0.3
 
 
 ## Broken off: he will begin that line again.
 func break_off() -> void:
+	if deal != null:
+		deal.break_off()
+		mine = false
+		return
 	if mine and line > 0 and line <= lines.size() and _turn > 0.4:
 		line -= 1
 	mine = false
@@ -197,7 +231,7 @@ func host_hears(m: Node3D, delta: float, talking: bool) -> void:
 	if not _greeted:
 		_greeted = true
 		h.gesture("Greet")
-	elif _host_t <= 0.0:
+	elif not talking and _host_t <= 0.0:                          # his hands speak on his own turn
 		_host_t = _rng.randf_range(5.0, 9.0)
 		h.gesture("Point" if to == "minister" else "Talk")
 
