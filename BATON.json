@@ -5,11 +5,26 @@
   "session": "github-robot",
   "seen": 1798807469.7964718,
   "lease_until": 1798811969.7964718,
-  "train": "claude/train-20270101-1259-d74e9dfc",
+  "train": "claude/train-20270101-1313-eaa4444f",
   "auto": {
-    "held": {},
+    "held": {
+      "claude/gm27-05": {
+        "mark": "d4b41c2fd4f1633133b347c09dfb76eb47affc97",
+        "why": "conflicts in src/episode2/chamber/gold_town.gd",
+        "master": "d74e9dfc77828a3587b02978da98c0573bbaefb9"
+      }
+    },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20270101-1313-eaa4444f",
+      "sha": "eaa4444f23a3771e55116e3f8fdb79e6e7b0fa1b",
+      "aboard": [
+        [
+          "claude/gm27-09",
+          "3b5a09768b50f7d04e1fd9958b5ec6a3bac1d074"
+        ]
+      ]
+    },
     "landed": {
       "sha": "d74e9dfc77828a3587b02978da98c0573bbaefb9",
       "branches": [
