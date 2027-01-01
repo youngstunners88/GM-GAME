@@ -1,7 +1,6 @@
 extends RefCounted
-## Two townsmen who fall out. They meet and argue; that is between the two of them. If it comes to blows, the people who can see it are
-## called on once: an able one goes in to part them, a few others come closer to root or to watch, each from a place of their own. When it
-## is over everyone goes back to what they were doing. Gunfire, the draw and the story end it at once.
+## Two townsmen fall out: an argument stays between the two; a fist fight calls on the people who can see it, once, to part them, root or watch.
+## Afterwards everyone returns to what they were doing; gunfire, the draw and the story end it at once.
 ## `crowd` is the Ep2TownPeople this belongs to; one quarrel at a time.
 
 const POSE := preload("res://src/episode2/actors/ep2_fight_pose.gd")
