@@ -13,7 +13,7 @@ Read `.claude/skills/ep2-world-sanity-guard/SKILL.md` first: it is the skill he 
 | K1 Inferno's texture (repeat of J1) | `src/episode2/actors/ep2_bull_hero.gd`, the Bull GLB textures | OPEN |
 | K2 nobody walks through anybody | `src/episode2/actors/ep2_actor.gd` (solid bodies), `smelting_facility.gd` (seat crate), `gold_town.gd`, `ep2_bear_brain.gd` | `tests/ep2_fix5_solid_bodies_test.tscn` |
 | K3 the world after mounting at Dude's (repeat of G6/J13) | `lake_trail.gd` `adopt_departure`, `ep2_session_root.gd` | OPEN |
-| K4 Sheriff greets in the doorway; Holstein cow moos as it is taken; its friend watches the sky | `gold_town.gd` (STREET), `ep2_ufo_abduction.gd`, `tools/ep2_blender/build_ufo_cow.py` | `tests/ep2_sheriff_greet_test.tscn`, `tests/ep2_ufo_cow_test.tscn` |
+| K4 Sheriff turns to him in the doorway, speaks once he is inside (`ep2-talk-starts-inside`); Holstein cow moos as it is taken; its friend watches the sky | `gold_town.gd` (STREET), `ep2_ufo_abduction.gd`, `tools/ep2_blender/build_ufo_cow.py` | `tests/ep2_sheriff_greet_test.tscn`, `tests/ep2_ufo_cow_test.tscn` |
 | K5 Dude's face (repeat of H1) | `tools/ep2_blender/dude_face_repair.py` | OPEN |
 | K6 no bricks on the mountains | `ep2_gold_town.gd` (`DESERT_ROCK_TEX`), `tools/ep2_forge/make_desert_rock_tex.py` | capture |
 | K7 outlaw horses, trail controls, hoof sounds, walk-past pickup | `lake_trail.gd`, `src/episode2/art/ep2_hoof_sound.gd`, `auction_road.gd` | `tests/ep2_fix5_trail_test.tscn`, `tests/ep2_weapon_drops_test.tscn` |

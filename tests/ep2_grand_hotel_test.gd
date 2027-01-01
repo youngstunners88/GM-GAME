@@ -210,7 +210,7 @@ func _dialogue_priority() -> void:
 	c._advance_to(c.Beat.MINISTER2)
 	c._minister2_said = false
 	c._show_active = false
-	c._player_pos = Ep2GoldTown.local_to_world("Bldg_Certificates", Vector3(0.0, 0.0, -1.0))
+	c._player_pos = Ep2GoldTown.local_to_world("Bldg_Certificates", Vector3(0.0, 0.0, -2.0))
 	c.step(DT)
 	check("Mike Dean starts the second Claims Office scene without the active street line",
 		c._minister2_said and c._show_active and c._at_claim_office() and lot._foreground_speech and not sitter.voice.playing)

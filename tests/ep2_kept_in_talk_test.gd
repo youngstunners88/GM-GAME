@@ -28,6 +28,7 @@ func _ready() -> void:
 	await _man("Rich", "Bldg_Armory", town._rich, func() -> void: town._speak("town_trade_00"))
 	await _dude()
 	await _giant()
+	await _office_visits()
 	# Finish the previous fixture before testing Inferno in isolation.
 	town._listen_until = 0.0
 	town._bull_task = "to_bar"
@@ -117,6 +118,87 @@ func _giant() -> void:
 	var start: float = _gap(at.call())
 	var far: float = await _run(Ep2GoldTown.door_world("Bldg_C", 7.0), 3.0, at)
 	check("the giant speaks: running for the door does not take him away", far <= maxf(Ep2Interlude.KEEP_R, start) + 0.05, "%.2f m from %.2f" % [far, start])
+
+
+## Both office talks, twice over (the second time the visit is begun afresh): outside nobody speaks to him and his feet are his own;
+## inside he may walk up to the speaker, not out; after the last line he goes.
+func _office_visits() -> void:
+	if AudioManager.is_voice_playing(): AudioManager._voice_player.stop()
+	town._assay._line = ""
+	for again in 2:
+		for visit: int in [town.Beat.STREET, town.Beat.MINISTER2]:
+			await _office_visit(visit, "%s%s" % ["the Sheriff's visit" if visit == town.Beat.STREET else "Mike Dean's visit", ", again" if again == 1 else ""])
+	town._show_active = false
+	town._keep_until = 0.0
+	town._listen_until = 0.0
+	town._advance_to(town.Beat.STABLES)
+
+
+func _office(x: float, z: float) -> Vector3:
+	return Ep2GoldTown.local_to_world("Bldg_Certificates", Vector3(x, 0.0, z))
+
+
+func _in_talk(visit: int) -> bool:
+	return town._show_active or town._beat != visit
+
+
+func _office_visit(visit: int, name_: String) -> void:
+	var said: Array = []
+	var hear := func(id: String) -> void: said.append(id)
+	town._show_active = false
+	town._keep_until = 0.0
+	town._listen_until = 0.0
+	town._beat = visit
+	town._minister2_said = false
+	town._minister.position = _office(GoldTownChamber.MINISTER_DESK.x, GoldTownChamber.MINISTER_DESK.z)
+	town.line_spoken.connect(hear)
+	var spoken_out := false
+	var held_out := false
+	for way: Array in [[_office(-3.0, 3.0), _office(-3.0, -2.0)], [_office(3.0, 0.6), _office(-3.0, 0.6)], [_office(0.0, 3.0), _office(0.0, -0.3)], [_office(0.0, -0.3), _office(0.0, 3.0)]]:
+		town._player_pos = way[0]
+		for i in 60:
+			var d: Vector3 = way[1] - town.get_player_position()
+			town._look_yaw = atan2(d.x, d.z)
+			town.set_move_input(Vector2(0.0, 1.0) if Vector2(d.x, d.z).length() > 0.1 else Vector2.ZERO)
+			town.step(DT)
+			spoken_out = spoken_out or _in_talk(visit)
+			held_out = held_out or town._elapsed < town._listen_until or town.look_goal_on()
+			if i % 20 == 0: await get_tree().process_frame
+	check("%s: side wall, porch and doorway, nobody speaks to him" % name_, not spoken_out, str(said))
+	check("%s: ...nor takes his feet or his eye" % name_, not held_out)
+	town._player_pos = _office(0.0, 2.0)
+	var began: float = INF
+	for i in 120:
+		town._look_yaw = atan2((_office(0.0, -4.0) - _office(0.0, 2.0)).x, (_office(0.0, -4.0) - _office(0.0, 2.0)).z)
+		town.set_move_input(Vector2(0.0, 1.0))
+		town.step(DT)
+		if _in_talk(visit):
+			began = town._office_z(town.get_player_position())
+			break
+	check("%s: the talk begins inside, clear of the door" % name_, began <= GoldTownChamber.OFFICE_ENTER_Z + 0.01, "z %.2f" % began)
+	var far_out: float = began
+	var n := 0
+	while town._show_active and n < 9000:
+		var d: Vector3 = _office(0.0, 6.0) - town.get_player_position()
+		town._look_yaw = atan2(d.x, d.z)
+		town.set_move_input(Vector2(0.0, 1.0), true)
+		town.step(DT)
+		if town._show_active: far_out = maxf(far_out, town._office_z(town.get_player_position()))
+		n += 1
+		if n % 30 == 0: await get_tree().process_frame
+	check("%s: running for the door through every line, he stays in" % name_, n < 9000 and far_out <= GoldTownChamber.OFFICE_KEEP_Z, "z %.2f after %.0f s" % [far_out, n * DT])
+	await _run(_office(0.0, 6.0), 4.0, func() -> Vector3: return town.get_player_position())
+	check("%s: ...and walks out when it is over" % name_, town._office_z(town.get_player_position()) > 1.0, "z %.2f" % town._office_z(town.get_player_position()))
+	town._keep_until = 0.0
+	town._listen_until = 0.0
+	town._player_pos = _office(0.0, -1.7)
+	town._speak("vo_sheriff_1")
+	town._keeps("minister", 6.0)
+	var was: float = _gap(town._minister.global_position)
+	await _run(_office(0.6, -4.0), 2.0, func() -> Vector3: return town._minister.global_position)
+	var now: float = _gap(town._minister.global_position)
+	check("%s: while Mike Dean speaks he may walk up to him" % name_, now < was - 0.5 and now > GoldTownChamber.TALK_R - 0.3, "%.2f -> %.2f m" % [was, now])
+	town.line_spoken.disconnect(hear)
 
 
 ## A line from anybody else holds nobody, and a man heard from across the street does not either.

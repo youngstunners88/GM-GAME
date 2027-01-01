@@ -149,7 +149,13 @@ func _ready() -> void:
 	c.set_move_input(Vector2.ZERO)
 	var lp: Vector3 = Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_Certificates")).affine_inverse() * c.get_player_position()
 	_check("the office front wall is solid beside the door", lp.z > -0.05, "local z %.2f" % lp.z)
-	# The wall probe is inside the greeting radius. Test before walking back from the street.
+	_run(c, 2.0)
+	_check("nobody speaks to him through the front wall", c.get_beat_name() == "STREET" and not said.has("vo_sheriff_1"), c.get_beat_name())
+	c._player_pos = Ep2GoldTown.DROP_POINT + Vector3(-2.2, 0.0, 0.6)
+	# ---- the office
+	var at_door: bool = _walk_to(c, Ep2GoldTown.door_world("Bldg_Certificates", 1.2))
+	_check("nobody speaks to him on the porch", c.get_beat_name() == "STREET" and not said.has("vo_sheriff_1"), c.get_beat_name())
+	_walk_to(c, Ep2GoldTown.door_world("Bldg_Certificates", -2.2), 4.0)
 	_check("the Sheriff starts his greeting", _until(c, 5.0, func(): return said.has("vo_sheriff_1")))
 	var listening_at := c.get_player_position()
 	var listening_yaw := c._look_yaw
@@ -159,9 +165,6 @@ func _ready() -> void:
 	_run(c, 0.25)
 	c.walk_stop()
 	_check("cannot run or jump during the greeting", c.get_player_position().is_equal_approx(listening_at) and not c.jump())
-	c._player_pos = Ep2GoldTown.DROP_POINT + Vector3(-2.2, 0.0, 0.6)
-	# ---- the office
-	var at_door: bool = _walk_to(c, Ep2GoldTown.door_world("Bldg_Certificates", 1.2))
 	_walk_to(c, Ep2GoldTown.local_to_world("Bldg_Certificates", GoldTownChamber.OFFICE_SPOT), 4.0)
 	_check("he walks in through the open office door", at_door and c.get_beat_name() == "OFFICE", c.get_beat_name())
 	_check("-> OFFICE: the sheriff is behind the counter", c.get_beat_name() == "OFFICE" and c.get_minister() != null and c.get_sheriff().position.distance_to(Ep2GoldTown.local_to_world("Bldg_Certificates", GoldTownChamber.SHERIFF_OFFICE_AT)) < 0.3, c.get_beat_name())
@@ -576,7 +579,7 @@ func _ready() -> void:
 	_until(c, 40.0, func(): return not mike.is_walking())
 	_check("Mike Dean has walked back behind his counter", (office_xf.affine_inverse() * mike.position).z < -3.0, str(office_xf.affine_inverse() * mike.position))
 	var to_office: bool = _walk_to(c, Ep2GoldTown.door_world("Bldg_Certificates", 1.5), 40.0)
-	# Mike starts speaking as soon as the player crosses the threshold.
+	_check("Mike Dean says nothing while he is outside", not c._minister2_said)
 	var into_office := Ep2GoldTown.door_world("Bldg_Certificates", -3.0) - c.get_player_position()
 	c._look_yaw = atan2(into_office.x, into_office.z)
 	c.set_move_input(Vector2(0, 1))
@@ -588,7 +591,8 @@ func _ready() -> void:
 	_check("can turn during Mike Dean's greeting", c._look_yaw != listening_yaw)
 	_run(c, 0.25)
 	c.walk_stop()
-	_check("held forward stops at Mike Dean's greeting", c.get_player_position().is_equal_approx(listening_at))
+	_check("during Mike Dean's greeting he can only come nearer, and not jump", not c.jump()
+		and c.get_player_position().distance_to(mike.position) <= listening_at.distance_to(mike.position) + 0.01)
 	var m2_budget: float = 6.0
 	for line in GoldTownChamber.MINISTER2_LINES:
 		m2_budget += Ep2TownVoiceBank.seconds(Ep2TownVoiceBank.id_for(c._town_speaker(str(line[0])), str(line[1]))) + 4.0

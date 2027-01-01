@@ -151,10 +151,11 @@ const LICENSE_WALL_STEP := 0.58                           # along the wall
 const LICENSE_WALL_RISE := 0.08                           # the slight diagonal, rising to the top tier
 const MINISTER_DESK := Vector3(0.6, 0.0, -5.7)          # Minister Mike Dean behind the certificate counter, the certificate book open
 const SHERIFF_OFFICE_AT := Vector3(-2.3, 0.0, -2.9)     # the Sheriff by the stove, where he greets whoever walks in
-const OFFICE_LOOK_Z := 1.2
-const OFFICE_DOOR_HALF := 1.1
+const OFFICE_LOOK_Z := 1.2                              # office frame, + = street: from here in the Sheriff turns to him, silently
 const OFFICE_GREET_HALF := 3.6
-const OFFICE_ENTER_Z := -0.15
+const OFFICE_ENTER_Z := -1.6                            # clear of the door and in talking distance: only from here in may an office talk start
+const OFFICE_KEEP_Z := -0.5                             # no step takes him further out than this while an office talk runs
+const TALK_R := 2.6                                     # m: while a line holds his feet he may still walk up to the speaker, to here
 const OFFICE_SPOT := Vector3(0.6, 0.0, -3.4)          # where Lil Blunt stands at the counter
 const BAR_SPOT := Vector3(-0.6, 0.0, -7.7)            # at the saloon bar
 const BARTENDER_AT := Vector3(-0.8, 0.0, -9.75)
@@ -523,6 +524,36 @@ func _kept_by() -> Vector3:
 		return Vector3.INF
 	var who: Node3D = {"sheriff": _sheriff, "minister": _minister, "rich": _rich, "inferno": _bull}.get(_keeper)
 	return who.global_position if who != null and who.visible else Vector3.INF
+
+
+func _may_walk_up() -> bool:
+	var who: Vector3 = _kept_by()
+	var gap: float = Vector2(who.x - _player_pos.x, who.z - _player_pos.z).length()
+	return who != Vector3.INF and gap > TALK_R
+
+
+## The Sheriff's or Mike Dean's exchange in the certificate office is under way, and no fight has broken it.
+func _office_talk() -> bool:
+	return _show_active and (_beat == Beat.OFFICE or (_beat == Beat.MINISTER2 and _minister2_said)) \
+		and (_law == null or not (_law.retaliation.active or _law.blocks_control()))
+
+
+func _kept_near(from: Vector3, to: Vector3) -> Vector3:
+	var next: Vector3 = super._kept_near(from, to)
+	if _elapsed < _listen_until:
+		var who: Vector3 = _kept_by()
+		var at := Vector2(who.x, who.z)
+		var was: float = at.distance_to(Vector2(from.x, from.z))
+		if was <= PRESENCE_R and at.distance_to(Vector2(next.x, next.z)) >= was:
+			return from
+	if _office_talk() and _office_z(from) <= OFFICE_KEEP_Z and _office_z(next) > OFFICE_KEEP_Z:
+		return from
+	return next
+
+
+## How far `p` is out of the certificate office's door plane (negative = inside).
+func _office_z(p: Vector3) -> float:
+	return (Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_Certificates")).affine_inverse() * p).z
 
 
 func _speak(id: String) -> void:
@@ -3171,9 +3202,9 @@ func _tick(delta: float) -> void:
 	match _beat:
 		Beat.STREET:
 			var office: Vector3 = Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_Certificates")).affine_inverse() * _player_pos
-			if _in_room("Bldg_Certificates", OFFICE_ENTER_Z) \
-					or (office.z < OFFICE_LOOK_Z and absf(office.x) < OFFICE_GREET_HALF and _sheriff != null):
+			if _sheriff != null and office.z < OFFICE_LOOK_Z and absf(office.x) < OFFICE_GREET_HALF:
 				_sheriff_look_at_player()
+			if _in_room("Bldg_Certificates", OFFICE_ENTER_Z):
 				_advance_to(Beat.OFFICE)
 		Beat.TO_BAR:
 			if _in_room("Bldg_Saloon", -5.5):
@@ -3296,7 +3327,7 @@ func _tick(delta: float) -> void:
 				_advance_to(Beat.MINISTER2)
 		Beat.MINISTER2:
 			# the second visit: in at the counter - the license / bond close, then the referral to Dude (steps 9-10)
-			# J3: the same office, the same courtesy - Mike Dean speaks up as he steps over the sill, not once he is at the counter
+			# Mike Dean speaks once Lil Blunt is inside, as the Sheriff does
 			if not _minister2_said and not _show_active and _in_room("Bldg_Certificates", OFFICE_ENTER_Z) \
 					and (_minister == null or not _minister.is_walking()):
 				_minister2_said = true
