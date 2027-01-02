@@ -1,5 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-02 Logan's words fit any horse, Hammer's too** (ready, ships on the next train; not founder-verified).
+  - **While he patches** he says "Easy. Legs are sound." and, as he ties the last bandage, "There." No salve, no auction, no "him".
+  - **Short of coin:** "Half a Bitcoin and you're short. Come back with a coin."
+  - **Hammer's horse stays Hammer's:** a run that set off from Dude's yard again could turn it back into one of Dude's. Now its coat, its owner and Logan's patches stay.
+  - **Waiting on you:** these takes are cut from Logan's old recordings. Three fuller lines are written and parked; they need an ElevenLabs key for the account that has his voice.
+  - **Not checked:** by ear, a browser, or a phone.
 - **2027-01-02 Your note on hits, wounds and riders** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-02_impact_and_riders/`.
   - **Bodies answer the blow:** a man or bear bends and twists away from a shot, arrow or pick, along the line it came from. The pick moves him more than a round, and follows the cut Lil Blunt is making. Wounded bears are driven back on their feet.
   - **Blood is where the hit is:** the wound sits on the exact spot of skin, on that arm, leg or head, and moves with it. Before, it was put in the middle of the body, where nobody could see it.
