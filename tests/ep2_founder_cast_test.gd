@@ -266,7 +266,11 @@ func _jam_sale(c: GoldTownChamber) -> void:
 	check("leaving in the middle puts the shop back: jar, woman, his hands", c._jam_t < 0.0 and c._jam_stock.visible and keeper.position.is_equal_approx(c._jam_home)
 		and keeper.rotation.x == 0.0 and c.has_player_control())
 	GameManager.token_purse["btc"] = 1.0
+	c._jam_said.clear()
+	c._jam_wait = 0.0
 	visit.call(counter)
+	var her: AudioStreamPlayer3D = c.get_jam_shop()["voice"]
+	check("she is talking when he buys", her.playing and c._jam_wait > 0.0)
 	var skel: Skeleton3D = keeper.find_children("*", "Skeleton3D", true, false)[0]
 	var wrist: int = Ep2BackLotMiners._bone(skel, ["righthand", "hand_r", "r_hand", "handr"])
 	var hips: int = Ep2BackLotMiners._bone(skel, ["hips", "pelvis"])
@@ -280,6 +284,8 @@ func _jam_sale(c: GoldTownChamber) -> void:
 	var hips_z: float = -9.0
 	var peak: float = 0.0
 	var gripped: bool = false
+	var yum: String = ""
+	var over: bool = false                            # she and he speak at once
 	var t: float = 0.0
 	while c._jam_t >= 0.0 and t < 6.0:
 		c.start_rig()                                 # he keeps pressing
@@ -290,12 +296,20 @@ func _jam_sale(c: GoldTownChamber) -> void:
 		if c._jam_t > 0.6 and c._jam_t < 1.0:
 			far = maxf(far, (drawn["wrist"] as Vector3).distance_to(c._jam_jar.global_position))
 			hips_z = maxf(hips_z, (Ep2GoldTown.world_to_local("Bldg_A", drawn["hips"]) - GoldTownChamber.JAM_COUNTER.COUNTER).z)
+		for id in _heard():
+			if GoldTownChamber.JAM_YUM.has(id):
+				yum = id
+				over = over or her.playing
 		gripped = gripped or c._jam_t > 1.1 and is_instance_valid(c._jam_jar) and c._jam_jar.get_node("JamGrip").visible
 	skel.skeleton_updated.disconnect(read)
 	check("her hand is on the jar while she lifts it (wrist to jar %.2f m)" % far, far > 0.0 and far < 0.13)
 	check("...and she leans over the counter, not through it (hips %.2f m from its middle, edge 0.43)" % -hips_z, hips_z < -0.5)
 	check("Lil Blunt's own glove takes it", gripped)
 	check("he leaps for joy (%.2f m) and lands on the boards with his hands free" % peak, peak > 0.3 and peak < 0.6 and c._player_pos.y == c._ground_y and c.has_player_control())
+	check("he says how good it is, and nobody talks over him", yum == GoldTownChamber.JAM_YUM[0] and not over, "%s, over her: %s" % [yum, over])
+	c._jam_said.erase(GoldTownChamber.JAM_LINES[1])
+	c.step(1.0 / 60.0)
+	check("she waits for him to finish", not her.playing and Ep2LbSays.busy(c))
 	check("pressing all the while charged him once", absf(1.0 - GameManager.purse_btc_balance() - price) < 1e-12, "%.15f" % GameManager.purse_btc_balance())
 	c.step(1.0 / 60.0)
 	check("one jar a visit", not c._jam_prompt and not c._jam_try())

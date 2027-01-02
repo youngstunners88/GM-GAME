@@ -6898,7 +6898,7 @@
     "voice_id": "FGY2WhTYpPnrIDTdsKH5",
     "model_id": "eleven_v4",
     "seconds": 3.704938,
-    "start_seconds": 6.3e-05
+    "start_seconds": 0.000063
   },
   "hotel_lb_rent": {
     "source_hash": "99bed0d4c1d803f70ebf236073a3a9b2d4f682eb343db7b06e88a3cd636e6f28",
@@ -7518,6 +7518,30 @@
     "speaker": "logan",
     "made_with": "cut from his own recorded lines: no key in this environment reaches his voice",
     "seconds": 0.560208,
+    "start_seconds": 0
+  },
+  "jam_lb_yum_0": {
+    "source_hash": "a41937ec26bdf7161db288be957f99fc30bced3f03c06998134fd4f5d6a5a5f0",
+    "processing_version": 2,
+    "sha256": "af5bc72def2efe7b79ff6b4bfc7f1e6bd8f55b8a48caaa2ff6b70a6e851b3695",
+    "bytes": 22747,
+    "text": "Mmm! Mmm-mmm! Oh man, that is GOOD jam! Woo-hoo!",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 6.505,
+    "start_seconds": 0
+  },
+  "jam_lb_yum_1": {
+    "source_hash": "ed03c1d2faf7af5c2f3f5592f31fc077cc7a2ca6e88bec0984920383272e69e2",
+    "processing_version": 2,
+    "sha256": "d6651fcdbd19a1167f818554cdbdad4c5323867e0b45d5e00e6ca95e2f47d96a",
+    "bytes": 20674,
+    "text": "Mmm! Sweet peaches, that's delicious! Yeehaw!",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 5.305063,
     "start_seconds": 0
   }
 }

@@ -4450,6 +4450,22 @@ const LINES: Dictionary = {
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/yard_lb_shove_2.ogg"
 	},
+	"jam_lb_yum_0": {
+		"speaker": "lil_blunt",
+		"text": "Mmm! Mmm-mmm! Oh man, that is GOOD jam! Woo-hoo!",
+		"seconds": 6.505,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/jam_lb_yum_0.ogg"
+	},
+	"jam_lb_yum_1": {
+		"speaker": "lil_blunt",
+		"text": "Mmm! Sweet peaches, that's delicious! Yeehaw!",
+		"seconds": 5.305063,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/jam_lb_yum_1.ogg"
+	},
 	"yard_lb_smoke": {
 		"speaker": "lil_blunt",
 		"text": "Smoke break? Respect, brother.",
