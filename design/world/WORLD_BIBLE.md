@@ -75,3 +75,14 @@ it.
 - **As built (2026-10-17):** the long rifle and the **river gear** are both real stock in the Armory's catalogue
   (`Ep2ArmoryState.SHOP`), and buying both is what turns the town room's last beat (`GEARED`) into its hand-off —
   the day-88 river set-piece itself is not built yet.
+
+## GoldMine Station and the cemetery beside the road (2027-01-02)
+
+The rail stop at the end of the heist chase is **GoldMine Station** - a green-and-gold 1870s timber depot on
+the gold train's line, built in `src/episode2/chamber/ep2_train_station.gd` and standing from the start of
+the auction road visit (`Ep2AuctionHouse.build_station_now()` -> `Ep2HeistGetaway.build_station()`).
+A dirt **carriage road** runs from the front of the hall round its east side to the station forecourt
+(`Ep2TrainStation.ROAD`); the cemetery sits beside that road 184 m past the porch and 70 m short of the
+platform (`src/episode2/chamber/ep2_cemetery.gd`), on the spur at the CEMETERY signpost. Mounting up after
+the heist rides the whole road to the train (`auction_road.gd`). Layout, numbers and tests:
+`design/ep2/station/STATION_CEMETERY.md`.

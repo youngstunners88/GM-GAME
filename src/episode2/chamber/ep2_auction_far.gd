@@ -62,6 +62,8 @@ func _build_hall() -> void:
 	beyond.transform = AuctionRoadChamber.porch_transform()
 	add_child(beyond)
 	await Ep2Cemetery.build(beyond, true)
+	await Ep2TrainStation.build_road(beyond, true)
+	Ep2TrainStation.build_far(beyond)
 	for mi in find_children("*", "GeometryInstance3D", true, false):
 		(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_drop_rig()
