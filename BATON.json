@@ -5,11 +5,20 @@
   "session": "github-robot",
   "seen": 1798888288.553503,
   "lease_until": 1798892788.553503,
-  "train": "claude/train-20270102-1039-c5809651",
+  "train": "claude/train-20270102-1118-daecc8c2",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20270102-1118-daecc8c2",
+      "sha": "daecc8c22abb7535dd3c9cb7c9341b095d634f4c",
+      "aboard": [
+        [
+          "claude/inspiring-edison-4knc3j",
+          "b43bddfa457c146793228f9bd57dc3b271d17ff1"
+        ]
+      ]
+    },
     "landed": {
       "sha": "c58096513e6d9a12ba06d346446a4c92764dcc84",
       "branches": [
