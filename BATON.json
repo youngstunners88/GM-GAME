@@ -1705,13 +1705,6 @@
       "state": "working",
       "at": 1798803138.4736702
     },
-    "claude/great-cerf-g7g066": {
-      "brief": "Task: (1) a bear killed from behind falls on his face; (2) Lil Blunt's own horse bleeds where it was hit and Logan wipes and bandages that place, not fixed patches; (3) bottles, lamps and furniture in town rooms break where a round or the pick hits them. Context: builds on ep2_blood_fx wound, ep2_horse_wound, ep2_horse_patch, Ep2TownLaw.trace, ep2_impacts. Constraints: fines stay fair, Logan's routine timing and gates keep passing, saves keep the wound's place. Done: ep2_struck_bodies_test parts for each, pictures.",
-      "holder": "acct-9e9d83",
-      "session": "8f99855e-b38f-588f-9e71-6edda7852bdc",
-      "state": "working",
-      "at": 1798858739.2848842
-    },
     "claude/quirky-shannon-e8qa1t": {
       "brief": "Task: finish the lift (stall at 8.3 m when daylight starts, heavy last 1.5 m when tree shadows start), old saves with the auction bar, and a real browser run. Context: first part is on this branch, PR 335. Constraints: no visible change at the top of the lift. Done: lift_smooth_probe before/after, pixel comparison, browser run.",
       "holder": "acct-9e9d83",
