@@ -94,6 +94,28 @@ func _hand_guns(c: GoldTownChamber, g: Ep2GatlingPost, board_index: int) -> void
 		g.gunshot(eye, (board.to_global(Vector3(-1.5 + (i % 4), -1.0 + (i / 4), 0.0)) - eye).normalized(), INF)
 	check("hand guns alone shred the billboard", target["damage_state"] == "shredded", str(target["damage_state"]))
 	await _capture(c, "rifle_shredded")
+	var rung_kinds: Array[String] = []
+	for i in g.targets.size():
+		var kind: String = str(g.targets[i]["kind"])
+		if kind == "billboard": continue
+		var centre: Vector3 = _plate_centre(g, i) if kind == "plate" else (g.targets[i]["node"] as Node3D).global_transform * Ep2GatlingPost.BALE_TARGET
+		if int(g._trace(eye, (centre - eye).normalized()).get("index", -1)) != i: continue      # another target stands in front
+		c.select_weapon(Ep2ArmoryState.WIN)
+		c.get_gun().rounds = c.get_gun().capacity         # fixture reset
+		_run(c, 2.0)
+		var d: Vector3 = centre - c.get_camera().global_position
+		c._look_yaw = atan2(d.x, d.z)
+		c._look_pitch = atan2(d.y, Vector2(d.x, d.z).length())
+		c.step(1.0 / 60.0)
+		var had: int = int(g.targets[i]["hits"])
+		var fired: bool = c.shoot()
+		c.step(1.0 / 60.0)
+		check("rifle round through shoot() takes %s %d" % [kind, i], fired and int(g.targets[i]["hits"]) == had + 1, "fired %s" % fired)
+		if kind == "plate":
+			check("plate %d swings from the rifle" % i, absf(float(g.targets[i]["ang"])) > 0.0)
+		rung_kinds.append(kind)
+	check("rifle reached plates and a bale", rung_kinds.count("plate") >= 4 and rung_kinds.has("bale"), str(rung_kinds))
+	_run(c, 3.0)                                            # the plates settle before the crank's own checks
 	var to: Vector3 = (board.global_position - eye).normalized()
 	check("a nearer wall or body stops a hand-gun round", not g.gunshot(eye, to, 5.0))
 	c.select_weapon(held)
