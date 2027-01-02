@@ -1655,7 +1655,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798855222.365403,
+      "seen": 1798858739.2848794,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
       "since": 1798296450.5199106
     },
@@ -1684,6 +1684,13 @@
       "session": "680e8c40-a885-47d1-a149-38a6d4f422cc",
       "state": "working",
       "at": 1798803138.4736702
+    },
+    "claude/great-cerf-g7g066": {
+      "brief": "Task: (1) a bear killed from behind falls on his face; (2) Lil Blunt's own horse bleeds where it was hit and Logan wipes and bandages that place, not fixed patches; (3) bottles, lamps and furniture in town rooms break where a round or the pick hits them. Context: builds on ep2_blood_fx wound, ep2_horse_wound, ep2_horse_patch, Ep2TownLaw.trace, ep2_impacts. Constraints: fines stay fair, Logan's routine timing and gates keep passing, saves keep the wound's place. Done: ep2_struck_bodies_test parts for each, pictures.",
+      "holder": "acct-9e9d83",
+      "session": "8f99855e-b38f-588f-9e71-6edda7852bdc",
+      "state": "working",
+      "at": 1798858739.2848842
     }
   },
   "playtest": {
