@@ -18,6 +18,7 @@ var frame: Ep2HorseFrame
 var tack: Ep2HorseTack
 var run: float = 0.0                          # 0 standing, 1 galloping
 var aiming: bool = false
+var gaze := Vector3.INF                       # who he looks at, in the space he sits in; INF looks where he rides
 
 
 ## Seats `who` on `mount` (siblings). Null when either has no rig for it: the caller keeps the plain clip.
@@ -83,7 +84,7 @@ func lay() -> void:
 		var out: Vector3 = left * -side
 		rig.foot(name_of, on * boot(side), fwd + out * 0.75 + Vector3.UP * 0.35, fwd + Vector3.UP * 0.13 + out * 0.22)
 	rig.hand("Left", on * Ep2DudeRider.REIN_HAND + fwd * 0.10 * run, left * 0.8 - Vector3.UP - fwd * 0.4, fwd + Vector3.UP * 0.1)
-	rig.look(rig.at("Head") + fwd * 10.0 - Vector3.UP * 0.6, 1.0, 1.1)
+	rig.look(gaze if gaze.is_finite() else rig.at("Head") + fwd * 10.0 - Vector3.UP * 0.6, 1.0, 1.1)
 	if tack != null:
 		tack.hold(horse.transform.affine_inverse() * rig.at("LeftHand"), horse.transform.basis.inverse() * Vector3.UP, 1.0)
 

@@ -4938,6 +4938,11 @@
   }
  ],
  "lines_pending_rerecord": [
+  {"id": "auction_ride_rich_heard", "speaker": "rich", "text": "Lil Blunt! We heard word Jack Hammer's men were fixing to rob the auction.", "note": "outside the robbed auction hall; written on the screen until recorded"},
+  {"id": "auction_ride_utah_late", "speaker": "utah", "text": "Tell me we're not too late.", "note": "outside the robbed auction hall; written on the screen until recorded"},
+  {"id": "auction_ride_lb_late", "speaker": "lil_blunt", "text": "You're late, boys. They took the week's lot, and Hammer's riding for the train.", "note": "outside the robbed auction hall; written on the screen until recorded"},
+  {"id": "auction_ride_utah_coat", "speaker": "utah", "text": "Is that Renegade's gold coat on you? Bitcoin and all?", "note": "outside the robbed auction hall; written on the screen until recorded"},
+  {"id": "auction_ride_rich_join", "speaker": "rich", "text": "Then we ride with you. Let's go get him.", "note": "outside the robbed auction hall; written on the screen until recorded"},
   {"id": "logan_horse_shot", "speaker": "logan", "text": "That horse is shot. It won't drink like that. I'll clean it up and bandage it for half a Bitcoin - or Dude swaps it for a whole one.", "note": "replaces the cut take once a key reaches Logan's voice"},
   {"id": "logan_salve", "speaker": "logan", "text": "Easy now, hold it steady. Clean cloth, fresh linen. Neck first, then the flank. This horse'll be right as rain.", "note": "replaces the cut take once a key reaches Logan's voice"},
   {"id": "logan_salve_short", "speaker": "logan", "text": "Patching's half a Bitcoin and you're short. Come back with a coin, or walk that horse up to Dude's.", "note": "replaces the cut take once a key reaches Logan's voice"},
