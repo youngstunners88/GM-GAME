@@ -287,3 +287,31 @@ func _window() -> void:
 	t.step(DT)
 	_settle()
 	await _snap("timber", wall + along * 0.2 + out_of * 1.5, wall + along * 0.2, 50.0)
+
+
+## A bear shot dead from behind, in the blow's own time.
+func _bearfall() -> void:
+	var s: Node3D = _stage()
+	var floor_mesh := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(30, 30)
+	floor_mesh.mesh = plane
+	var earth := StandardMaterial3D.new()
+	earth.albedo_color = Color(0.42, 0.36, 0.28)
+	floor_mesh.material_override = earth
+	s.add_child(floor_mesh)
+	var a: Ep2Actor = Ep2BearKit.make_bear(s, Vector3.ZERO, 2.3)
+	a.facing = 0.9
+	a.rotation.y = 0.9
+	var br := Ep2BearBrain.new(a, {"hp": 1, "routine": "watch"}, 3)
+	_sim(0.3)
+	var dir := Vector3(sin(0.9), 0, cos(0.9))
+	Ep2BloodFx.wound(s, a, a.position + Vector3(0, 1.5, 0), dir, 1.25, "heavy")
+	br.struck(dir, "heavy")
+	br.take_hit(-dir * 8.0, "player")
+	for t in [0.12, 0.2, 0.2, 0.2, 0.2, 1.2]:
+		for k in roundi(t / DT):
+			br.step(DT, Vector3(0, 0, 30))
+			_sim(DT)
+		_settle()
+		await _snap("fall", Vector3(4.6, 1.9, -0.6), Vector3(0.7, 0.7, 0.5), 50.0)

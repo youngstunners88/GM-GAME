@@ -366,9 +366,8 @@ func take_hit(from: Vector3, source: String = "") -> bool:
 	if hp <= 0:
 		aware = Aware.DEAD
 		actor.stop()
-		if _blow != Vector3.ZERO and routine() not in ["tree_jump", "sleep", "read"]:
-			# he goes over backwards, so his back turns toward the way the blow drove him
-			actor.face_yaw(actor.facing + clampf(angle_difference(actor.facing, atan2(-_blow.x, -_blow.z)), -TURNED_MOST, TURNED_MOST))
+		if _blow != Vector3.ZERO and routine() != "tree_jump" and Ep2BearKit.pose_name(actor) not in ["sleep", "wake", "sit_read"]:
+			Ep2BearKit.fall_by(actor, _blow)
 		Ep2BearKit.pose(actor, "dead")
 		Ep2BearKit.set_mark(actor, "", Color.WHITE)
 		set_meta("killed_by", source)
@@ -381,7 +380,6 @@ func take_hit(from: Vector3, source: String = "") -> bool:
 ## How far (m) each kind of blow drives him back on his feet, over SHOVE_S seconds.
 const SHOVE_M := {"round": 0.14, "heavy": 0.34, "arrow": 0.06, "axe": 0.38}
 const SHOVE_S := 0.22
-const TURNED_MOST := 1.1                        # radians a killing blow from the side turns him as he goes down
 var _shove: Vector3 = Vector3.ZERO
 var _blow: Vector3 = Vector3.ZERO
 

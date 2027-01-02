@@ -49,6 +49,9 @@ const HIT := "Hit_Reaction_with_Bow"
 const STOMP := "Angry_Ground_Stomp"
 const LEAP := "Leap_and_Punch"
 const FALL := "Shot_and_Fall_Backward"
+const FRONT_FALL := preload("res://src/episode2/actors/ep2_bear_front_fall.gd")
+const FROM_BEHIND := 0.45               # a blow this much from behind puts him on his face
+const SPUN_MOST := 1.1                  # radians a killing blow from the side turns him as he goes down
 const SIT_DROP := 0.055          # rest-relative hips now keep the bear's height; only the seated sole gap remains
 const WAKE_TIME := 2.2           # seconds a sleeper takes to roll up off the ground (the fall clip played backward at 1.6x)
 
@@ -140,6 +143,8 @@ static func make_bear(parent: Node3D, pos: Vector3, height: float = 2.2) -> Ep2A
 		b.set_meta("contacts", contact)
 	if b.anim != null:
 		b.play(IDLE, 1.0, 0.0)
+		if b.is_inside_tree():
+			FRONT_FALL.install(b)
 	return b
 
 
@@ -258,7 +263,29 @@ static func pose(b: Ep2Actor, state: String) -> void:
 		"hit":
 			b.play(HIT, 1.2, 0.08)
 		"dead":
-			b.play(FALL, 1.0, 0.1)
+			b.play(FRONT_FALL.CLIP if fell_forward(b) else FALL, 1.0, 0.1)
+
+
+## The killing blow came along `dir` (world, flat): struck from behind he falls on his face, from the front on his back, and he turns as he
+## goes so that the fall follows the blow. Call it before the "dead" pose.
+static func fall_by(b: Ep2Actor, dir: Vector3) -> void:
+	var blow := Vector3(dir.x, 0.0, dir.z)
+	if blow.length_squared() < 1e-6:
+		return
+	blow = blow.normalized()
+	var front: bool = blow.dot(Vector3(sin(b.facing), 0.0, cos(b.facing))) > FROM_BEHIND and FRONT_FALL.install(b)
+	b.set_meta("fell_forward", front)
+	var way: float = atan2(blow.x, blow.z) if front else atan2(-blow.x, -blow.z)
+	b.face_yaw(b.facing + clampf(angle_difference(b.facing, way), -SPUN_MOST, SPUN_MOST))
+
+
+static func fell_forward(b: Ep2Actor) -> bool:
+	return bool(b.get_meta("fell_forward", false))
+
+
+## Which way from his feet a fallen bear's head lies (flat, length 1).
+static func head_lies(b: Ep2Actor) -> Vector3:
+	return Vector3(sin(b.facing), 0.0, cos(b.facing)) * (1.0 if fell_forward(b) else -1.0)
 
 
 ## A bear that was dead before Lil Blunt came: he lies where he fell and does not fall again.

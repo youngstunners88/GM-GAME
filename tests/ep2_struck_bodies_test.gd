@@ -1,5 +1,5 @@
 extends Node
-## Whatever is struck answers where and how it was struck. Args after `--`: any of rider horse body bear tree window.
+## Whatever is struck answers where and how it was struck. Args after `--`: any of rider horse body bear bearfall horsewound tree window goods.
 const DT := 1.0 / 60.0
 var _failures: int = 0
 var _ran: int = 0
@@ -14,7 +14,7 @@ func _check(what: String, ok: bool, detail: String = "") -> void:
 
 func _ready() -> void:
 	var only: PackedStringArray = OS.get_cmdline_user_args()
-	for part in ["rider", "horse", "body", "bear", "tree", "window"]:
+	for part in ["rider", "horse", "body", "bear", "bearfall", "horsewound", "tree", "window", "goods"]:
 		if (only.is_empty() or part in only) and has_method("_test_" + part):
 			print("-- ", part.to_upper())
 			await call("_test_" + part)
@@ -350,3 +350,35 @@ func _test_window() -> void:
 	_check("the pick takes out more than a round", area.call(axe) < area.call(middle) - 0.1, "%.2f against %.2f" % [area.call(axe), area.call(middle)])
 	_check("a second round takes out more", area.call(twice) < area.call(middle), "%.2f against %.2f" % [area.call(twice), area.call(middle)])
 	_check("the same blow breaks it the same way again (a reload)", str(Ep2TownGlass.shatter(half, [[0.0, 0.0, "round", 5]])) == str(middle))
+
+
+func _test_bearfall() -> void:
+	var fx := Node3D.new()
+	add_child(fx)
+	var ways: Array = []
+	var high: Array = []
+	var sunk: float = 0.0
+	for dir in [Vector3(0, 0, -1), Vector3(0, 0, 1)]:
+		var a: Ep2Actor = Ep2BearKit.make_bear(fx, Vector3(70, 0, 0), 2.2)
+		var br := Ep2BearBrain.new(a, {"hp": 1, "routine": "watch"}, 3)
+		a.facing = 0.0
+		a.rotation.y = 0.0
+		var t0: int = Time.get_ticks_usec()
+		br.struck(dir, "heavy")
+		br.take_hit(a.position - dir * 8.0, "player")
+		print("    the fall made in %.1f ms" % (float(Time.get_ticks_usec() - t0) / 1000.0))
+		var skin: Array = Ep2BearKit.FRONT_FALL._skin_of(a)
+		for k in 60 * 5:
+			br.step(DT, Vector3(70, 0, 30))
+			a.anim.advance(DT)
+			if k > 6 and Ep2BearKit.fell_forward(a):
+				var low: float = Ep2BearKit.FRONT_FALL._lowest(a.skeleton, skin, Vector3.UP) * a.skeleton.global_basis.get_scale().y
+				sunk = maxf(sunk, absf(low))
+		var head: Vector3 = _bone(a.skeleton, "Head") - a.position
+		ways.append(Vector3(head.x, 0, head.z).normalized().dot(dir))
+		high.append(head.y)
+		a.free()
+	_check("shot from in front a bear goes over backwards, from behind onto his face", ways.all(func(w: float) -> bool: return w > 0.8), str(ways))
+	_check("...and lies down flat", high.all(func(h: float) -> bool: return h < 0.65), str(high))
+	_check("...on the ground all the way, not in it or over it", sunk < 0.08, "%.3f m" % sunk)
+	fx.free()
