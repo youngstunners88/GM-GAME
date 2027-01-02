@@ -7,19 +7,14 @@
   "lease_until": 1798875466.6535707,
   "train": "claude/train-20270102-0638-e260a494",
   "auto": {
-    "held": {},
-    "suspects": [],
-    "train": {
-      "branch": "claude/train-20270102-0638-e260a494",
-      "sha": "e260a494a8fc90141f7a97976199aea69694a0c5",
-      "aboard": [
-        [
-          "claude/station-cemetery-20270102",
-          "a734a38d8d00847d551349d74980de4286ff1ab7"
-        ]
-      ],
-      "retried": true
+    "held": {
+      "claude/station-cemetery-20270102": {
+        "mark": "a734a38d8d00847d551349d74980de4286ff1ab7",
+        "why": "checks failed at ep2_burials_test, run 53261225816"
+      }
     },
+    "suspects": [],
+    "train": null,
     "landed": {
       "sha": "4b057b99965ec37c36d57a51783c8d58c7c7c021",
       "branches": [
