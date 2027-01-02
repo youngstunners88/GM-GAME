@@ -138,6 +138,8 @@ var phase: String = ""
 ## The heist film is still to come: neither the auction nor a shot starts the robbery, and Renegade stays alive for it.
 var film_owed: bool = false
 var renegade: Ep2TownFolk
+## He still has the gold coat to give (Ep2CoatHandover): no shot stops him before that.
+var coat_due: bool = false
 var jack: Ep2TownFolk
 var say: Callable = Callable()                      # (text, seconds): the room's HUD speech
 var _step: int = 0
@@ -1075,7 +1077,7 @@ func shot(eye: Vector3, dir: Vector3) -> bool:
 		return false
 	for f in _folk + [jack]:
 		var folk: Ep2TownFolk = f
-		if folk == null or folk.dead or not folk.visible or (film_owed and folk == renegade):
+		if folk == null or folk.dead or not folk.visible or ((film_owed or coat_due) and folk == renegade):
 			continue
 		var centre: Vector3 = folk.position + Vector3(0, 1.0, 0)
 		var t: float = (centre - eye).dot(dir)
