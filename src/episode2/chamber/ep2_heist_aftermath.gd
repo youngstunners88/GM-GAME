@@ -23,7 +23,7 @@ const THREAT := Vector3(0.0, 0.12, 14.0)            # where the gang stood and f
 ## Where the player stands when the picture comes back: on the aisle short of the block, looking at Renegade (the film's last shot).
 const RESUME_EYE := Vector3(0.6, 0.12, 19.6)
 const SMOKE_SECONDS := 45.0
-const DRIVE_LINE := "JACK HAMMER: Drive!"
+const RIDE_LINE := "JACK HAMMER: Ride!"
 
 var house: Node3D
 var getaway: Ep2HeistGetaway
@@ -273,7 +273,7 @@ func tick(delta: float, p: Vector3) -> void:
 		getaway.tick(delta, p)
 		if not _said.has("drive") and _t > Ep2HeistGetaway.LEAD_DELAY - 0.4:
 			_said["drive"] = true
-			house.call("_say", DRIVE_LINE, 1.5)
+			house.call("_say", RIDE_LINE, 1.5)
 	if _smoke != null and _smoke.emitting and _t > SMOKE_SECONDS:
 		_smoke.emitting = false
 

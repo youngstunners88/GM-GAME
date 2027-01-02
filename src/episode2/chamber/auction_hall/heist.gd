@@ -78,7 +78,7 @@ const FINDERS_FEE := 1                              # ETH rings per piece (GameM
 const RETURN_LINE := "RENEGADE: Back on the block where it belongs! The house thanks you, friend - a finder's fee for your trouble."
 const STEAL_LINE := "JACK HAMMER: Change of plan, auctioneer. The pot rides with me."
 const OUTCRY_LINE := "RENEGADE: That's the WEEK'S POT! Hands off the gold - hands off the Bitcoin! Stop them!"
-const BOARD_LINE := "JACK HAMMER: Drive!"
+const BOARD_LINE := "JACK HAMMER: Ride!"
 
 class Hand:
 	var folk: Ep2TownFolk

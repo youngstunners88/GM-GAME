@@ -2826,13 +2826,29 @@ const LINES: Dictionary = {
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/auction_widow_08.ogg"
 	},
-	"auction_heist_drive": {
+	"auction_heist_ride": {
 		"speaker": "jack_hammer",
-		"text": "Drive!",
-		"seconds": 1.058333,
+		"text": "Ride!",
+		"seconds": 1.230583,
 		"start_seconds": 0,
 		"ready": true,
-		"path": "res://src/episode2/extras/audio/town/auction_heist_drive.ogg"
+		"path": "res://src/episode2/extras/audio/town/auction_heist_ride.ogg"
+	},
+	"auction_coat_1": {
+		"speaker": "renegade",
+		"text": "Take my coat. They'll turn those machine guns on you now.",
+		"seconds": 3.805042,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_coat_1.ogg"
+	},
+	"auction_coat_2": {
+		"speaker": "renegade",
+		"text": "It won't stop it all. It'll keep you riding.",
+		"seconds": 3.305,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_coat_2.ogg"
 	},
 	"yard_chase_digger_0_0": {
 		"speaker": "yard_boss",
