@@ -4,10 +4,14 @@ Identity: builder on branch `claude/gold-jacket-20270102`. Follow `CLAUDE.md`, `
 viewmodel, renegade, auction, heist) and `ep2-world-common-sense`. Start with `python3 scripts/ship.py job`.
 
 ## Task
-1. **The handover.** After the heist film and before Lil Blunt mounts for the chase, Renegade, who came through the auction robbery, takes off the
-   golden Bitcoin frock coat and gives it to Lil Blunt. One scuffed mark on the coat, a glance, one short line ("It held when it mattered. Take it."),
-   an unmistakable physical handover. No speech, no explanation of what the coat means. It must never trap the player or hold up a prompt mount for
-   long, and it must work for a player who rushes to the horse. The coat is a story object only: no armour stat, no damage change.
+1. **The handover (changed: this replaces the earlier version).** When play comes back after the heist film, Renegade must not repeat the film: no
+   "they took the pot", no "somebody stop them", no "fetch the Sheriff". The film has already said it. Remove `WOUND_LINE`, and the lines in `AFTER_LINES`
+   that say the same again, from `ep2_heist_aftermath.gd`, with their recorded takes, gestures, lip tracks and test pins. Jack Hammer's "Drive!" stays.
+   Instead Renegade takes off the golden coat, hands it to Lil Blunt and speaks about the coat: Hammer's men will now be shooting at him with machine
+   guns, and it will protect him, not from everything but enough to ride through it. One or two short spoken lines, for example: "Take my coat. They'll
+   turn those machine guns on you now." / "It won't stop it all. It'll keep you riding." A scuffed bullet mark shows that it has already held once.
+   He cannot start the chase without the coat: a player who rushes to the horse is handed it on the way or at the rail, quickly. Never a trap, and never a long wait.
+   No new recorded voice yet: captions through the normal speech path, with the exact final lines in `HANDOFF.md` so that the takes can be recorded.
 2. **Lil Blunt wears it from then on.** One persistent story flag, off before the handover, on after it, kept through every later room, room change,
    death/retry, mount, Continue and save/load. A new game starts without it. Jumping straight to a later room with the playtest warp gives the state
    that the story would have at that point.
@@ -24,6 +28,12 @@ viewmodel, renegade, auction, heist) and `ep2-world-common-sense`. Start with `p
   `ep2_push_arms.gd`, `ep2_pick_display.gd`. Capture scene: `tools/ep2_shots/held_weapons_shot.tscn`.
 - Renegade: `src/episode2/extras/folk/renegade.glb`. Auction and chase room: `src/episode2/chamber/auction_road.gd`.
 
+## The coat protects him (new)
+With the coat on, a bullet costs one twentieth of a heart; without it, a whole heart as before. The chase session builds this: the rule
+`Ep2ArmoryState.bullet_cost()`, part-filled hearts in `ep2_fps_hud.gd`, the hits in the chase and in every other room where he can be shot.
+Do not build any of it here. You own the flag `gold_coat`, the handover, the coat's look and the world models. The comment on the flag that says the
+coat "stops nothing" is no longer true: reword it.
+
 ## Working beside the chase build
 Branch `claude/hammer-chase-variety-20270102` is being finished by another session at the same time. It owns `ep2_elite_ride.gd`, `ep2_gang_wagon.gd`,
 `ep2_ride_gun.gd`, `tests/ep2_hammer_chase_variety_test.*`, and in `auction_road.gd` the functions `_ready_gang`, `_tick_film`, `_on_heist_film_finished`,
@@ -33,7 +43,7 @@ and write the exact lines you need in `HANDOFF.md` in this folder; the other ses
 
 ## Constraints
 - Gloves, leaf bracers, hands, silhouette, weapons, their grips, poses and animations stay pixel-for-pixel the same. Never replace a weapon or rig.
-- Already filmed story facts stay. No armour engineering. No purchases, no paid generation, no third-party accounts.
+- Already filmed story facts stay. No purchases, no paid generation, no third-party accounts.
 - Build the cloth in the engine or Blender from what is in the repo. New art goes in `src/episode2/extras/`, textures lossy. Both packs stay under
   199,229,440 bytes; report the room left. If a recorded voice line cannot be made with what the repo already allows, use a subtitle and say so.
 - Godot 4.3 only. Never weaken a gate. Never push to master.
