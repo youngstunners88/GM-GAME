@@ -1404,17 +1404,25 @@ const LINES: Dictionary = {
 	},
 	"logan_salve": {
 		"speaker": "logan",
-		"text": "Hold him steady. Farrier salve on the cuts, legs are sound... There. He'll carry you to the auction.",
-		"seconds": 6.905,
+		"text": "Easy. Legs are sound.",
+		"seconds": 2.117417,
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/audio/logan/logan_salve.ogg"
 	},
+	"logan_patched": {
+		"speaker": "logan",
+		"text": "There.",
+		"seconds": 0.560208,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/logan/logan_patched.ogg"
+	},
 	"logan_salve_short": {
 		"speaker": "logan",
-		"text": "Salve's half a Bitcoin and you're short. Come back with a coin, or walk him up to Dude's.",
-		"seconds": 5.705,
-		"start_seconds": 0,
+		"text": "Half a Bitcoin and you're short. Come back with a coin.",
+		"seconds": 3.366458,
+		"start_seconds": 0.038542,
 		"ready": true,
 		"path": "res://src/episode2/audio/logan/logan_salve_short.ogg"
 	},
