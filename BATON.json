@@ -5,11 +5,20 @@
   "session": "github-robot",
   "seen": 1798894120.564157,
   "lease_until": 1798898620.564157,
-  "train": "claude/train-20270102-1145-c9796601",
+  "train": "claude/train-20270102-1248-8950e2b8",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20270102-1248-8950e2b8",
+      "sha": "8950e2b85e3ecea70eb8aec88f60e591527f83bf",
+      "aboard": [
+        [
+          "claude/gold-coat-carry-20270102",
+          "3821d71379d6554ac7a3bd74460d8c2ec73feb71"
+        ]
+      ]
+    },
     "landed": {
       "sha": "7130c2f334d53df9b29058b43a7a34556a5a5e8a",
       "branches": [
