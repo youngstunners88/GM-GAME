@@ -5,11 +5,20 @@
   "session": "github-robot",
   "seen": 1798894120.564157,
   "lease_until": 1798898620.564157,
-  "train": "claude/train-20270102-1248-8950e2b8",
+  "train": "claude/train-20270102-1309-31f2d74b",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20270102-1309-31f2d74b",
+      "sha": "31f2d74be768c58a5e81d502f53c4d3f8b27eaed",
+      "aboard": [
+        [
+          "claude/wonderful-mendel-q02z8c",
+          "efdfe67d6710512bc74bea969f281137efb1e160"
+        ]
+      ]
+    },
     "landed": {
       "sha": "8950e2b85e3ecea70eb8aec88f60e591527f83bf",
       "branches": [
