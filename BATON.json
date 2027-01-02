@@ -1468,7 +1468,7 @@
       "since": 1798553317.328633
     },
     "acct-unknown": {
-      "seen": 1798892877.4510634
+      "seen": 1798896010.7389042
     }
   },
   "jobs": {
@@ -1487,11 +1487,11 @@
       "at": 1798803138.4736702
     },
     "claude/hammer-heist-voice-20270102": {
-      "brief": "Task: Re-record Jack Hammer's four lines in the founder's heist film voice gCCK7gpCkwm56BtDUQpm (prompts/PROMPT_EPISODE2_JACK_HAMMER_HEIST_VOICE_2027-01-02.md). Context: BLOCKED 2027-01-02 in the cloud session: none of its 4 ElevenLabs keys can read that voice (voice_not_found), so nothing was recorded. Constraints: words unchanged; no other voice; do not mark ready until the four takes exist. Done: needs a key whose account holds the voice (or the voice added to one of these accounts), then steps 4.2-6 of the prompt.",
-      "holder": "acct-9e9d83",
-      "session": "02d34332-206b-5368-978a-74a01097e0e2",
+      "brief": "Re-record Jack Hammer's four lines in the founder's heist film voice gCCK7gpCkwm56BtDUQpm; words unchanged; lip tracks; gates; ready.",
+      "holder": "acct-unknown",
+      "session": "codex-voice-343-af30913b4",
       "state": "working",
-      "at": 1798895764.7115529
+      "at": 1798896010.7389069
     }
   },
   "playtest": {
