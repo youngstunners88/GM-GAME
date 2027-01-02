@@ -17,7 +17,8 @@
           "claude/inspiring-edison-4knc3j",
           "3bcfe4d11be737b00c60147f0b268725524c5ce2"
         ]
-      ]
+      ],
+      "retried": true
     },
     "landed": {
       "sha": "4b9ec2f2aea5a542f82be21487cb639801237425",
