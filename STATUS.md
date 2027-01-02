@@ -1,5 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-02 The elevator ride and the road to the auction** (ready, ships on the next train; not founder-verified). Picture: `docs/founder-feedback/2027-01-02_lift_and_auction_road/after_river_donkey_cart.jpg`.
+  - **No roadblock after the river battle:** the timber bar goes the moment the battle is won and the man with the donkey cart stands there, even while the rest of the road is still loading. Before the battle the bar stays.
+  - **It stays open** after a saved game is loaded, in whichever room it was saved.
+  - **Ready sooner:** the road now loads while Logan is talking. Before, loading stopped completely until he was done.
+  - **Smoother elevator:** the whole forest outside was drawn all the way up although nobody could see it. It is now drawn only from 10 m up, just before the first leaf shows. The worst stall on the way up went from 5.5 to 0.9 seconds on our slow test machine, which has no graphics card.
+  - **Still heavier:** the last 1.5 m of the climb, where the forest's shadows come on.
+  - **Not checked:** a browser or a phone.
 - **2027-01-02 Logan's words fit any horse, Hammer's too** (ready, ships on the next train; not founder-verified).
   - **While he patches** he says "Easy. Legs are sound." and, as he ties the last bandage, "There." No salve, no auction, no "him".
   - **Short of coin:** "Half a Bitcoin and you're short. Come back with a coin."
@@ -16,6 +23,12 @@
   - **Shot horses suffer:** the head flies up, it screams, bolts, then limps with its head nodding, and stands with it hanging. Town and yard horses run from you, an outlaw's horse runs off with him, yours bolts under you, and the one at Logan's runs along the bank.
   - **Not done:** a bear shot dead from behind still falls on his back. Your own horse also keeps the fixed blood patches that Logan bandages. Bottles, lamps and furniture do not use this yet.
   - **Not checked:** a browser, a phone, or by ear.
+- **2027-01-02 Logan's words fit any horse, Hammer's too** (ready, ships on the next train; not founder-verified).
+  - **While he patches** he says "Easy. Legs are sound." and, as he ties the last bandage, "There." No salve, no auction, no "him".
+  - **Short of coin:** "Half a Bitcoin and you're short. Come back with a coin."
+  - **Hammer's horse stays Hammer's:** a run that set off from Dude's yard again could turn it back into one of Dude's. Now its coat, its owner and Logan's patches stay.
+  - **Waiting on you:** these takes are cut from Logan's old recordings. Three fuller lines are written and parked; they need an ElevenLabs key for the account that has his voice.
+  - **Not checked:** by ear, a browser, or a phone.
 - **2027-01-02 Lil Blunt reacts to the jam out loud** (ready, ships on the next train; not founder-verified).
   - **He tastes it, says how good it is, then leaps:** "Mmm! Mmm-mmm! Oh man, that is GOOD jam! Woo-hoo!", or, every other jar, "Mmm! Sweet peaches, that's delicious! Yeehaw!"
   - **Nobody talks over him:** if the jam woman is mid-sentence when he buys, she breaks off to serve him, and waits for him to finish.

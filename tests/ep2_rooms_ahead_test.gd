@@ -57,6 +57,10 @@ func _ready() -> void:
 	shaft._cage_y = 0.0
 	shaft._surface_light()
 	_check(shaft._vista_trees.size() > 0 and casting.call() == 0, "no tree shadows from down the shaft")
+	_check(not shaft._vista.visible, "the unseen wood is not drawn from down the shaft")
+	shaft._cage_y = MineLiftChamber.WOOD_SEEN_Y
+	shaft._surface_light()
+	_check(shaft._vista.visible, "the wood is there before its first leaf can be seen")
 	shaft._cage_y = MineLiftChamber.TOP_Y
 	shaft._surface_light()
 	_check(casting.call() == shaft._vista_trees.size(), "tree shadows return in daylight")
