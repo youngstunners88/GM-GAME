@@ -283,7 +283,7 @@ func _follow(tag: String, act: Callable) -> Dictionary:
 	var solids: Array = _roadside()
 	for p: Vector3 in Ep2AuctionHouse.LAMP_POSTS: solids.append([p, 0.12, "hall lamp"])
 	for rect: Rect2 in house.solids():
-		if rect.position.y > -14.0 and not house.aftermath.getaway.carriages.any(func(c) -> bool: return c.solids.has(rect) or rect.get_center().distance_to(Vector2(c.rig.position.x, c.rig.position.z)) < 5.0): solids.append([rect, 0.0, "hall solid %s" % rect])
+		if rect.position.y > -14.0 and not house.aftermath.getaway.carriages.any(func(c) -> bool: return c.solids.has(rect) or c.moving_rects.has(rect) or rect.get_center().distance_to(Vector2(c.rig.position.x, c.rig.position.z)) < 5.0): solids.append([rect, 0.0, "hall solid %s" % rect])
 	var last: Dictionary = {}
 	var was_him: Vector3 = road._player_pos
 	var frame: int = 0
