@@ -5,11 +5,28 @@
   "session": "github-robot",
   "seen": 1798860086.3873217,
   "lease_until": 1798864586.3873217,
-  "train": "claude/train-20270102-0338-b0c9f6e7",
+  "train": "claude/train-20270102-0353-faa8fb59",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20270102-0353-faa8fb59",
+      "sha": "faa8fb59d5bd17d6881cd507bd7dd1801f358ec2",
+      "aboard": [
+        [
+          "claude/youthful-wright-3014ev",
+          "2893a0f43b8cb1eb50ab9e35d7f099c1a6dcfcd3"
+        ],
+        [
+          "claude/gifted-keller-3mh1ra",
+          "8d984d4c174bf044cb4e7b9d983206ab0006e4e0"
+        ],
+        [
+          "claude/great-cerf-g7g066",
+          "2b946c91b00041edd870b08332437422850bd298"
+        ]
+      ]
+    },
     "landed": {
       "sha": "b0c9f6e73193b1d28d36a70ad235cb569357d5f9",
       "branches": [
