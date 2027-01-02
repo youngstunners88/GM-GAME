@@ -1,5 +1,17 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-02 Rich and Utah ride with you after Jack Hammer** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-02_rich_utah_ride/` (`board.jpg`).
+  - **Two new horses:** Rich rides a black one, Utah a light brown one that was not in the game before. White on the snout and golden hooves on both, and on no other horse. They are easy to swap.
+  - **They ride in when the heist film ends,** whatever you do. Walk out by any door and you see them coming; stay inside and they wait by the rail.
+  - **The talk:** they heard Hammer's men wanted to rob the auction, Lil Blunt tells them it is done. You can walk around meanwhile. "Mount up" opens only after his answer, then they notice the gold coat and ride with you.
+  - **The ride:** one on each side, shooting Hammer's riders. They drop two at most. Their guns stop past the cemetery, and there Rich crosses over, so both pull up on your right at GoldMine Station.
+  - **Your own shots count now:** every Hammer rider, and the three men on the gang wagon, falls when hit. Their horses run on.
+  - **Saved game:** once they have joined, Continue puts the three of you at the rail after the robbery.
+  - **Cost:** 1 to 3 percent more draw calls and 3 to 9 percent more triangles than the same view without the two. The film's end is no slower (worst frame 166 to 173 ms, was 170 to 176, on a slow test machine). No new model or purchase; one 10 KB picture.
+  - **Waiting on you:** the five new lines are not recorded, so they are written on the screen.
+  - **Not done:** a shot at a horse does nothing. Nothing happens if you shoot at Rich or Utah, the same as on the river dock.
+  - **Not checked:** a browser, a phone, or by ear.
+
 - **2027-01-02 The day-88 river finale** (live since 20:35 KST; not founder-verified). Picture: `docs/founder-feedback/2027-01-02_river_finale/board.jpg`.
   - **Rich and Utah fight from the dock:** Rich with his Winchester, Utah with the golden Thompson. They stand, kneel, load and move, each in his own time, and sling their guns before the crane and the carry. Together they drop three at most, so the player still has to win it.
   - **The last gate is the biggest:** 13 bears (was 8) and 6 of Hammer's men (was 5), never more on the river at once than before.
