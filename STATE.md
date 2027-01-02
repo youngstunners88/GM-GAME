@@ -9,8 +9,7 @@ lease:  until 2027-01-02 14:03 UTC
 train:  claude/train-20270102-1248-8950e2b8
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
-aboard: claude/gold-coat-carry-20270102
-landed: 7130c2f3 claude/inspiring-edison-4knc3j (live)
+landed: 8950e2b8 claude/gold-coat-carry-20270102 (deploy not proven yet)
 checks: last 15 checks: 0 failed, 3.5 min typical. Slowest: Checkout code (212s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
