@@ -1735,13 +1735,6 @@
       "session": "680e8c40-a885-47d1-a149-38a6d4f422cc",
       "state": "working",
       "at": 1798803138.4736702
-    },
-    "codex/elite-ride-20270102": {
-      "brief": "Task: add elite mounted pursuit and quad remount music to auction_road.gd. Context: station route already landed. Constraints: existing rigs and props only, preserve ride and lake. Done: player camera and heist regression pass.",
-      "holder": "acct-unknown",
-      "session": "codex-elite-ride-20270102",
-      "state": "working",
-      "at": 1798874404.1048996
     }
   },
   "playtest": {
