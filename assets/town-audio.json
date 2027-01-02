@@ -4323,6 +4323,8 @@
     "q": 1
    }
   },
+  { "id": "jam_lb_yum_0", "speaker": "lil_blunt", "text": "Mmm! Mmm-mmm! Oh man, that is GOOD jam! Woo-hoo!", "voice_settings": { "stability": 0.25, "style": 0.7 }, "encode": { "rate": 16000, "q": 1 } },
+  { "id": "jam_lb_yum_1", "speaker": "lil_blunt", "text": "Mmm! Sweet peaches, that's delicious! Yeehaw!", "voice_settings": { "stability": 0.25, "style": 0.7 }, "encode": { "rate": 16000, "q": 1 } },
   {
    "id": "yard_lb_smoke",
    "speaker": "lil_blunt",

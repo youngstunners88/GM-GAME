@@ -10,6 +10,11 @@
   - **Shot horses suffer:** the head flies up, it screams, bolts, then limps with its head nodding, and stands with it hanging. Town and yard horses run from you, an outlaw's horse runs off with him, yours bolts under you, and the one at Logan's runs along the bank.
   - **Not done:** a bear shot dead from behind still falls on his back. Your own horse also keeps the fixed blood patches that Logan bandages. Bottles, lamps and furniture do not use this yet.
   - **Not checked:** a browser, a phone, or by ear.
+- **2027-01-02 Lil Blunt reacts to the jam out loud** (ready, ships on the next train; not founder-verified).
+  - **He tastes it, says how good it is, then leaps:** "Mmm! Mmm-mmm! Oh man, that is GOOD jam! Woo-hoo!", or, every other jar, "Mmm! Sweet peaches, that's delicious! Yeehaw!"
+  - **Nobody talks over him:** if the jam woman is mid-sentence when he buys, she breaks off to serve him, and waits for him to finish.
+  - **Not checked:** a browser, a phone, or by ear.
+
 - **2027-01-01 Your note on Logan, the shot horse and the fishing rod** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-01_logan_rod/`.
   - **Walking the horse:** Lil Blunt holds the reins in his hand and his gun is put away. The same gun comes back up when he lets go or the horse is mended.
   - **Logan's work:** he shows a flat hand, takes a cloth out of the satchel on his hip, wipes the neck, puts the cloth back, takes out a linen pad and roll, and bandages it. Then he steps across and does the same at the flank. It takes about 18 seconds.
