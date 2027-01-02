@@ -1,5 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-02 Your note on the clay bird and the shadows** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-02_clay_bird_and_shadows/`.
+  - **The forest bird is a real raven now:** feathers, separate wingtip fingers, wings that bend at the wrist. It beats and glides, leans into its turns, flies round the trunks and drops with loose feathers when shot. Before, it was a capsule with two flat rectangles.
+  - **Shadows stay put:** a tree's shadow is there from far off and no longer vanishes in front of you. Before, a bare patch of sunlight moved along with you through the woods, over the desert and up to Dude.
+  - **Same repair everywhere outdoors:** woods, town, lake trail, Logan's Lake, the river ridge and the auction road.
+  - **The woods' shade is lighter and warmer,** so that the full shadows do not make the forest too dark.
+  - **Hay by the cow:** loose straw instead of a smooth lump and plain boxes.
+  - **Cost:** more to draw on the walk to Dude (up to a third more draw calls at the worst spot).
 - **2027-01-02 The elevator ride and the road to the auction** (ready, ships on the next train; not founder-verified). Picture: `docs/founder-feedback/2027-01-02_lift_and_auction_road/after_river_donkey_cart.jpg`.
   - **No roadblock after the river battle:** the timber bar goes the moment the battle is won and the man with the donkey cart stands there, even while the rest of the road is still loading. Before the battle the bar stays.
   - **It stays open** after a saved game is loaded, in whichever room it was saved.

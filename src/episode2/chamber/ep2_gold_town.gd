@@ -1224,8 +1224,7 @@ static func apply_desert_grade(env: Environment, sun: DirectionalLight3D, k: flo
 	sun.rotation_degrees = Vector3(lerpf(-14.0, -16.0, k), 160.0, 0.0)
 	sun.light_color = Color(1.0, 0.82, 0.62).lerp(Color(1.0, 0.80, 0.56), k)
 	sun.light_energy = lerpf(2.0, 2.3, k)
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 90.0
+	Ep2SunShadows.open_air(sun, Ep2SunShadows.RANGE, lerpf(Ep2SunShadows.WOODS_SHADE, 1.0, k))
 
 
 ## Dry tan wagon-road dirt, world-tiled.

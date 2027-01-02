@@ -1599,6 +1599,14 @@ jobs:
           grep -q 'EP2_GUN_LIGHT: ALL PASS' gun-light-tests.log || { echo "GATE_MISSING gun-light-tests.log: EP2_GUN_LIGHT: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' gun-light-tests.log | head -30; tail -8 gun-light-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' gun-light-tests.log; then exit 1; fi
 
+      # The woods' ravens, and a far tree's shadow near and far under every outdoor room's sun. Measured on drawn frames.
+      - name: Verify the forest birds and the tree shadows
+        run: |
+          timeout 300 xvfb-run -a "$GODOT_BIN" --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 480x270 --path . res://tests/ep2_forest_birds_shadows_test.tscn > forest-birds-shadows-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc forest-birds-shadows-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' forest-birds-shadows-tests.log | head -40; tail -12 forest-birds-shadows-tests.log; exit 1; }
+          cat forest-birds-shadows-tests.log
+          grep -q 'EP2_FOREST_BIRDS_SHADOWS: ALL PASS (28 checks)' forest-birds-shadows-tests.log || { echo "GATE_MISSING forest-birds-shadows-tests.log: EP2_FOREST_BIRDS_SHADOWS: ALL PASS (28 checks)"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' forest-birds-shadows-tests.log | head -30; tail -8 forest-birds-shadows-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' forest-birds-shadows-tests.log; then exit 1; fi
+
   verdict:
     needs: [plan, guards, prepare, clean-import, part, serial]
     # Also after a failed or timed-out job. A run replaced by a newer push ends as cancelled, without a verdict; `ship` needs one.

@@ -606,7 +606,7 @@ func _step_light() -> void:
 	var env := Environment.new()
 	_env_node.environment = env
 	Ep2GoldTown.apply_desert_grade(env, _sun, 1.0)
-	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	Ep2SunShadows.two_zones(_sun)
 
 func _step_ground() -> void:
 	var dg := MeshInstance3D.new()

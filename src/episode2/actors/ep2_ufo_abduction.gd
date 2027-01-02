@@ -386,17 +386,11 @@ func build_pasture() -> Node3D:
 		bale.rotation.y = float(HAY_BALES[i][1])
 		root.add_child(bale)
 		_box(bale, "Straw", Vector3(0.0, 0.33, 0.0), Vector3(1.1, 0.66, 0.62), hay)
+		bale.add_child(Ep2LooseHay.bale_straws(Vector3(0.0, 0.33, 0.0), Vector3(1.1, 0.66, 0.62), hay, 40 + i))
 		for sx in [-0.3, 0.3]:
 			_box(bale, "Twine", Vector3(sx, 0.33, 0.0), Vector3(0.02, 0.67, 0.63), twine)
-	var heap := MeshInstance3D.new()
+	var heap: Node3D = Ep2LooseHay.heap(Vector3(2.4, 0.56, 1.9), hay)
 	heap.name = "HayHeap"
-	var dome := SphereMesh.new()
-	dome.radius = 0.9
-	dome.height = 0.7
-	dome.is_hemisphere = true
-	heap.mesh = dome
-	heap.material_override = hay
-	heap.scale = Vector3(1.3, 1.0, 1.0)
 	heap.position = HAY_PILE_AT - COW_AT
 	root.add_child(heap)
 	return root

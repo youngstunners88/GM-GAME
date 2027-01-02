@@ -268,9 +268,7 @@ func _step_light() -> void:
 	_env_node.environment = env
 	Ep2GoldTown.apply_desert_grade(env, _sun, 1.0)
 	_desert_env=env.duplicate(true)
-	_sun.shadow_enabled = true
-	_sun.directional_shadow_max_distance = 85.0
-	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	Ep2SunShadows.two_zones(_sun)
 
 func _step_path() -> void:
 	_route_pts = _smooth(TRAIL_POINTS, 1.5)
@@ -3151,7 +3149,11 @@ func restore_departure() -> void:
 ## The part of the ride's light blend by which the desert's glow and colour grade have faded out.
 const GRADE_OFF_AT := 0.6
 
+const OPEN_TRAIL_SHADOWS := 120.0         # m: out of sight of the yard's trees nothing throws a shadow worth drawing beyond this
+
 func _blend_lake_light() -> void:
+	var out_here: float=lerpf(Ep2SunShadows.RANGE,OPEN_TRAIL_SHADOWS,smoothstep(0.0,60.0,_route_s))
+	_sun.directional_shadow_max_distance=out_here
 	if not is_instance_valid(_lake_reference) or _desert_env==null:return
 	var blend: float=smoothstep(200.0,_route_total,_route_s)
 	var env: Environment=_env_node.environment
@@ -3181,6 +3183,7 @@ func _blend_lake_light() -> void:
 	_sun.basis=Basis.from_euler(Vector3(deg_to_rad(-16),deg_to_rad(160),0)).slerp(target_basis,blend)
 	_sun.light_color=Color(1,.80,.56).lerp(_lake_reference._sun.light_color,blend)
 	_sun.light_energy=lerpf(2.3,_lake_reference._sun.light_energy,blend)
+	_sun.directional_shadow_max_distance=lerpf(out_here,_lake_reference._sun.directional_shadow_max_distance,blend)
 
 ## Their model and recordings, one a slice, ahead of the flock.
 func _warm_vultures() -> void:
