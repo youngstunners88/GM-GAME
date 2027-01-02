@@ -17,7 +17,8 @@
           "codex/elite-ride-20270102",
           "bdda190bc56a3bcaafd863cf1a2cc62d6c790c28"
         ]
-      ]
+      ],
+      "retried": true
     },
     "landed": {
       "sha": "f6de3049a6fc313230e98d5861f6740613ddad5a",
