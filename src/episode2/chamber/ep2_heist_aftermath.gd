@@ -29,6 +29,7 @@ var house: Node3D
 var getaway: Ep2HeistGetaway
 var staged: bool = false
 var released: bool = false
+var coat_talk := Ep2CoatTalk.new()
 var cowering: Array = []                            # gate-readable: the people put down by the shooting
 var holes: Array = []                               # gate-readable: [patch name, house-local point]
 var _smoke: CPUParticles3D
@@ -274,6 +275,7 @@ func tick(delta: float, p: Vector3) -> void:
 		if not _said.has("drive") and _t > Ep2HeistGetaway.LEAD_DELAY - 0.4:
 			_said["drive"] = true
 			house.call("_say", RIDE_LINE, 1.5)
+		coat_talk.tick(house, delta, p)
 	if _smoke != null and _smoke.emitting and _t > SMOKE_SECONDS:
 		_smoke.emitting = false
 
@@ -334,6 +336,7 @@ func reset() -> void:
 	staged = false
 	released = false
 	_said.clear()
+	coat_talk = Ep2CoatTalk.new()
 	_t = 0.0
 	for f in cowering:
 		if is_instance_valid(f) and (f as Node).has_meta("cowering"):

@@ -104,6 +104,15 @@ var hit_offset: Vector3 = Vector3.ZERO
 var hit_twist: Vector3 = Vector3.ZERO
 ## The hip placement (defaults to VM_HIP_POS); a probe can sweep it.
 var hip_pos: Vector3 = VM_HIP_POS
+## In the gold coat he carries a weapon higher at the hip, so that its sleeve shows: how far (camera metres) by weapon. Aimed or with
+## his left hand on the reins, nothing moves.
+const COAT_CARRY := {
+	Ep2ArmoryState.WIN: Vector3(-0.005, 0.048, -0.02), Ep2ArmoryState.SHOT: Vector3(-0.01, 0.062, -0.02),
+	Ep2ArmoryState.MP18: Vector3(0.0, 0.045, -0.02), Ep2ArmoryState.TOMMY: Vector3(-0.01, 0.062, -0.02),
+	Ep2ArmoryState.REM: Vector3(-0.025, 0.022, -0.02), Ep2ArmoryState.BORCH: Vector3(-0.025, 0.022, -0.02),
+	Ep2ArmoryState.PICK: Vector3(-0.04, 0.06, -0.02),
+}
+var _coat_k: float = 0.0                     # 0 his old carry, 1 the coat's
 var shots_played: int = 0
 var levers_played: int = 0
 var pickaxe_swings: int = 0
@@ -570,6 +579,7 @@ func step(delta: float, moving: bool, sprinting: bool, walk_phase: float) -> voi
 		ads_pos = Vector3(-ec.x * rifle.scale.x, -ec.y * rifle.scale.x - VM_ADS_SIGHT_DROP, ec.z * rifle.scale.x)
 	if rifle.has_meta("ads_pos"):
 		ads_pos = Vector3(rifle.get_meta("ads_pos"))
+	pos += _coat_carry(delta) * (1.0 - sprint) * (1.0 - _vm_low)
 	pos = pos.lerp(ads_pos, ads_k)
 	rot = rot.lerp(Vector3(rifle.get_meta("ads_rotation", Vector3(0.0, PI, 0.0))), ads_k)
 	# breathing + walk bob (both nearly vanish aimed)
@@ -1178,6 +1188,8 @@ func _step_pickaxe(delta: float, moving: bool, walk_phase: float) -> void:
 	var held: bool = rifle.has_meta("held")
 	var pos: Vector3 = (PICK_HELD_POS if held else PICK_HOME_POS) + Vector3(0.0, sin(_anim_t * 1.8) * 0.004, 0.0)
 	pos.y -= PICK_LOW_DROP * _vm_low
+	if held:
+		pos += _coat_carry(delta) * (1.0 - _vm_low)
 	if moving:
 		pos += Vector3(sin(walk_phase) * 0.009, -absf(sin(walk_phase)) * 0.011, 0.0)
 	var rot: Vector3 = Vector3.ZERO if held else PICK_HOME_ROT
@@ -1222,3 +1234,9 @@ func _exit_tree() -> void:
 	_disconnect_active_gun()
 	if armory != null and armory.changed.is_connected(_sync_weapon):
 		armory.changed.disconnect(_sync_weapon)
+
+
+## The coat's carry for the weapon in his hands, eased in after he has put it on.
+func _coat_carry(delta: float) -> Vector3:
+	_coat_k = move_toward(_coat_k, 1.0 if Ep2GoldCoat.worn and not one_handed else 0.0, delta * 2.0)
+	return Vector3(COAT_CARRY.get(_active_id, Vector3.ZERO)) * smoothstep(0.0, 1.0, _coat_k)
