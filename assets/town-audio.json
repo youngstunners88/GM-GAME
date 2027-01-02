@@ -2806,6 +2806,16 @@
     "text": "It won't stop it all. It'll keep you riding."
   },
   {
+    "id": "auction_coat_held",
+    "speaker": "lil_blunt",
+    "text": "It held! Renegade, I owe you one."
+  },
+  {
+    "id": "auction_coat_jack",
+    "speaker": "jack_hammer",
+    "text": "That's Renegade's coat! Gold won't save you forever, little man!"
+  },
+  {
    "id": "yard_chase_digger_0_0",
    "speaker": "yard_boss",
    "text": "Did that shovel up and die on you?"

@@ -61,13 +61,13 @@ def main():
     cloth = Cloth()
     spine = ["Hips", "Spine02", "Spine01", "Spine", "neck"]
     heights = np.array([at_bone[n][1] for n in spine])
-    trunk = P[on("Hips", "Spine02", "Spine01", "Spine") > 0.55]
+    trunk = P[on("Hips", "Spine02", "Spine01", "Spine", "LeftUpLeg", "RightUpLeg") > 0.55]
 
     def middle(y):
         return np.array([np.interp(y, heights, [at_bone[n][i] for n in spine]) for i in (0, 2)])
 
     # how far the trunk reaches by height and angle, angle 0 = his front, rising to his left
-    levels = np.linspace(0.72, COLLAR, 20)
+    levels = np.linspace(0.52, COLLAR, 30)
     reach = np.zeros((len(levels), AROUND))
     angles = np.linspace(-math.pi, math.pi, AROUND, endpoint=False)
     for i, y in enumerate(levels):
@@ -77,9 +77,15 @@ def main():
         for k, t in enumerate(angles):
             gap = np.abs((a - t + math.pi) % (2 * math.pi) - math.pi)
             sel = r[gap < 0.22]
-            reach[i, k] = np.percentile(sel, 92) if len(sel) > 3 else np.nan
+            # below the ribs it goes over the holster and the pouches he wears
+            reach[i, k] = np.percentile(sel, 99 if y < 0.86 else 92) if len(sel) > 3 else np.nan
     row_mean = np.nanmean(reach, 1, keepdims=True)
-    reach = np.where(np.isnan(reach), row_mean, reach).clip(0.13, 0.27)
+    reach = np.where(np.isnan(reach), row_mean, reach).clip(0.13, 0.31)
+    low = levels < 0.86
+    reach[low] = np.maximum(reach[low], np.maximum(np.roll(reach[low], 1, 1), np.roll(reach[low], -1, 1)))
+    for i in range(len(levels) - 2, -1, -1):          # it hangs straight down from the widest thing above
+        if levels[i] < WAIST:
+            reach[i] = np.maximum(reach[i], reach[i + 1] * 0.99)
     for _ in range(3):
         reach = (np.roll(reach, 1, 1) + reach * 2 + np.roll(reach, -1, 1)) / 4
         pad = np.vstack([reach[:1], reach, reach[-1:]])
@@ -92,7 +98,7 @@ def main():
         r = float(np.interp(y, levels, col)) + 0.022
         if y < WAIST:
             down = (WAIST - y) / (WAIST - HEM)
-            r += 0.085 * down + 0.012 * down * math.sin(t * 9)
+            r += 0.035 * down + 0.012 * down * math.sin(t * 9)
         return r * (1 - 0.20 * float(smooth(1.04, COLLAR, y)))
 
     def surface(y, t, out=0.0):

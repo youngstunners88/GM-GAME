@@ -135,6 +135,7 @@ func _ride(late: bool) -> void:
 		r.arm.modification_processed.connect(_read_rider.bind(r, touch))
 	for i in range(1, wagon.men.size()):
 		wagon.arms[i].modification_processed.connect(_read_passenger.bind(wagon, i, touch))
+	var heard: float = 0.0
 	var oncoming: float = 0.0
 	var indoors: int = 0
 	var side_by_side: float = 0.0
@@ -148,6 +149,9 @@ func _ride(late: bool) -> void:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 		_close_view()
 	while not ended[0] and t < 80.0:
+		if AudioManager.is_voice_playing() and t > heard + 5.0:
+			AudioManager._voice_player.stop()        # takes play in real time, the ride is stepped faster
+		if not AudioManager.is_voice_playing(): heard = t
 		road.step(DT)
 		if road._hud.show_health: hud = [true, road._hud.health - road._hud.heart_worn]
 		t += DT
@@ -237,6 +241,11 @@ func _ride(late: bool) -> void:
 	var names: Dictionary = {}
 	for x in gang.shots: names[x[0]] = true
 	check(tag + "different men fire, with breathing room, silent past the cemetery", names.size() >= 4 and quiet and gang.shots.all(func(x): return x[2]), "%d shots, %s" % [gang.shots.size(), names.keys()])
+	var said: Dictionary = house.aftermath.coat_talk.said
+	var log: Array = road._hud.speech_log
+	check(tag + "Lil Blunt says once that the coat held, after a bullet", said.has(Ep2CoatTalk.HELD_LINE) and log.count(Ep2CoatTalk.HELD_LINE) == 1, str(said))
+	check(tag + "Jack Hammer knows the coat, once, with time to say it before the train", log.count(Ep2CoatTalk.JACK_LINE) == 1
+		and float(said.get(Ep2CoatTalk.JACK_LINE, 0.0)) / AuctionRoadChamber.CHASE_RIDE_SPEED > 4.7, "%.1f m" % float(said.get(Ep2CoatTalk.JACK_LINE, 0.0)))
 
 
 ## Draw calls and triangles of his view, with and without the crew and the wagon.

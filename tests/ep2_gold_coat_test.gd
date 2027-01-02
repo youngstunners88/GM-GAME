@@ -106,6 +106,27 @@ func _views() -> void:
 			clear = clear and Ep2GoldCoat.sleeve_of(arm).mesh.get_aabb().position.y > from and (arm.get_node(Ep2GoldCoat.SHIRT) as MeshInstance3D).mesh.get_aabb().position.y > from
 		check("%s: ...all of it behind the bracer%s" % [id, "'s leaf" if low else ""], clear)
 	check("gloves, bracers, weapons and arms are untouched by it", VIEWS.all(func(id: String) -> bool: return _same(was[id], _print_of(vm._weapon_views[id]))))
+	for id in [Ep2ArmoryState.WIN, Ep2ArmoryState.PICK]:
+		st.select(id)
+		for i in 90: vm.step(DT, false, false, 0.0)
+		var high: float = vm.rifle.position.y
+		Ep2GoldCoat.wear(false)
+		for i in 90: vm.step(DT, false, false, 0.0)
+		check("%s: carried higher in the coat, so that its sleeve shows" % id, high > vm.rifle.position.y + 0.02, "%.3f m" % (high - vm.rifle.position.y))
+		Ep2GoldCoat.wear(true)
+	st.select(Ep2ArmoryState.WIN)
+	vm.one_handed = true
+	for i in 90: vm.step(DT, false, false, 0.0)
+	check("in the saddle, the reins in his left hand, the rifle stays low", vm._coat_k == 0.0)
+	vm.one_handed = false
+	vm.set_aim(true)
+	for i in 90: vm.step(DT, false, false, 0.0)
+	var aimed: Vector3 = vm.rifle.position
+	Ep2GoldCoat.wear(false)
+	for i in 180: vm.step(DT, false, false, 0.0)
+	check("aimed, the coat moves nothing", aimed.distance_to(vm.rifle.position) < 0.01, "%.4f m" % aimed.distance_to(vm.rifle.position))
+	vm.set_aim(false)
+	Ep2GoldCoat.wear(true)
 	vm.set_world_shadows(false)
 	var arm: Node = _arms(vm._weapon_views[Ep2ArmoryState.WIN])[0]
 	check("the cloth takes the room's light as the arm does", (Ep2GoldCoat.sleeve_of(arm).get_active_material(0) as BaseMaterial3D).disable_receive_shadows)

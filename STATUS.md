@@ -12,6 +12,12 @@
   - **Not done:** a shot at a horse does nothing. Nothing happens if you shoot at Rich or Utah, the same as on the river dock.
   - **Not checked:** a browser, a phone, or by ear.
 
+- **2027-01-02 The gold coat is part of the ride's story** (ready, ships on the next train; not founder-verified).
+  - **Two new spoken lines:** the first bullet the coat takes, Lil Blunt says "It held! Renegade, I owe you one." Coming up to the train, Jack Hammer calls "That's Renegade's coat! Gold won't save you forever, little man!"
+  - **More gold in view:** on foot in the coat he carries his guns and the pickaxe a little higher, so the sleeve shows. Aiming and riding are unchanged. Picture: `docs/founder-feedback/2027-01-02_gold_jacket/sheet_carry.jpg`.
+  - **The coat hangs over his holster and pouches** instead of letting them poke through. Picture: `docs/founder-feedback/2027-01-02_gold_jacket/sheet_body.jpg`.
+  - **Not checked:** in a browser, on a phone, by ear.
+
 - **2027-01-02 The day-88 river finale** (live since 20:35 KST; not founder-verified). Picture: `docs/founder-feedback/2027-01-02_river_finale/board.jpg`.
   - **Rich and Utah fight from the dock:** Rich with his Winchester, Utah with the golden Thompson. They stand, kneel, load and move, each in his own time, and sling their guns before the crane and the carry. Together they drop three at most, so the player still has to win it.
   - **The last gate is the biggest:** 13 bears (was 8) and 6 of Hammer's men (was 5), never more on the river at once than before.

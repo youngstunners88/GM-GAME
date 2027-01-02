@@ -623,7 +623,7 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error' arm-elbow-tests.log; then exit 1; fi
           # the gold coat: off before Renegade's handover, on after it in every view, save, retry and body; the horse waits for it
           timeout 240 "$GODOT_BIN" --headless --path . res://tests/ep2_gold_coat_test.tscn > gold-coat-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc gold-coat-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' gold-coat-tests.log | head -30; tail -8 gold-coat-tests.log; exit 1; }
-          grep -qxF 'EP2_GOLD_COAT: 90 checks, 0 failed' gold-coat-tests.log || { echo "GATE_MISSING gold-coat-tests.log: EP2_GOLD_COAT: 90 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' gold-coat-tests.log | head -30; exit 1; }
+          grep -qxF 'EP2_GOLD_COAT: 94 checks, 0 failed' gold-coat-tests.log || { echo "GATE_MISSING gold-coat-tests.log: EP2_GOLD_COAT: 94 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' gold-coat-tests.log | head -30; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error' gold-coat-tests.log; then exit 1; fi
           # FIX THE SHIT 4 J13: one world across the lake <-> trail line (no jump, the path under him, the real lake and Logan behind him)
           timeout 900 "$GODOT_BIN" --headless --path . res://tests/ep2_world_is_one_place_test.tscn > one-place-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc one-place-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' one-place-tests.log | head -30; tail -8 one-place-tests.log; exit 1; }
@@ -799,7 +799,7 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' heist-film-tests.log; then exit 1; fi
           # The mounted chase from the auction to the station: who rides, where, what they pass, and its quiet arrival (prompt and late mount).
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_hammer_chase_variety_test.tscn > hammer-chase-variety-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc hammer-chase-variety-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' hammer-chase-variety-tests.log | head -40; tail -12 hammer-chase-variety-tests.log; exit 1; }
-          grep -q 'EP2_HAMMER_CHASE: 60 checks, 0 failed' hammer-chase-variety-tests.log || { echo "GATE_MISSING hammer-chase-variety-tests.log: EP2_HAMMER_CHASE: 60 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' hammer-chase-variety-tests.log | head -30; tail -8 hammer-chase-variety-tests.log; exit 1; }
+          grep -q 'EP2_HAMMER_CHASE: 64 checks, 0 failed' hammer-chase-variety-tests.log || { echo "GATE_MISSING hammer-chase-variety-tests.log: EP2_HAMMER_CHASE: 64 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' hammer-chase-variety-tests.log | head -30; tail -8 hammer-chase-variety-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' hammer-chase-variety-tests.log; then exit 1; fi
           # Rich and Utah: their two marked horses, riding in to the robbed hall, the talk, the ride beside him, who shoots whom, the save.
           printf '%s\n' horses front side back stay ride shoot save \
@@ -1023,7 +1023,7 @@ jobs:
           grep -qF 'EP2_REACHABILITY: ALL PASS' ep2-reachability-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-reachability-tests.log | head -40; tail -25 ep2-reachability-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-reachability-tests.log; then exit 1; fi
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_residuals_1028_test.tscn > ep2-residuals-1028-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-residuals-1028-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-residuals-1028-tests.log | head -40; tail -12 ep2-residuals-1028-tests.log; exit 1; }
-          grep -qxF 'EP2_RESIDUALS_1028: 616 checks, 0 failed' ep2-residuals-1028-tests.log || { echo "GATE_MISSING ep2-residuals-1028-tests.log: expected 588 checks, 0 failed"; grep -E '^EP2_RESIDUALS_1028:|\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-residuals-1028-tests.log | sed -n '1,40p'; tail -25 ep2-residuals-1028-tests.log; exit 1; }
+          grep -qxF 'EP2_RESIDUALS_1028: 618 checks, 0 failed' ep2-residuals-1028-tests.log || { echo "GATE_MISSING ep2-residuals-1028-tests.log: expected 618 checks, 0 failed"; grep -E '^EP2_RESIDUALS_1028:|\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-residuals-1028-tests.log | sed -n '1,40p'; tail -25 ep2-residuals-1028-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-residuals-1028-tests.log; then exit 1; fi
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_runner_audio_test.tscn > ep2-runner-audio-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-runner-audio-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-runner-audio-tests.log | head -40; tail -12 ep2-runner-audio-tests.log; exit 1; }
           grep -qF 'ALL PASS' ep2-runner-audio-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-runner-audio-tests.log | head -40; tail -25 ep2-runner-audio-tests.log; exit 1; }
