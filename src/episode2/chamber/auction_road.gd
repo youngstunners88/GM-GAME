@@ -201,6 +201,11 @@ var _elite: EliteRide
 const HEARTS := 3
 var _health: int = HEARTS
 var chase_hits: int = 0                       # rounds the coat took on this ride
+var _rejoin_due: bool = false
+var _rejoined: bool = false                   # the room was built for a save in which Rich and Utah are with him
+const REJOIN_AT := Vector3(-3.1, 0.0, -16.6)  # where such a save stands him: by his horse at the rail (house space)
+const PULL_UP := Vector2(46.0, 31.0)          # metres from the train over which his horse comes back to PULL_UP_PACE of its speed
+const PULL_UP_PACE := 0.3
 var _chase_done: bool = false
 var _chase_t: float = -1.0                         # seconds in the saddle after the gang; < 0 until he mounts up
 var _heist_song_on: bool = false                 # Hammer's Men carries on from the film; the hall score stays out of it
@@ -229,7 +234,50 @@ func _build_steps() -> Array:
 		steps.append(_build_house)
 	for i in GATE_GUARDS.size() + 3:
 		steps.append(_build_people)
-	return steps + [_build_cemetery, _ensure_hooves]
+	return steps + [_build_cemetery, _ensure_hooves, _build_rejoin]
+
+
+## A save from after Rich and Utah joined him opens on the robbed hall: it is staged, and the riders are made, with the room.
+func _build_rejoin() -> void:
+	if armory == null or not armory.partners_joined or _rejoined or _house == null or not _house.built:
+		return
+	_rejoined = true
+	film_played = true
+	_house.film_heist(hammer_men(), true)
+	while not _house.stage_more(FILM_STAGE_MS):
+		if Ep2Slice.due(): await Ep2Slice.next()
+	while not _ready_gang(FILM_STAGE_MS):
+		if Ep2Slice.due(): await Ep2Slice.next()
+
+
+## Waits for the hall when its pack is still on the way.
+func _tick_rejoin() -> void:
+	if not _rejoin_due or _house == null or not _house.built:
+		return
+	_rejoin_due = false
+	_build_rejoin()
+	_rejoin()
+	_rejoined = false
+
+
+## He stands at the rail after the robbery with Rich and Utah beside him, free to mount up.
+func _rejoin() -> void:
+	_claim_done = true
+	_spooked = true
+	_arrived = true
+	film_played = true
+	_player_pos = from_house(REJOIN_AT)
+	_look_yaw = ROAD_YAW - 0.9
+	_look_pitch = 0.0
+	_hitched = true
+	_mounted = true
+	walk_speed = _foot_speed
+	eye_height = FPS_EYE_HEIGHT
+	_horse.visible = true
+	_place_horse(from_house(Ep2AuctionHouse.HITCH + Vector3(1.3, 0, 0)), ROAD_YAW - PI * 0.5)
+	_house.film_done()
+	_elite.partners.stand_with_him()
+	_advance_to(Beat.AFTER)
 
 
 ## The certificate comes after the guns: it is held by the same hand.
@@ -1357,17 +1405,96 @@ func chase_open() -> bool:
 
 
 ## Hammer's mounted gang is got ready a little a frame, behind the film and while he walks out to his horse.
-func _ready_gang(budget_ms: float) -> void:
+func _ready_gang(budget_ms: float) -> bool:
 	if _house == null or _house.aftermath == null or not _house.aftermath.staged or _house.aftermath.getaway == null \
 			or _house.aftermath.getaway.carriages.is_empty():
-		return
+		return false
 	if _elite == null:
 		_elite = EliteRide.new()
 		_elite.struck.connect(_chase_shot.bind(true))
 		_elite.missed.connect(_chase_shot.bind(false))
+		_elite.dropped.connect(_on_rider_shot)
+		_elite.fell.connect(_on_rider_fell)
+		_elite.lies.connect(func(id: String, man: Ep2TownFolk) -> void: person_died.emit("road_" + id, man, false))
 		_house.add_child(_elite)
 	_elite.coaches = _house.aftermath.getaway.carriages
-	_elite.prepare(_elite.coaches[0].path, budget_ms)
+	return _elite.prepare(_elite.coaches[0].path, budget_ms)
+
+
+func _on_rider_shot(man: Ep2TownFolk, at_h: Vector3, dir_h: Vector3) -> void:
+	Ep2BloodFx.wound(_visuals, man, from_house(at_h), from_house(at_h + dir_h) - from_house(at_h), 1.0, "round", false)
+
+
+func _on_rider_fell(at_h: Vector3) -> void:
+	var dust := CPUParticles3D.new()
+	dust.one_shot = true
+	dust.explosiveness = 0.9
+	dust.amount = 9
+	dust.lifetime = 0.9
+	dust.direction = Vector3.UP
+	dust.spread = 75.0
+	dust.initial_velocity_min = 0.6
+	dust.initial_velocity_max = 1.8
+	dust.gravity = Vector3(0, -0.8, 0)
+	dust.scale_amount_min = 0.35
+	dust.scale_amount_max = 0.8
+	dust.color = Color(0.40, 0.24, 0.16, 0.30)
+	var quad := QuadMesh.new()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.billboard_keep_scale = true
+	mat.albedo_texture = dust_puff()
+	quad.material = mat
+	dust.mesh = quad
+	_visuals.add_child(dust)
+	dust.position = from_house(Vector3(at_h.x, 0.25, at_h.z))
+	dust.emitting = true
+	dust.finished.connect(dust.queue_free)
+	if not ResourceLoader.exists(Ep2Stampede.HIT_FALLBACK):
+		return
+	var thud := AudioStreamPlayer3D.new()
+	thud.stream = load(Ep2Stampede.HIT_FALLBACK)
+	thud.bus = "SFX"
+	thud.unit_size = 14.0
+	_visuals.add_child(thud)
+	thud.position = from_house(at_h)
+	thud.finished.connect(thud.queue_free)
+	if thud.is_inside_tree():
+		thud.play()
+
+
+## Rich and Utah, when they are in the game at all.
+func partners() -> Node3D:
+	return _elite.partners if _elite != null and _elite.partners != null and _elite.partners.ready_to_come() else null
+
+
+## They ride in from the moment the gang has left the hall, wherever he is, and wait for him by the rail.
+func _tick_partners(delta: float) -> void:
+	if partners() == null or _chase_t >= 0.0 or not _house.aftermath.released:
+		return
+	var here: Vector3 = to_house(_player_pos)
+	var look: Vector3 = to_house(_player_pos + Vector3(sin(_look_yaw), 0.0, cos(_look_yaw))) - here
+	partners().arrive(self, here, look, not _house.inside(here), delta)
+
+
+## He may mount up once he has told them what happened. They may still be on their way to him, or not in this build.
+func _partners_told() -> bool:
+	if not Ep2Extras.has(Ep2Extras.RICH) or not Ep2Extras.has(Ep2Extras.UTAH):
+		return true
+	return _elite != null and _elite.partners != null and _elite._ready_to_ride and _elite.partners.told()
+
+
+## The fact is kept and the save stands here from now on.
+func _partners_join() -> void:
+	armory.mark_partners_joined()
+	var n: Node = get_parent()
+	while n != null and not n.has_method("capture_section_checkpoint"):
+		n = n.get_parent()
+	if n != null:
+		n.call("capture_section_checkpoint")
 
 
 ## Back in the saddle at the hitching rail for the chase.
@@ -1440,6 +1567,7 @@ func _ride_after_gang(delta: float) -> void:
 			continue                                   # a carriage already parked at the station does not hold him back: he rides round it
 		gap = minf(gap, _player_pos.distance_to((c.rig as Node3D).global_position))
 	var pace: float = CHASE_RIDE_SPEED * smoothstep(0.0, 0.8, _chase_t) * smoothstep(6.0, 12.0, gap)
+	pace *= lerpf(PULL_UP_PACE, 1.0, smoothstep(PULL_UP.y, PULL_UP.x, here.distance_to(Ep2HeistGetaway.STATION)))
 	var step: Vector3 = Vector3(sin(_look_yaw), 0.0, cos(_look_yaw)) * pace * delta
 	var next: Vector3 = _collide(_player_pos + step)
 	var moved: float = Vector2(next.x - _player_pos.x, next.z - _player_pos.z).length()
@@ -1467,7 +1595,7 @@ func _move_player(delta: float) -> void:
 
 
 func _can_remount() -> bool:
-	return chase_open() and _hitched and _horse != null and not _house.inside(to_house(_player_pos)) \
+	return chase_open() and _hitched and _partners_told() and _horse != null and not _house.inside(to_house(_player_pos)) \
 		and Vector2(_horse.position.x - _player_pos.x, _horse.position.z - _player_pos.z).length() < REMOUNT_REACH
 
 
@@ -1480,6 +1608,8 @@ func _tick_chase(delta: float) -> void:
 		if _elite != null:
 			_elite.hold_fire = not armory.gold_coat
 			_elite.advance(to_house(_player_pos), delta)
+			if partners() != null and partners().join(self, delta):
+				_partners_join()
 	if _chase_t >= CHASE_END_S or _house.aftermath.getaway.at_train(to_house(_player_pos)):
 		_chase_done = true
 		_resolve({"end_session": true, "auction_arrived": true, "auction_seen": true, "jack_fled": true, "chase_begun": true,
@@ -1775,7 +1905,7 @@ func _on_setup() -> void:
 	_set_ground(0)
 	_hitched = false
 	_dismount_t = -1.0
-	if _elite != null:
+	if _elite != null and not _rejoined:
 		_elite.free()
 		_elite = null
 		if Ep2SectionMusic.current_bed(self) == WoodsQuadChamber.MUSIC:
@@ -1783,7 +1913,7 @@ func _on_setup() -> void:
 	_chase_done = false
 	_chase_t = -1.0
 	_heist_song_on = false
-	film_played = false
+	film_played = _rejoined
 	_film_wait = 0.0
 	_film_fade = 0.0
 	if _film != null:
@@ -1791,7 +1921,7 @@ func _on_setup() -> void:
 		_film.queue_free()
 		_film = null
 	_light_s = -999.0
-	if _house != null and _house.built:
+	if _house != null and _house.built and not _rejoined:
 		_house.reset()
 	if _wind == null:
 		_wind = AudioStreamPlayer.new()
@@ -1843,6 +1973,8 @@ func _on_setup() -> void:
 	for hand in _asks.values():
 		(hand as Ep2AskHand).lower()
 	_advance_to(Beat.QUIET)
+	_rejoin_due = armory != null and armory.partners_joined
+	_tick_rejoin()
 
 
 ## The rifle goes down while he talks papers at the wagon and while he holds his certificate up.
@@ -1874,6 +2006,8 @@ func _on_door_asked(seconds: float) -> void:
 
 
 func _on_beat_entered(b: int) -> void:
+	if _hud == null:
+		return
 	if b == Beat.AFTER and _chase_t >= 0.0:
 		return                                        # already in the saddle after them
 	match b:
@@ -1991,6 +2125,7 @@ func _finish_claim() -> void:
 
 func _tick(delta: float) -> void:
 	_build_people()
+	_tick_rejoin()
 	_ensure_hooves()
 	var ground_speed: float = Vector2(_player_pos.x - _hoof_prev.x, _player_pos.z - _hoof_prev.z).length() / maxf(delta, 0.0001)
 	_hoof_prev = _player_pos
@@ -2074,6 +2209,7 @@ func _tick(delta: float) -> void:
 		_tick_hall_score(_house.inside(to_house(_player_pos)) and not robbed and not (_house.heist != null and _house.phase in ["steal", "flee"]))
 		if _house.phase == "left":
 			return
+		_tick_partners(delta)
 		_tick_chase(delta)
 		Ep2CoatHandover.of(self).step(delta, self)
 	var prompt := ""
@@ -2191,6 +2327,8 @@ func _collide(p: Vector3) -> Vector3:
 		var l: Vector3 = to_house(p)
 		if _house.aftermath.getaway.in_chase_lane(l):
 			var c: Vector3 = _house.collide(Vector3(l.x, p.y, l.z), _vel_y <= 0.0 and p.y <= _ground_y + 0.001)
+			if partners() != null and not _on_horseback():
+				c = partners().keep_off(c)
 			return from_house(Vector3(c.x, 0.0, c.z)) + Vector3(0, p.y, 0)
 	if off_road(p) and (off_road(_player_pos) or Ep2Cemetery.in_way(to_house(p))):
 		var l: Vector3 = Ep2Cemetery.walk(to_house(p), HORSE_ROUND if _on_horseback() else 0.35)
@@ -2216,6 +2354,8 @@ func _collide(p: Vector3) -> Vector3:
 	if _house != null and _house.built and s > PORCH_S - 45.0:
 		var grounded: bool = _vel_y <= 0.0 and p.y <= _ground_y + 0.001
 		var l: Vector3 = _house.collide(Vector3(d, p.y, s - PORCH_S), grounded)
+		if partners() != null and not _on_horseback():
+			l = partners().keep_off(l)
 		s = PORCH_S + l.z
 		d = l.x
 	return at(s, d) + Vector3(0, p.y, 0)
@@ -2277,6 +2417,8 @@ func heist_song_on() -> bool:
 
 
 func _on_house_phase(phase: String) -> void:
+	if _hud == null:
+		return
 	match phase:
 		"calls": _advance_to(Beat.HALL)
 		"jack": _advance_to(Beat.JACK)
@@ -2303,6 +2445,12 @@ func _on_player_shot() -> void:
 		return
 	var eye: Vector3 = _camera.global_position
 	var dir: Vector3 = -_camera.global_transform.basis.z
+	if _chase_t >= 0.0 and _elite != null:
+		var from: Vector3 = _house.to_local(eye)
+		if _elite.shot(from, _house.global_transform.basis.inverse() * dir, _vm.gun.hit_scale if _vm != null and _vm.gun != null else 1.0):
+			if _hud != null:
+				_hud.hit_marker(true)
+			return
 	if _house != null and _house.built and story_s() > ARRIVE_S - 10.0:
 		if _house.shot(_house.to_local(eye), _house.global_transform.basis.inverse() * dir):
 			if _hud != null:

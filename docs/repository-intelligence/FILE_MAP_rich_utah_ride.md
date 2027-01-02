@@ -4,6 +4,18 @@ Mapped against `youngstunners88/GM-GAME` master at commit `4b9ec2f2` (2027-01-02
 
 Read this page instead of searching the repo. Open only the ranges listed for the part you are working on.
 
+**Built 2027-01-02.** The line numbers below are from before the build. What it added:
+
+| File | What |
+|---|---|
+| `src/episode2/chamber/ep2_partners_ride.gd` | Rich and Utah: `arrive()` down the road, `TALK` / `JOIN` lines, `_place_for()` their places on the ride, `_fight()` |
+| `src/episode2/chamber/ep2_elite_ride.gd` | `mount_up()` (any man on a saddled horse), `marks()`, `shot()`, `drop()`, `bodies()`, riderless horses `_stray()` |
+| `src/episode2/actors/ep2_rider_fall.gd` | The fall out of the saddle, shared with `lake_trail.gd` |
+| `src/episode2/art/ep2_horse_coat.gd` | Coats `raven` and `fawn`, `PARTNERS`, the marked shader; mask `src/episode2/extras/town/horse_marks.png` from `tools/ep2_forge/horse_marks.py` |
+| `src/episode2/chamber/auction_road.gd` | `_tick_partners()`, `_partners_told()`, `_partners_join()`, `_build_rejoin()` / `_rejoin()` for a saved game |
+| `src/episode2/chamber/ep2_armory_state.gd` | `partners_joined`, the saved fact |
+| `tests/ep2_rich_utah_ride_test.tscn`, `tools/ep2_shots/rich_utah_ride_shot.tscn` | The gate and the pictures |
+
 ## 0. The repo's own maps (already there, use them first)
 
 | What | Where |

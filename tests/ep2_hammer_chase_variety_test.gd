@@ -25,6 +25,7 @@ func _ready() -> void:
 	await _stage(false)
 	await _ride(false)
 	house.reset()
+	road.armory.partners_joined = false
 	road._on_setup()
 	check("starting over leaves nobody of the gang behind", road._elite == null and house.find_child("GangWagon", true, false) == null)
 	if not OS.get_cmdline_user_args().has("capture"):
@@ -65,7 +66,7 @@ func _to_the_rail(late: bool) -> void:
 	var worst: float = 0.0
 	var steps: int = 0
 	var t: float = 0.0
-	while t < 14.0 or (late and not house.aftermath.getaway.gone and t < 120.0):
+	while t < (14.0 if late else 9.0) or (late and not house.aftermath.getaway.gone and t < 120.0):
 		if road._elite == null or not road._elite._ready_to_ride:
 			var from: int = Time.get_ticks_usec()
 			road._ready_gang(3.0)
@@ -78,6 +79,14 @@ func _to_the_rail(late: bool) -> void:
 	road._player_pos = road.from_house(Vector3(-6.5, 0, -14.0))
 	road._hitched = true
 	road._horse.position = road._player_pos + Vector3(1.0, 0, 0)
+	t = 0.0
+	while not road._can_remount() and t < 60.0:
+		road.step(DT)
+		t += DT
+	if not late:
+		var palace = house.aftermath.getaway.carriages[0]
+		check("...with Hammer's carriage still on the road ahead", not palace.gone and palace.s < palace.length - 20.0, "%.0f of %.0f m" % [palace.s, palace.length])
+	check("he may mount up once Rich and Utah have heard him out", road._can_remount(), "%.1f s" % t)
 
 
 func _ride(late: bool) -> void:

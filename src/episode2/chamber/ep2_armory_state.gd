@@ -129,6 +129,8 @@ var day88_outflow_started: bool = false
 var river_won: bool = false
 ## Renegade's golden coat is on his back. It takes most of the force out of a bullet.
 var gold_coat: bool = false
+## Rich and Utah ride with him after Jack Hammer.
+var partners_joined: bool = false
 const HORSE_WOUNDS_MAX := 3
 var horse_wounds: int = 0
 ## Where each of its wounds is, [along, height, side] on the resting horse (nose +x; side -1 left, +1 right). Empty when nobody saw.
@@ -454,6 +456,12 @@ func put_on_gold_coat() -> void:
 		changed.emit()
 
 
+func mark_partners_joined() -> void:
+	if not partners_joined:
+		partners_joined = true
+		changed.emit()
+
+
 ## Standalone post-hideout scenes declare their story entry, separate from rendering.
 ## THE ONE AIMING RULE for every first-person room: the view's fov at aim blend `ads_k`. A scoped gun in the hands narrows to its own fov, every other gun to the room's `ads_fov`.
 static func aimed_fov(state: Ep2ArmoryState, ads_k: float, hip_fov: float, ads_fov: float) -> float:
@@ -695,7 +703,7 @@ func snapshot() -> Dictionary:
 		"sniper": sniper_owned, "sniper_rounds": sniper_rounds, "river_gear": river_gear, "horse_wounds": horse_wounds, "horse_coat": horse_coat, "horse_from": horse_from, "btc_half_change": btc_half_change,
 		"company": {"deal": company_deal, "after_rich": company_after_rich, "revealed": company_revealed, "given": company_given.keys(), "heard": hotel_heard.duplicate()},
 		"trail_board": trail_board_owned, "trail_board_below": trail_board_below, "trail_board_traded": trail_board_traded,
-		"day88_outflow_started": river_gear and day88_outflow_started, "river_won": river_won, "gold_coat": gold_coat,
+		"day88_outflow_started": river_gear and day88_outflow_started, "river_won": river_won, "gold_coat": gold_coat, "partners_joined": partners_joined,
 		"confiscated": firearms_confiscated, "horse_dressed": horse_dressed, "horse_spots": horse_spots.duplicate(true), "horse_care_paid": horse_care_paid, "held": held.keys()}
 
 
@@ -771,6 +779,7 @@ func restore(data: Dictionary, earned_remington: bool = false) -> void:
 	# Rich sells the board only after the battle: a save that holds it but not the fact is from before the fact was kept
 	river_won = valid and (bool(data.get("river_won", false)) or trail_board_owned or trail_board_traded)
 	gold_coat = valid and bool(data.get("gold_coat", false))
+	partners_joined = valid and bool(data.get("partners_joined", false))
 	horse_wounds = clampi(SaveSafe.to_int(data.get("horse_wounds", 0)), 0, HORSE_WOUNDS_MAX) if valid else 0
 	horse_dressed = clampi(SaveSafe.to_int(data.get("horse_dressed", 0)), 0, HORSE_WOUNDS_MAX) if valid and horse_wounds == 0 else 0
 	horse_care_paid = valid and bool(data.get("horse_care_paid", false))

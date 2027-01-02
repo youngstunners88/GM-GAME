@@ -100,6 +100,7 @@ const LOOSE_LANE := 5.2                      # and drifts off the trail to this 
 const HOLDOUT_HIDE := 0.78                   # crouch depth: the head stays below the 1.1 m rock crest
 const RIDER_MODELS: Array = [Ep2HammerLoadout.OUTLAW_MODEL, "res://src/episode2/extras/people/townsman_rancher.glb", "res://src/episode2/assets/town/stable_assistant.glb"]
 const RIDER_SEAT := preload("res://src/episode2/actors/ep2_rider_seat.gd")
+const RIDER_FALL := preload("res://src/episode2/actors/ep2_rider_fall.gd")
 const RIDER_HIP_LIFT := 0.3                  # his hip joints above the saddle point: the horse's back is at 1.49 m
 const LB_LINES: Dictionary = {
 	"trail_lb_start": "Logan's Lake first. Dude's horse needs water in this heat.",
@@ -1161,20 +1162,8 @@ func _begin_rider_fall(b: Dictionary, thrown: bool) -> void:
 	if is_instance_valid(b.get("saddle")):
 		b["saddle"].leave()
 	var root: Node3D = b["root"]
-	var ahead: Vector3 = root.basis.z.normalized()
-	var out: Vector3 = root.basis.x.normalized() * (1.0 if folk.basis.x.dot(root.basis.x) * _fall_side(b) > 0.0 else -1.0)
-	var hips: Vector3 = root.transform * (folk.transform * (b["hips"] as Vector3))
-	folk.get_parent().remove_child(folk)
-	_bandits_root.add_child(folk)
-	folk.rotation = Vector3(0.0, root.rotation.y, 0.0)
-	folk.facing = root.rotation.y
-	folk.clip_blend = 0.32
-	folk.play_clip("Idle")
-	folk._lay_out()
-	folk.facing = root.rotation.y
-	b["fall"] = {"hips": hips, "v": ahead * float(b["pace"]) * (0.95 if thrown else 0.62) + out * 2.3 + Vector3.UP * (2.2 if thrown else 1.5),
-		"tip": 0.0, "roll": 0.0, "spin": 0.0, "turn": signf(out.dot(root.basis.x)), "down": false, "done": false,
-		"low": folk._lie_lift, "hip_h": (b["hips"] as Vector3).y}
+	var side: float = 1.0 if folk.basis.x.dot(root.basis.x) * _fall_side(b) > 0.0 else -1.0
+	b["fall"] = RIDER_FALL.begin(folk, root, _bandits_root, b["hips"], float(b["pace"]), side, thrown)
 
 ## Away from the middle of the trail.
 func _fall_side(b: Dictionary) -> float:
@@ -1186,51 +1175,9 @@ func _tick_rider_fall(b: Dictionary, delta: float) -> void:
 		folk.step(delta)
 		folk.position.y = move_toward(folk.position.y, 0.0, delta * 2.6)
 		return
-	var f: Dictionary = b["fall"]
-	if bool(f["done"]):
-		folk.step(delta)
-		return
-	var v: Vector3 = f["v"]
-	var hips: Vector3 = f["hips"]
-	v.y -= 9.8 * delta
-	hips += v * delta
-	f["tip"] = minf(1.0, float(f["tip"]) + delta * 1.9)
-	if hips.y <= float(f["low"]) + 0.02 and v.y < 0.0:
-		if not bool(f["down"]):
-			f["down"] = true
-			f["spin"] = clampf(Vector2(v.x, v.z).length() * 1.5, 2.0, 9.0)
-			_sfx_body_fall(hips)
-			_flat_dust(hips)
-			v.y = -v.y * 0.22
-		else:
-			v.y = 0.0
-		hips.y = float(f["low"]) + 0.02
-	if bool(f["down"]):
-		var slide: float = maxf(0.0, 1.0 - 3.4 * delta)
-		v.x *= slide
-		v.z *= slide
-		f["spin"] = float(f["spin"]) * slide
-		f["roll"] = float(f["roll"]) + float(f["spin"]) * delta
-		if float(f["spin"]) < 1.2:
-			# the last of the roll puts him flat on his back
-			var rest: float = roundf(float(f["roll"]) / TAU) * TAU
-			f["roll"] = move_toward(float(f["roll"]), rest, 3.6 * delta)
-			f["done"] = is_equal_approx(float(f["roll"]), rest) and float(f["tip"]) >= 1.0 and hips.y <= float(f["low"]) + 0.03
-	f["v"] = v
-	f["hips"] = hips
-	var tip: float = float(f["tip"])
-	var k: float = tip * tip * (3.0 - 2.0 * tip)
-	var lay := Basis(Vector3.RIGHT, -PI * 0.5 * k)
-	var roll := Basis((lay * Vector3.UP).normalized(), float(f["roll"]) * float(f["turn"]))
-	var turned: Basis = roll * lay
-	folk.model.quaternion = turned.get_rotation_quaternion()
-	folk.model.position.y = 0.0
-	folk.position = hips - folk.basis * (turned * Vector3(0.0, float(f["hip_h"]), 0.0))
-	if bool(f["done"]):
-		folk.place(Vector3(folk.position.x, 0.0, folk.position.z))
-		folk._fall = 1.0
-		folk.fall_dead()
-		folk.step(0.0)
+	RIDER_FALL.step(folk, b["fall"], delta, func(at: Vector3) -> void:
+		_sfx_body_fall(at)
+		_flat_dust(at))
 
 func _sfx_body_fall(at: Vector3) -> void:
 	var path: String = Ep2Stampede.HIT_FALLBACK

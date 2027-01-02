@@ -799,8 +799,13 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' heist-film-tests.log; then exit 1; fi
           # The mounted chase from the auction to the station: who rides, where, what they pass, and its quiet arrival (prompt and late mount).
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_hammer_chase_variety_test.tscn > hammer-chase-variety-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc hammer-chase-variety-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' hammer-chase-variety-tests.log | head -40; tail -12 hammer-chase-variety-tests.log; exit 1; }
-          grep -q 'EP2_HAMMER_CHASE: 57 checks, 0 failed' hammer-chase-variety-tests.log || { echo "GATE_MISSING hammer-chase-variety-tests.log: EP2_HAMMER_CHASE: 57 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' hammer-chase-variety-tests.log | head -30; tail -8 hammer-chase-variety-tests.log; exit 1; }
+          grep -q 'EP2_HAMMER_CHASE: 60 checks, 0 failed' hammer-chase-variety-tests.log || { echo "GATE_MISSING hammer-chase-variety-tests.log: EP2_HAMMER_CHASE: 60 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' hammer-chase-variety-tests.log | head -30; tail -8 hammer-chase-variety-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' hammer-chase-variety-tests.log; then exit 1; fi
+          # Rich and Utah: their two marked horses, riding in to the robbed hall, the talk, the ride beside him, who shoots whom, the save.
+          printf '%s\n' horses front side back stay ride shoot save \
+            | xargs -P 3 -I{} bash -c 'timeout 300 "$GODOT_BIN" --headless res://tests/ep2_rich_utah_ride_test.tscn -- only=$1 > "rich-utah-ride-$1-tests.log" 2>&1 || true' _ {}
+          test "$(grep -hE 'EP2_RICH_UTAH_RIDE: (21|12|4|33|8) checks, 0 failed' rich-utah-ride-*-tests.log | wc -l)" = 8 || { echo "GATE_MISSING EP2_RICH_UTAH_RIDE in all 8 parts"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' rich-utah-ride-*-tests.log | head -40; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' rich-utah-ride-*-tests.log; then exit 1; fi
           # The golden coat: a bullet costs a twentieth of a heart with it on, a whole heart without it.
           timeout 200 "$GODOT_BIN" --headless res://tests/ep2_gold_coat_bullets_test.tscn > gold-coat-bullets-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc gold-coat-bullets-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' gold-coat-bullets-tests.log | head -40; tail -12 gold-coat-bullets-tests.log; exit 1; }
           grep -q 'EP2_GOLD_COAT_BULLETS: 10 checks, 0 failed' gold-coat-bullets-tests.log || { echo "GATE_MISSING gold-coat-bullets-tests.log: EP2_GOLD_COAT_BULLETS: 10 checks, 0 failed"; tail -8 gold-coat-bullets-tests.log; exit 1; }
