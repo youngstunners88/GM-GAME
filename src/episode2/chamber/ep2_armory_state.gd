@@ -126,7 +126,7 @@ var trail_board_traded: bool = false         # sold on to Logan: it lies in his 
 var day88_outflow_started: bool = false
 ## The river battle is behind him, whichever room he is in or resumes in: the auction road is open.
 var river_won: bool = false
-## Renegade's golden coat is on his back. A story fact only: it stops nothing and costs nothing.
+## Renegade's golden coat is on his back. It takes most of the force out of a bullet.
 var gold_coat: bool = false
 const HORSE_WOUNDS_MAX := 3
 var horse_wounds: int = 0

@@ -1,8 +1,9 @@
 class_name Ep2GoldCoat
 extends RefCounted
-## The golden Bitcoin frock coat on Lil Blunt's arms: the cloth sleeve and shirt edge over his forearm, behind the bracer. Ep2ArmoryState.gold_coat
-## is the story's fact; `follow` makes every arm in the game wear what it says.
+## The golden Bitcoin frock coat on Lil Blunt: in first person the cloth sleeve and shirt edge over his forearm, behind the bracer; on his whole body
+## the coat itself. Ep2ArmoryState.gold_coat is the story's fact; `follow` makes every arm and body in the game wear what it says.
 
+const BODY_COAT := "res://src/episode2/extras/costume/lil_blunt_gold_coat.glb"
 const CLOTH := "res://src/episode2/extras/costume/gold_coat_cloth_%s.jpg"
 ## The sheet: once round the sleeve and about twice that up the arm, in glove metres.
 const SHEET_LEN := 2.05
@@ -18,10 +19,17 @@ const RING := 0.022
 const WRINKLE := 0.012
 const SLEEVE := "CoatSleeve"
 const SHIRT := "ShirtCuff"
+const ON_BODY := "GoldCoatOnBody"
+const GROUP := &"gold_coat_arms"
+## A pistol's hand keeps the short arm of its own scan: the cuff comes this much further down, over the bracer's last strap and never its leaf.
+const PISTOL_DOWN := 0.100
+const PISTOL_WIDE := 0.016                   # ...and it is cut this much wider, clear of the strap and its studs
 
 static var worn: bool = false
 static var _state: Ep2ArmoryState = null
 static var _arms: Array[WeakRef] = []
+static var _bodies: Array[WeakRef] = []
+static var _body_cloth: StandardMaterial3D = null
 static var _cloth: StandardMaterial3D = null
 static var _linen: StandardMaterial3D = null
 static var _meshes: Dictionary = {}          # straight arm's measures -> [sleeve, shirt], shared by every arm of that shape
@@ -53,16 +61,76 @@ static func wear(on: bool) -> void:
 			live.append(ref)
 			_dress(arm)
 	_arms = live
+	for arm in (Engine.get_main_loop() as SceneTree).get_nodes_in_group(GROUP):      # a view copied from another has arms nobody grew
+		_dress(arm)
+	_bodies = _bodies.filter(func(r: WeakRef) -> bool: return r.get_ref() != null)
+	for ref in _bodies:
+		_dress_body(ref.get_ref())
+
+
+## Lil Blunt's whole body was built (the model of RunnerView.HERO_MODEL): it wears the coat if he does.
+static func on_body(hero: Node3D) -> void:
+	_bodies.append(weakref(hero))
+	_dress_body(hero)
+
+
+static func _dress_body(hero: Node3D) -> void:
+	var coat := hero.find_child(ON_BODY, true, false) as MeshInstance3D
+	if coat != null:
+		coat.visible = worn
+	if coat != null or not worn or not ResourceLoader.exists(BODY_COAT):
+		return
+	for n in hero.find_children("*", "MeshInstance3D", true, false):
+		var body: MeshInstance3D = n
+		if body.skin == null:
+			continue
+		var cut: Node = (load(BODY_COAT) as PackedScene).instantiate()
+		coat = MeshInstance3D.new()
+		coat.name = ON_BODY
+		coat.mesh = (cut.find_child("GoldCoat", true, false) as MeshInstance3D).mesh
+		cut.free()
+		if _body_cloth == null:
+			_body_cloth = cloth().duplicate() as StandardMaterial3D
+			_body_cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_body_cloth.vertex_color_use_as_albedo = true
+			# lit from within and brightened as the rest of him is (RunnerView.self_light, brighten_hero)
+			_body_cloth.metallic = 0.25
+			_body_cloth.albedo_color = Color(1.45, 1.36, 1.15)
+			_body_cloth.emission_enabled = true
+			_body_cloth.emission = Color.BLACK
+			_body_cloth.emission_texture = _body_cloth.albedo_texture
+			_body_cloth.emission_energy_multiplier = 0.3
+		coat.material_override = _body_cloth
+		coat.skin = body.skin
+		coat.skeleton = body.skeleton
+		coat.transform = body.transform
+		coat.layers = body.layers
+		coat.cast_shadow = body.cast_shadow
+		body.get_parent().add_child(coat)
+		return
 
 
 ## A forearm was grown, or bent anew: it wears the coat if he does.
 static func on_arm(arm: MeshInstance3D) -> void:
 	if not arm.has_meta("coat_arm"):
 		arm.set_meta("coat_arm", true)
+		arm.add_to_group(GROUP)
 		if _arms.size() > 64:
 			_arms = _arms.filter(func(r: WeakRef) -> bool: return r.get_ref() != null)
 		_arms.append(weakref(arm))
 	_dress(arm)
+
+
+## A hand that came with its own short arm (the pistols): the sleeve hangs on a bare anchor in its bracer, the medallion toward `front` (glove frame).
+static func on_hand(hand: Node3D, front: Vector3) -> void:
+	var anchor := MeshInstance3D.new()
+	anchor.name = "CoatArm"
+	anchor.set_meta("his_own", true)
+	anchor.set_meta("arm_cut", {"bend": {}, "elbow": Ep2LilBluntArms.ELBOW_K * Ep2LilBluntArms.ARM_LEN, "len": Ep2LilBluntArms.ARM_LEN,
+		"inside": Ep2LilBluntArms.ARM_INSIDE - PISTOL_DOWN, "wide": PISTOL_WIDE})
+	hand.add_child(anchor)
+	Ep2LilBluntArms.place_arm(anchor, false, front)
+	on_arm(anchor)
 
 
 static func sleeve_of(arm: Node) -> MeshInstance3D:
@@ -99,13 +167,22 @@ static func linen() -> StandardMaterial3D:
 	return _linen
 
 
+## The arms still without their cloth, for a caller that tailors them one a frame before he puts the coat on.
+static func untailored() -> Array:
+	return (Engine.get_main_loop() as SceneTree).get_nodes_in_group(GROUP).filter(func(arm: Node) -> bool: return sleeve_of(arm) == null and not (arm.get_meta("arm_cut", {}) as Dictionary).is_empty())
+
+
 static func _dress(arm: MeshInstance3D) -> void:
+	if worn:
+		tailor(arm)
+	for piece in [SLEEVE, SHIRT]:
+		if arm.has_node(piece):
+			(arm.get_node(piece) as Node3D).visible = worn
+
+
+## Cut and hang the cloth of one arm, shown only if he wears the coat.
+static func tailor(arm: MeshInstance3D) -> void:
 	var sleeve := sleeve_of(arm)
-	if not worn:
-		for piece in [SLEEVE, SHIRT]:
-			if arm.has_node(piece):
-				(arm.get_node(piece) as Node3D).visible = false
-		return
 	var cut: Dictionary = arm.get_meta("arm_cut", {})
 	if cut.is_empty():
 		return
@@ -114,15 +191,14 @@ static func _dress(arm: MeshInstance3D) -> void:
 			var mi := MeshInstance3D.new()
 			mi.name = piece
 			mi.set_meta("his_own", true)
+			mi.visible = worn
 			arm.add_child(mi)
 	sleeve = sleeve_of(arm)
 	var shirt := arm.get_node(SHIRT) as MeshInstance3D
-	sleeve.visible = true
-	shirt.visible = true
 	var from: float = float(cut.get("inside", Ep2LilBluntArms.ARM_INSIDE))
 	var bend: Dictionary = cut["bend"]
 	if bend.is_empty():
-		var key: Array = [float(cut["len"]), from]
+		var key: Array = [float(cut["len"]), from, cut.get("wide", 0.0)]
 		if not _meshes.has(key):
 			_meshes[key] = [_sleeve_mesh(cut, from), _shirt_mesh(cut, from)]
 		sleeve.mesh = _meshes[key][0]
@@ -139,8 +215,16 @@ static func _dress(arm: MeshInstance3D) -> void:
 static func _as_lit(piece: MeshInstance3D, arm: MeshInstance3D, mat: StandardMaterial3D) -> void:
 	piece.layers = arm.layers
 	piece.cast_shadow = arm.cast_shadow
-	var on_arm_mat := arm.get_active_material(0) as BaseMaterial3D
-	if on_arm_mat == null or on_arm_mat == arm.mesh.surface_get_material(0):
+	var like: MeshInstance3D = arm
+	if arm.mesh == null:                     # a pistol's anchor: lit as the hand it hangs on
+		for n in arm.get_parent().find_children("*", "MeshInstance3D", true, false):
+			if (n as MeshInstance3D).mesh != null and not arm.is_ancestor_of(n):
+				like = n
+				break
+		piece.layers = like.layers
+		piece.cast_shadow = like.cast_shadow
+	var on_arm_mat := like.get_active_material(0) as BaseMaterial3D if like.mesh != null else null
+	if on_arm_mat == null or on_arm_mat == like.mesh.surface_get_material(0):
 		piece.material_override = null
 		return
 	var m := mat.duplicate() as StandardMaterial3D
@@ -161,14 +245,15 @@ static func _sleeve_mesh(cut: Dictionary, from: float, into: ArrayMesh = null) -
 	var fore: float = cut["elbow"]
 	var rings: Array = []                    # [along the arm, half width, sideways middle, v, wrinkle]
 	var edge: Vector2 = Ep2LilBluntArms._limb_at(start, fore)
-	var r0: float = _cloth_r(0.0, edge.x)
+	var wide: float = cut.get("wide", 0.0)
+	var r0: float = _cloth_r(0.0, edge.x) + wide
 	rings.append([start + 0.05, r0 - 0.016, edge.y, 0.0, 0.0])
 	rings.append([start + 0.002, r0 - 0.013, edge.y, 0.0, 0.0])
 	rings.append([start - 0.003, r0 - 0.006, edge.y, 0.001, 0.0])
 	var d: float = 0.0
 	while start + d < float(cut["len"]):
 		var o: Vector2 = Ep2LilBluntArms._limb_at(start + d, fore)
-		rings.append([start + d, _cloth_r(d, o.x), o.y, 0.002 + d / SHEET_LEN, WRINKLE * smoothstep(0.06, 0.30, d)])
+		rings.append([start + d, _cloth_r(d, o.x) + wide, o.y, 0.002 + d / SHEET_LEN, WRINKLE * smoothstep(0.06, 0.30, d)])
 		d += RING
 	return _tube(rings, cut["bend"], cloth(), into)
 
@@ -178,7 +263,7 @@ static func _shirt_mesh(cut: Dictionary, from: float, into: ArrayMesh = null) ->
 	var a: float = from + SHIRT_FROM
 	var b: float = from + COAT_FROM + 0.04
 	var skin: Vector2 = Ep2LilBluntArms._limb_at(a, fore)
-	var r: float = _cloth_r(0.0, Ep2LilBluntArms._limb_at(from + COAT_FROM, fore).x) - 0.013
+	var r: float = _cloth_r(0.0, Ep2LilBluntArms._limb_at(from + COAT_FROM, fore).x) - 0.013 + float(cut.get("wide", 0.0))
 	return _tube([[a + 0.02, skin.x * 0.96, skin.y, 0.0, 0.0], [a + 0.004, r - 0.010, skin.y, 0.0, 0.0], [a, r - 0.004, skin.y, 0.0, 0.0], [a + 0.005, r, skin.y, 0.0, 0.0],
 		[b, r, skin.y, 0.1, 0.0]], cut["bend"], linen(), into)
 

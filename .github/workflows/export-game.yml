@@ -621,6 +621,10 @@ jobs:
           timeout 180 "$GODOT_BIN" --headless --path . res://tests/ep2_arm_elbow_test.tscn > arm-elbow-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc arm-elbow-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' arm-elbow-tests.log | head -30; tail -8 arm-elbow-tests.log; exit 1; }
           grep -q 'EP2_ARM_ELBOW: ALL PASS' arm-elbow-tests.log || { echo "GATE_MISSING arm-elbow-tests.log: EP2_ARM_ELBOW: ALL PASS"; grep -E '  FAIL|SCRIPT ERROR|Parse Error' arm-elbow-tests.log | head -30; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error' arm-elbow-tests.log; then exit 1; fi
+          # the gold coat: off before Renegade's handover, on after it in every view, save, retry and body; the horse waits for it
+          timeout 240 "$GODOT_BIN" --headless --path . res://tests/ep2_gold_coat_test.tscn > gold-coat-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc gold-coat-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' gold-coat-tests.log | head -30; tail -8 gold-coat-tests.log; exit 1; }
+          grep -qxF 'EP2_GOLD_COAT: 90 checks, 0 failed' gold-coat-tests.log || { echo "GATE_MISSING gold-coat-tests.log: EP2_GOLD_COAT: 90 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' gold-coat-tests.log | head -30; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error' gold-coat-tests.log; then exit 1; fi
           # FIX THE SHIT 4 J13: one world across the lake <-> trail line (no jump, the path under him, the real lake and Logan behind him)
           timeout 900 "$GODOT_BIN" --headless --path . res://tests/ep2_world_is_one_place_test.tscn > one-place-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc one-place-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' one-place-tests.log | head -30; tail -8 one-place-tests.log; exit 1; }
           grep -q 'EP2_WORLD_IS_ONE_PLACE: [0-9]* checks, 0 FAIL' one-place-tests.log || { echo "GATE_MISSING one-place-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' one-place-tests.log | head -30; exit 1; }
