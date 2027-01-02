@@ -9,23 +9,12 @@
   "auto": {
     "held": {},
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20270102-1039-c5809651",
-      "sha": "c58096513e6d9a12ba06d346446a4c92764dcc84",
-      "aboard": [
-        [
-          "claude/gold-coat-body-20270102",
-          "3cf93cc247590c44d050eed3456437ffea363459"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "17dc0c7181a97c17909791a4a884909d4db205c7",
+      "sha": "c58096513e6d9a12ba06d346446a4c92764dcc84",
       "branches": [
-        "claude/gold-jacket-20270102",
-        "claude/jack-ride-line-20270102"
-      ],
-      "live": true
+        "claude/gold-coat-body-20270102"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
