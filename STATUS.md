@@ -1,5 +1,9 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-02 Jack Hammer gets his heist film voice** (in progress on `claude/hammer-heist-voice-20270102`; not shipped).
+  - **His voice is now the founder's `gCCK7gpCkwm56BtDUQpm`**, the higher-pitched voice from the heist film (Doc "Jack Hammer update", 2026-12-19), in place of Callum.
+  - **Waiting on:** re-recording his four lines with `prompts/PROMPT_EPISODE2_JACK_HAMMER_HEIST_VOICE_2027-01-02.md`. Until then this branch must not ship: the old takes are still the old voice.
+
 - **2027-01-02 The gold coat is part of the ride's story** (ready, ships on the next train; not founder-verified).
   - **Two new spoken lines:** the first bullet the coat takes, Lil Blunt says "It held! Renegade, I owe you one." Coming up to the train, Jack Hammer calls "That's Renegade's coat! Gold won't save you forever, little man!"
   - **More gold in view:** on foot in the coat he carries his guns and the pickaxe a little higher, so the sleeve shows. Aiming and riding are unchanged. Picture: `docs/founder-feedback/2027-01-02_gold_jacket/sheet_carry.jpg`.

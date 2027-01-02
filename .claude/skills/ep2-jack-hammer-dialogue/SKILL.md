@@ -22,4 +22,6 @@ Format: `{id, who, text}`; `who` in capitals ("SHERIFF", "ACCOMPLICE", "STABLE H
 2. Mirror it in `JACK_HAMMER_LINES.md` (or regenerate the section from the data).
 3. `godot --headless res://tests/ep2_jack_hammer_test.tscn` must end `EP2_JACK_HAMMER: ALL PASS`.
 4. Voice pass (when a key exists): record per id, normalise loudness, add to `assets/audio-manifest.json`, then the room plays `vo_<id>` with the text toast as fallback (the pattern in `gold_town.gd _begin_carry_line`).
-5. Jack Hammer himself has no voice or look yet (Doc: open). Do not write lines in his mouth until the founder supplies the character.
+5. Jack Hammer's own voice is founder-locked: ElevenLabs `gCCK7gpCkwm56BtDUQpm` (the heist film's higher-pitched voice), slot
+   `jack_hammer` in `assets/town-audio.json`. His spoken lines live there (ids `hall_jack_stare`, `hall_jack_flee`, `auction_heist_ride`,
+   `auction_coat_jack`), not in `Ep2JackHammer.LINES`. Never move him back to `N2lVS1w4EtoT3dr4eOWO` (Callum, the Episode 1 announcer).
