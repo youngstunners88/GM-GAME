@@ -100,10 +100,11 @@ func _views() -> void:
 		var arms: Array = _arms(vm.rifle)
 		check("%s: gold cloth and a shirt edge over every arm after it" % id, arms.size() > 0 and arms.all(_sleeved), "%d arms" % arms.size())
 		var clear := true
+		var low: bool = id in [Ep2ArmoryState.REM, Ep2ArmoryState.BORCH, Ep2ArmoryState.PICK]
 		for arm in arms:
-			var from: float = float(arm.get_meta("arm_cut").get("inside", Ep2LilBluntArms.ARM_INSIDE))
+			var from: float = float(arm.get_meta("arm_cut").get("inside", Ep2LilBluntArms.ARM_INSIDE)) - (Ep2GoldCoat.LOW_CUFF if low else 0.0)
 			clear = clear and Ep2GoldCoat.sleeve_of(arm).mesh.get_aabb().position.y > from and (arm.get_node(Ep2GoldCoat.SHIRT) as MeshInstance3D).mesh.get_aabb().position.y > from
-		check("%s: ...all of it behind the bracer%s" % [id, " leaf" if id in [Ep2ArmoryState.REM, Ep2ArmoryState.BORCH] else ""], clear)
+		check("%s: ...all of it behind the bracer%s" % [id, "'s leaf" if low else ""], clear)
 	check("gloves, bracers, weapons and arms are untouched by it", VIEWS.all(func(id: String) -> bool: return _same(was[id], _print_of(vm._weapon_views[id]))))
 	vm.set_world_shadows(false)
 	var arm: Node = _arms(vm._weapon_views[Ep2ArmoryState.WIN])[0]

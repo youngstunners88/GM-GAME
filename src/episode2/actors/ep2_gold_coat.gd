@@ -20,10 +20,12 @@ const WRINKLE := 0.012
 const SLEEVE := "CoatSleeve"
 const SHIRT := "ShirtCuff"
 const ON_BODY := "GoldCoatOnBody"
+const DIMMED := &"scene_base"                # Ep2Viewmodel.SCENE_BASE: the mark of a material turned down to the room's exposure
 const GROUP := &"gold_coat_arms"
-## A pistol's hand keeps the short arm of its own scan: the cuff comes this much further down, over the bracer's last strap and never its leaf.
-const PISTOL_DOWN := 0.100
-const PISTOL_WIDE := 0.016                   # ...and it is cut this much wider, clear of the strap and its studs
+## Held so near the frame's edge that only his bracer shows (the pistols, the pickaxe), the cuff comes this much further down, over the bracer's
+## last strap and never its leaf.
+const LOW_CUFF := 0.100
+const LOW_WIDE := 0.016                   # ...and it is cut this much wider, clear of the strap and its studs
 
 static var worn: bool = false
 static var _state: Ep2ArmoryState = null
@@ -127,7 +129,7 @@ static func on_hand(hand: Node3D, front: Vector3) -> void:
 	anchor.name = "CoatArm"
 	anchor.set_meta("his_own", true)
 	anchor.set_meta("arm_cut", {"bend": {}, "elbow": Ep2LilBluntArms.ELBOW_K * Ep2LilBluntArms.ARM_LEN, "len": Ep2LilBluntArms.ARM_LEN,
-		"inside": Ep2LilBluntArms.ARM_INSIDE - PISTOL_DOWN, "wide": PISTOL_WIDE})
+		"inside": Ep2LilBluntArms.ARM_INSIDE, "low_cuff": true})
 	hand.add_child(anchor)
 	Ep2LilBluntArms.place_arm(anchor, false, front)
 	on_arm(anchor)
@@ -195,10 +197,11 @@ static func tailor(arm: MeshInstance3D) -> void:
 			arm.add_child(mi)
 	sleeve = sleeve_of(arm)
 	var shirt := arm.get_node(SHIRT) as MeshInstance3D
-	var from: float = float(cut.get("inside", Ep2LilBluntArms.ARM_INSIDE))
+	var low: bool = cut.get("low_cuff", false)
+	var from: float = float(cut.get("inside", Ep2LilBluntArms.ARM_INSIDE)) - (LOW_CUFF if low else 0.0)
 	var bend: Dictionary = cut["bend"]
 	if bend.is_empty():
-		var key: Array = [float(cut["len"]), from, cut.get("wide", 0.0)]
+		var key: Array = [float(cut["len"]), from]
 		if not _meshes.has(key):
 			_meshes[key] = [_sleeve_mesh(cut, from), _shirt_mesh(cut, from)]
 		sleeve.mesh = _meshes[key][0]
@@ -229,9 +232,12 @@ static func _as_lit(piece: MeshInstance3D, arm: MeshInstance3D, mat: StandardMat
 		return
 	var m := mat.duplicate() as StandardMaterial3D
 	m.disable_receive_shadows = on_arm_mat.disable_receive_shadows
-	if on_arm_mat.has_meta(Ep2Viewmodel.SCENE_BASE):
-		var was: Color = (on_arm_mat.get_meta(Ep2Viewmodel.SCENE_BASE) as Array)[0]
-		Ep2Viewmodel._dim_material(m, on_arm_mat.albedo_color.g / maxf(was.g, 0.001))
+	if on_arm_mat.has_meta(DIMMED):
+		var was: Color = (on_arm_mat.get_meta(DIMMED) as Array)[0]
+		var dim: float = on_arm_mat.albedo_color.g / maxf(was.g, 0.001)
+		m.set_meta(DIMMED, [m.albedo_color, m.metallic_specular])
+		m.albedo_color = Color(m.albedo_color.r * dim, m.albedo_color.g * dim, m.albedo_color.b * dim)
+		m.metallic_specular *= dim
 	piece.material_override = m
 
 
@@ -245,7 +251,7 @@ static func _sleeve_mesh(cut: Dictionary, from: float, into: ArrayMesh = null) -
 	var fore: float = cut["elbow"]
 	var rings: Array = []                    # [along the arm, half width, sideways middle, v, wrinkle]
 	var edge: Vector2 = Ep2LilBluntArms._limb_at(start, fore)
-	var wide: float = cut.get("wide", 0.0)
+	var wide: float = LOW_WIDE if cut.get("low_cuff", false) else 0.0
 	var r0: float = _cloth_r(0.0, edge.x) + wide
 	rings.append([start + 0.05, r0 - 0.016, edge.y, 0.0, 0.0])
 	rings.append([start + 0.002, r0 - 0.013, edge.y, 0.0, 0.0])
@@ -263,7 +269,7 @@ static func _shirt_mesh(cut: Dictionary, from: float, into: ArrayMesh = null) ->
 	var a: float = from + SHIRT_FROM
 	var b: float = from + COAT_FROM + 0.04
 	var skin: Vector2 = Ep2LilBluntArms._limb_at(a, fore)
-	var r: float = _cloth_r(0.0, Ep2LilBluntArms._limb_at(from + COAT_FROM, fore).x) - 0.013 + float(cut.get("wide", 0.0))
+	var r: float = _cloth_r(0.0, Ep2LilBluntArms._limb_at(from + COAT_FROM, fore).x) - 0.013 + (LOW_WIDE if cut.get("low_cuff", false) else 0.0)
 	return _tube([[a + 0.02, skin.x * 0.96, skin.y, 0.0, 0.0], [a + 0.004, r - 0.010, skin.y, 0.0, 0.0], [a, r - 0.004, skin.y, 0.0, 0.0], [a + 0.005, r, skin.y, 0.0, 0.0],
 		[b, r, skin.y, 0.1, 0.0]], cut["bend"], linen(), into)
 

@@ -578,7 +578,7 @@ static func grow_on_scan(model: Node3D, id: String, holder: Node3D, at: Transfor
 		arm.mesh = _scan_arm_mesh(spec, inside, place.affine_inverse() * (spec["cuff"] as Vector3))
 		arm.set_meta("his_own", true)
 		arm.set_meta("arm_cut", {"at": Vector3.ZERO, "axis": Vector3.UP, "to": Vector3.UP, "bend": {}, "elbow": ELBOW_K * ARM_LEN, "r": WRIST_R, "r_max": BELLY_R,
-			"len": SCAN_ARM_LEN, "inside": inside})
+			"len": SCAN_ARM_LEN, "inside": inside, "low_cuff": id == Ep2ArmoryState.PICK})
 		arm.transform = at * place
 		if mouth_at.x > 0.0: arm.set_meta(SUPPORT_ARM, true)
 		holder.add_child(arm, true)
