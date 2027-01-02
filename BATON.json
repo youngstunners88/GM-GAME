@@ -1523,13 +1523,6 @@
       "session": "3e0b9c4c-9195-52e1-8c23-090f9e5c31a7",
       "state": "working",
       "at": 1798892143.6351633
-    },
-    "claude/gold-coat-carry-20270102": {
-      "brief": "Task: the gold coat carries through the ride: Jack Hammer recognises it at GoldMine Station, Lil Blunt notices it held on the first hit, weapons carried higher so that the sleeve shows, whole-body coat covers his pouches. Context: founder approved and lifted the jacket notes' ban on moving arms. Constraints: auction_road.gd, ep2_elite_ride.gd, coat handover belong to claude/wonderful-mendel-q02z8c; grips belong to claude/fix-held-grip-0511. Done: tests pass, captures looked at, CI green.",
-      "holder": "acct-unknown",
-      "session": "876c31bd-20db-4250-b634-ac5afba1b1c0",
-      "state": "working",
-      "at": 1798892877.4510655
     }
   },
   "playtest": {
