@@ -1503,13 +1503,6 @@
       "session": "codex-voice-343-af30913b4",
       "state": "working",
       "at": 1798896021.829205
-    },
-    "claude/rich-utah-voices-20270102": {
-      "brief": "Task: record, install and ship the five Rich/Utah/Lil Blunt ride lines (auction_ride_*). Context: .farm/voice/BRIEF.md; lines from claude/wonderful-mendel-q02z8c, in lines_pending_rerecord of assets/town-audio.json. Constraints: same words and voices, no other lines re-recorded, leave Jack Hammer's voice alone. Done: takes installed, lip tracks, CI count bumped, ride/residuals/chase/coat tests pass, STATUS.md, shipped.",
-      "holder": "acct-unknown",
-      "session": "a85db4e4-b8b7-4274-a725-0469916c46e4",
-      "state": "working",
-      "at": 1798896140.769854
     }
   },
   "playtest": {
