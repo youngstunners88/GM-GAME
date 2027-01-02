@@ -6,12 +6,16 @@ const Gait := preload("res://src/episode2/actors/ep2_horse_gait.gd")
 const Seat := preload("res://src/episode2/actors/ep2_rider_seat.gd")
 const MEN := ["hammer_tommy_gold", "hammer_tommy_a", "hammer_outlaw"]
 const LANES := [2.2, -2.4, 4.1]
+const SIGN_S := Vector2(146.0, 172.0)         # the cemetery's sign stands on the right here:
+const SIGN_LANES := Vector2(-7.7, -3.9)        # whoever would ride between these lanes goes round its far side
+const KERB_FROM := 160.0                       # from here on kerb stones line the road's left edge,
+const KERB_LANE := 3.6                         # so nobody on that side rides wider than this
 const Wagon := preload("res://src/episode2/chamber/ep2_gang_wagon.gd")
 const RideGun := preload("res://src/episode2/actors/ep2_ride_gun.gd")
 const MESHY := {"Spine": "Spine02", "Spine1": "Spine01", "Spine2": "Spine", "Neck": "neck"}
 ## "meet" rides at him from the station, "rejoin" does and then turns to ride with him, "pass" comes through from behind.
 const CREW := [
-	{"id": "BlackSuit", "model": "hammer_tommy_b", "coat": -1, "gun": Ep2ArmoryState.WIN, "horse": "black", "lane": 5.6, "part": "meet", "from": 12.0},
+	{"id": "BlackSuit", "model": "hammer_tommy_b", "coat": -1, "gun": Ep2ArmoryState.WIN, "horse": "black", "lane": 6.1, "part": "meet", "from": 12.0},
 	{"id": "RiverRider", "model": "hammer_outlaw", "coat": 2, "gun": Ep2ArmoryState.BUFF, "horse": "palomino", "lane": -8.8, "part": "rejoin", "from": 24.0},
 	{"id": "RiverVeteran", "model": "hammer_outlaw", "coat": 0, "gun": Ep2ArmoryState.WIN, "horse": "brown", "lane": -7.2, "part": "pass", "from": 0.0},
 ]
@@ -294,7 +298,7 @@ func _ride_crew(r: Dictionary, player_s: float, dt: float) -> void:
 					_retire(r)
 					return
 			goal = clampf(10.5 + (player_s + lead - r.s) * 1.1, 4.0, 15.5)
-			r.lane = move_toward(r.lane, _room(r.s, float(r.spec.lane)), dt * 1.2)
+			r.lane = move_toward(r.lane, _room(r.s, float(r.spec.lane), 2.0 if r.spec.part == "pass" else 3.6), dt * 1.2)
 	r.speed = move_toward(r.speed, goal, dt * 7.0)
 	if r.state != "wheel":
 		r.s += r.way * r.speed * dt
@@ -307,8 +311,8 @@ func _retire(r: Dictionary) -> void:
 	r.anim.stop(true)
 
 
-## The lane nearest his own that leaves room for a royal carriage beside or just ahead of him.
-func _room(s: float, lane: float) -> float:
+## The lane nearest his own that leaves room for a royal carriage beside or just ahead of him. `wide` keeps files of men apart round the sign.
+func _room(s: float, lane: float, wide: float = 0.0) -> float:
 	for c in coaches:
 		if c.gone:
 			continue
@@ -322,7 +326,9 @@ func _room(s: float, lane: float) -> float:
 		var need: float = float((c.spec["half"] as Vector2).x) + 1.25
 		if absf(lane - beside) < need:
 			lane = beside + need * (1.0 if lane > 0.0 else -1.0)
-	return lane
+	if s > SIGN_S.x and s < SIGN_S.y and lane < SIGN_LANES.y:
+		lane = minf(lane, SIGN_LANES.x - wide)
+	return minf(lane, KERB_LANE) if s > KERB_FROM else lane
 
 
 ## On the road where `r` is now; half way round his turn he is between the lane he left and the one he comes back in.

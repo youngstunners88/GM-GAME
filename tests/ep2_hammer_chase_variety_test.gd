@@ -103,6 +103,8 @@ func _ride(late: bool) -> void:
 	var royal: Array = house.aftermath.getaway.carriages
 	for c in royal:
 		bodies.append({"name": c.kind, "node": c.rig, "half": c.spec["half"].x, "front": 6.6, "back": c.spec["half"].y})
+	var solids: Array = _roadside()
+	var brushed: Array = [INF, ""]
 	var seen: Dictionary = {}
 	var popped: Array = []
 	var jump: float = 0.0
@@ -162,6 +164,13 @@ func _ride(late: bool) -> void:
 					var d: float = _apart(bodies[i], bodies[j])
 					if d < closest[0]:
 						closest = [d, "%s / %s at %.1f s" % [bodies[i].name, bodies[j].name, t]]
+		for b in bodies:
+			if not shown[b.node] or b.node in royal.map(func(c): return c.rig): continue
+			var home: Transform3D = (house as Node3D).global_transform.affine_inverse() * (b.node as Node3D).global_transform
+			for q in solids:
+				var p: Vector3 = home.affine_inverse() * (q[0] as Vector3)
+				var miss := Vector2(maxf(absf(p.x) - b.half, 0.0), maxf(maxf(p.z - b.front, -b.back - p.z), 0.0)).length() - float(q[1])
+				if miss < brushed[0]: brushed = [miss, "%s / %s at %.1f s" % [b.name, q[2], t]]
 		for r in gang.crew:
 			if r.pair.visible and house.inside(r.pair.position): indoors += 1
 			if r.state == "out" and r.pair.visible and cam.is_position_in_frustum(r.pair.global_position + Vector3.UP * 1.8):
@@ -176,6 +185,7 @@ func _ride(late: bool) -> void:
 				await get_tree().process_frame
 		if capture and frame % 6 == 0:
 			get_viewport().get_texture().get_image().save_jpg(OUT + "ride%04d.jpg" % frame, 0.92)
+			if frame % 120 == 0: await _cost(gang, t)
 			_close_shot(gang, frame)
 			RenderingServer.render_loop_enabled = false
 	print("   seen near him (s): ", seen)
@@ -191,6 +201,7 @@ func _ride(late: bool) -> void:
 	check(tag + "they cover the ground at their own pace, no jumps", jump < 0.06, "%.3f m %s" % [jump, jumper])
 	check(tag + "...facing the way they go", turn < 12.0, "%.1f deg" % turn)
 	check(tag + "no horse or wagon runs through another", closest[0] > 0.15, "%.2f m, %s" % closest)
+	check(tag + "nobody rides through a kerb stone, a lamp or a sign", brushed[0] > 0.05 and solids.size() > 20, "%.2f m, %s" % brushed)
 	check(tag + "hips stay on the saddles", touch.saddle < 0.08 and touch.read > 100, "%.3f m in %d poses" % [touch.saddle, touch.read])
 	check(tag + "...and on the wagon's seats, boots on the boards", touch.bench < 0.05 and touch.feet < 0.06, "%.3f m, boots %.3f m" % [touch.bench, touch.feet])
 	check(tag + "every long gun is in its man's hand", touch.grip < 0.02, "%.3f m" % touch.grip)
@@ -200,6 +211,36 @@ func _ride(late: bool) -> void:
 	var names: Dictionary = {}
 	for x in gang.shots: names[x[0]] = true
 	check(tag + "different men fire, with breathing room, silent past the cemetery", names.size() >= 4 and quiet and gang.shots.all(func(x): return x[2]), "%d shots, %s" % [gang.shots.size(), names.keys()])
+
+
+## Draw calls and triangles of his view, with and without the crew and the wagon.
+func _cost(gang: Node3D, t: float) -> void:
+	var extra: Array = gang.crew.map(func(r): return r.pair) + [gang.wagon]
+	var was: Array = extra.map(func(n): return n.visible)
+	var out: Array = []
+	for on in [true, false]:
+		for i in extra.size(): extra[i].visible = was[i] and on
+		for i in 2: await RenderingServer.frame_post_draw
+		out.append([int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))])
+	for i in extra.size(): extra[i].visible = was[i]
+	print("   COST %.1f s: draws %d (%d without), triangles %d (%d without)" % [t, out[0][0], out[1][0], out[0][1], out[1][1]])
+
+
+## [place, radius, name] of what stands along the last stretch to the station.
+func _roadside() -> Array:
+	var out: Array = [[Ep2Cemetery.SIGN_AT, 0.6, "cemetery sign"], [Vector3(133.5, 0, 169.5), 0.6, "station sign"],
+		[Vector3(126.5, 0, 169.0), 0.3, "lamp"], [Vector3(140.5, 0, 183.5), 0.3, "lamp"]]
+	var line: PackedVector3Array = Ep2TrainStation.road_line()
+	var total: float = 0.0
+	for i in range(1, line.size()): total += line[i].distance_to(line[i - 1])
+	var acc: float = 0.0
+	for i in range(1, line.size()):
+		var seg: Vector3 = line[i] - line[i - 1]
+		if acc + seg.length() > total - 78.0 and acc > 40.0 and seg.length() > 0.01:
+			var on: Vector3 = seg.normalized()
+			out.append([line[i - 1].lerp(line[i], 0.5) + Vector3(on.z, 0, -on.x) * (Ep2TrainStation.ROAD_W * 0.5 + 0.5), 0.14, "kerb"])
+		acc += seg.length()
+	return out
 
 
 ## Share of a man's shins and boots that hangs stiff off his hips.
