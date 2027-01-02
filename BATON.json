@@ -1569,7 +1569,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798889962.756931,
+      "seen": 1798892143.6351597,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
       "since": 1798296450.5199106
     },
@@ -1598,6 +1598,13 @@
       "session": "680e8c40-a885-47d1-a149-38a6d4f422cc",
       "state": "working",
       "at": 1798803138.4736702
+    },
+    "claude/wonderful-mendel-q02z8c": {
+      "brief": "Task: Rich and Utah ride to the auction hall after the heist film on two new horses (black; light brown 'fawn'; white snouts, golden hooves), hear from Lil Blunt that the auction was robbed, and ride with him after Jack Hammer to GoldMine Station; his rounds and theirs drop Hammer's riders. Spec: prompts/PROMPT_EPISODE2_RICH_UTAH_RIDE_TO_TRAIN_2027-01-02.md, file map docs/repository-intelligence/FILE_MAP_rich_utah_ride.md. Context (continuity): 1 the auction was just robbed, Renegade wounded gave his gold coat, the gang left in two royal carriages. 2 the coat is Lil Blunt's now (gold_coat); the two horses are Rich's and Utah's. 3 Rich and Utah only heard a rumour; they learn it from him and know Renegade's coat by sight. 4 he says one short confirming line. 5 he sees them from porch, yard and door; hooves are heard first. 6 new saved fact partners_joined in Ep2ArmoryState, saved at once; Continue stands the three at the rail after the heist. 7 check lines that assume he rides alone, guards still standing, and the dock. Constraints: first person, no new model or recording, other horses pixel-identical, gang beats, film, coat and station unchanged, both packs under the limit. Done: new gate ep2_rich_utah_ride_test plus the chase, heist film, coat, bullets and ride-through gates pass; board.jpg in docs/founder-feedback/2027-01-02_rich_utah_ride. Steps: horses, then arrival and talk, then ride and shooting.",
+      "holder": "acct-9e9d83",
+      "session": "3e0b9c4c-9195-52e1-8c23-090f9e5c31a7",
+      "state": "working",
+      "at": 1798892143.6351633
     }
   },
   "playtest": {
