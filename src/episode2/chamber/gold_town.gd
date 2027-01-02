@@ -3995,8 +3995,13 @@ func _on_player_shot() -> void:
 		if _hud:
 			_hud.objective = ""
 		return
+	var stop: float = INF
 	if _law != null:
-		_law.player_shot(eye, dir, in_draw)
+		var hit: Dictionary = _law.player_shot(eye, dir, in_draw)
+		if str(hit.get("kind", "miss")) != "miss":
+			stop = float(hit.get("t", INF))
+	if _gatling != null and armory.equipped != Ep2ArmoryState.BOW:
+		_gatling.gunshot(eye, dir, stop)
 
 ## A landed pickaxe swing in town: whatever the pick reaches takes it (Ep2TownLaw.melee_swing - glass, timber, the street, people).
 func _on_pickaxe_hit() -> void:

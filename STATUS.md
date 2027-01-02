@@ -24,6 +24,12 @@
   - **Shot horses suffer:** the head flies up, it screams, bolts, then limps with its head nodding, and stands with it hanging. Town and yard horses run from you, an outlaw's horse runs off with him, yours bolts under you, and the one at Logan's runs along the bank.
   - **Not done:** a bear shot dead from behind still falls on his back. Your own horse also keeps the fixed blood patches that Logan bandages. Bottles, lamps and furniture do not use this yet.
   - **Not checked:** a browser, a phone, or by ear.
+- **2027-01-02 Logan's words fit any horse, Hammer's too** (ready, ships on the next train; not founder-verified).
+  - **While he patches** he says "Easy. Legs are sound." and, as he ties the last bandage, "There." No salve, no auction, no "him".
+  - **Short of coin:** "Half a Bitcoin and you're short. Come back with a coin."
+  - **Hammer's horse stays Hammer's:** a run that set off from Dude's yard again could turn it back into one of Dude's. Now its coat, its owner and Logan's patches stay.
+  - **Waiting on you:** these takes are cut from Logan's old recordings. Three fuller lines are written and parked; they need an ElevenLabs key for the account that has his voice.
+  - **Not checked:** by ear, a browser, or a phone.
 - **2027-01-02 Lil Blunt reacts to the jam out loud** (ready, ships on the next train; not founder-verified).
   - **He tastes it, says how good it is, then leaps:** "Mmm! Mmm-mmm! Oh man, that is GOOD jam! Woo-hoo!", or, every other jar, "Mmm! Sweet peaches, that's delicious! Yeehaw!"
   - **Nobody talks over him:** if the jam woman is mid-sentence when he buys, she breaks off to serve him, and waits for him to finish.
@@ -2209,3 +2215,8 @@ Two new automatic checks fail if the gun ever points up again or he stands up in
 STATUS: ep2_lake_auction_road twin-body flake fixed (crowd layout) live in BUILD 2026-12-01-5c860ee
 STATUS: Ride fire - Inferno draws from a fender boot and fires one/two-handed from the quad, quad eases off with no hand on the bars, live in BUILD 2026-12-01-4feff35
 - 2026-12-01 STATUS: Rifle boot - Inferno stows the Winchester as he sits and draws it before he swings off, live in BUILD 2026-12-01-4050bfa (master CI 46657200758).
+
+## Wanted banner takes damage from every gun (2027-01-02)
+The big Jack Hammer banner behind the Gatling yard was only damaged by the Gatling. The Winchester, Remington, Sharps,
+coach shotgun, Tommy gun and Borchardt now hole it too, and enough of their rounds tear it. Walls and people in the way
+still stop the shot. Tested headless and with a rendered picture; not yet played live.

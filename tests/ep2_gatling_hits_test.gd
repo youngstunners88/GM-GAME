@@ -60,6 +60,50 @@ func _capture(c: GoldTownChamber, label: String) -> void:
 			c.get_camera().get_viewport().get_texture().get_image().save_png(out.path_join(label + ".png"))
 
 
+## Every firearm in his hands holes the billboard through the player's own shoot(), from the Gatling's stand.
+func _hand_guns(c: GoldTownChamber, g: Ep2GatlingPost, board_index: int) -> void:
+	var target: Dictionary = g.targets[board_index]
+	var board: Node3D = target["node"]
+	var spread_state: int = g._rng.state           # the plate checks below run on the same scatter with or without this section
+	var held: String = c.armory.equipped           # the crank's view kick comes from the gun he carries
+	c._dismount()
+	c._player_pos = g.stand_position() + Vector3(0.0, 0.0, 1.5)
+	for hole in target["holes"]: hole.visible = false      # a clean board, so the picture shows these rounds only
+	target["hits"] = 0
+	target["wear"] = 0
+	(target["material"] as ShaderMaterial).set_shader_parameter("damage", 0.0)
+	for id in [Ep2ArmoryState.WIN, Ep2ArmoryState.REM, Ep2ArmoryState.BUFF, Ep2ArmoryState.SHOT, Ep2ArmoryState.TOMMY, Ep2ArmoryState.BORCH]:
+		c.armory.acquire(id)
+		check("%s is in his hands" % id, c.armory.equipped == id or c.select_weapon(id))
+		_run(c, 2.0)
+		var before: int = int(target["hits"])
+		var d: Vector3 = board.global_position + Vector3(0.6, 0.6, 0.0) - c.get_camera().global_position
+		c._look_yaw = atan2(d.x, d.z)
+		c._look_pitch = atan2(d.y, Vector2(d.x, d.z).length())
+		c.step(1.0 / 60.0)
+		var fired: bool = c.shoot()
+		c.step(1.0 / 60.0)
+		check("%s holes the billboard" % id, fired and int(target["hits"]) == before + 1, "fired %s, hits %d -> %d" % [fired, before, target["hits"]])
+		if id == Ep2ArmoryState.WIN:
+			_run(c, 2.0)                                     # the dust clears off the hole
+			c._look_yaw += 0.16                              # turn the crosshair off the hole for the picture
+			c.step(1.0 / 60.0)
+			await _capture(c, "rifle_holes")
+	var eye: Vector3 = c.get_camera().global_position
+	for i in 12:                                           # a few magazines' worth, spread over the paper
+		g.gunshot(eye, (board.to_global(Vector3(-1.5 + (i % 4), -1.0 + (i / 4), 0.0)) - eye).normalized(), INF)
+	check("hand guns alone shred the billboard", target["damage_state"] == "shredded", str(target["damage_state"]))
+	await _capture(c, "rifle_shredded")
+	var to: Vector3 = (board.global_position - eye).normalized()
+	check("a nearer wall or body stops a hand-gun round", not g.gunshot(eye, to, 5.0))
+	c.select_weapon(held)
+	_run(c, 2.0)
+	c._player_pos = g.stand_position()             # back on the crank for the plates
+	c._mount()
+	c.step(1.0 / 60.0)
+	g._rng.state = spread_state
+
+
 func _finish() -> void:
 	if failures == 0:
 		print("EP2_GATLING_HITS: ALL PASS")
@@ -145,6 +189,7 @@ func _ready() -> void:
 		check("full drum allocates no new billboard nodes", board.get_child_count() == nodes_before and target["holes"].size() == 200)
 		await _capture(c, "gatling_shredded")
 		g.rounds = g.DRUM  # fixture reset, never a gameplay refill
+		await _hand_guns(c, g, board_index)
 	var in_arc: int = 0
 	var rung: int = 0
 	for i in g.targets.size():
