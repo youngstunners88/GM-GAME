@@ -95,6 +95,7 @@ func configure(plan: Array, commit_to_economy: bool = true) -> void:
 	if manager != null:
 		armory.restore(manager.personal_armory, manager.highest_unlocked_level >= 3 or manager.current_level >= 3)
 	armory.changed.connect(_persist_armory)
+	Ep2GoldCoat.follow(armory)
 	_plan = plan.duplicate(true)
 	_commit_to_economy = commit_to_economy
 	_segment = 0

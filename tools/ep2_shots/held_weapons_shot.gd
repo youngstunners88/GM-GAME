@@ -2,8 +2,10 @@ extends Node
 ## Every first-person weapon exactly as Ep2Viewmodel holds it, alone in front of a flat magenta backdrop with daylight: anything magenta
 ## INSIDE the silhouette is a hole (tools/ep2_forge/held_hole_pixels.py counts them). Also writes the same frames on a neutral backdrop.
 ##   godot --rendering-driver opengl3 --path . res://tools/ep2_shots/held_weapons_shot.tscn -- out=<dir> [only=win,bow] [size=1600x900]
+##   coat: he wears the gold coat. quick: hip and aim only, on the neutral backdrop.
 var _out := ".farm/held"
 var _only := PackedStringArray()
+var _quick := false
 var _vp: SubViewport
 var _env: Environment
 var _vm: Ep2Viewmodel
@@ -18,6 +20,10 @@ func _ready() -> void:
 			_out = a.substr(4)
 		elif a.begins_with("only="):
 			_only = a.substr(5).split(",")
+		elif a == "coat":
+			Ep2GoldCoat.wear(true)
+		elif a == "quick":
+			_quick = true
 		elif a.begins_with("size="):
 			var wh: PackedStringArray = a.substr(5).split("x")
 			size = Vector2i(int(wh[0]), int(wh[1]))
@@ -66,20 +72,8 @@ func _ready() -> void:
 		await _grab(id + "_1hip")
 		if id == Ep2ArmoryState.PICK:
 			continue
-		_vm.fire()
-		if id == Ep2ArmoryState.BOW:
-			for k in [[0.17, "2draw25"], [0.18, "3draw50"], [0.17, "4draw75"], [0.166, "5full"], [0.05, "6loose"], [0.06, "7snap"], [0.12, "8renock"], [0.15, "9ready"]]:
-				_step(k[0])
-				await _grab("%s_%s" % [id, k[1]])
-		else:
-			_step(0.05)
-			await _grab(id + "_2kick")
-			_step(0.28)
-			await _grab(id + "_3cycle")
-			_step(2.0)
-			_vm.reload()
-			_step(0.45)
-			await _grab(id + "_4reload")
+		if not _quick:
+			await _work(id)
 		_step(2.0)
 		_vm.set_aim(true)
 		_step(0.12)
@@ -92,6 +86,24 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+## The shot, the action and the reload of one weapon.
+func _work(id: String) -> void:
+	_vm.fire()
+	if id == Ep2ArmoryState.BOW:
+		for k in [[0.17, "2draw25"], [0.18, "3draw50"], [0.17, "4draw75"], [0.166, "5full"], [0.05, "6loose"], [0.06, "7snap"], [0.12, "8renock"], [0.15, "9ready"]]:
+			_step(k[0])
+			await _grab("%s_%s" % [id, k[1]])
+	else:
+		_step(0.05)
+		await _grab(id + "_2kick")
+		_step(0.28)
+		await _grab(id + "_3cycle")
+		_step(2.0)
+		_vm.reload()
+		_step(0.45)
+		await _grab(id + "_4reload")
+
+
 func _step(seconds: float) -> void:
 	for i in maxi(1, int(round(seconds * 60.0))):
 		_vm.step(1.0 / 60.0, false, false, 0.0)
@@ -100,7 +112,7 @@ func _step(seconds: float) -> void:
 
 
 func _grab(shot: String) -> void:
-	for pass_i in 2:
+	for pass_i in ([1] if _quick else [0, 1]):
 		_env.background_color = Color(1, 0, 1) if pass_i == 0 else Color(0.32, 0.36, 0.40)
 		for i in 2:
 			await RenderingServer.frame_post_draw
