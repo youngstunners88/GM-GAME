@@ -5,20 +5,19 @@
   "session": "github-robot",
   "seen": 1798880173.1174977,
   "lease_until": 1798884673.1174977,
-  "train": "claude/train-20270102-0913-628807db",
+  "train": "claude/train-20270102-0932-09c23dc0",
   "auto": {
     "held": {},
     "suspects": [],
     "train": {
-      "branch": "claude/train-20270102-0913-628807db",
-      "sha": "628807dbb310ef307b22ca2bc3da639c4ac68569",
+      "branch": "claude/train-20270102-0932-09c23dc0",
+      "sha": "09c23dc0eec52f8607b5760737d3cfa0178969b9",
       "aboard": [
         [
           "claude/hammer-chase-variety-20270102",
-          "c8ffa77355f95d2015dbc25cdabd86ebdbec2e90"
+          "68657491d9926af42977b9b4accfc0d05c44584f"
         ]
-      ],
-      "retried": true
+      ]
     },
     "landed": {
       "sha": "c24d55e0f503a63dcfc0aabe5f3665aa5ad2f4fc",
