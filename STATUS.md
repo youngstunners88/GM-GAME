@@ -2214,3 +2214,8 @@ Two new automatic checks fail if the gun ever points up again or he stands up in
 STATUS: ep2_lake_auction_road twin-body flake fixed (crowd layout) live in BUILD 2026-12-01-5c860ee
 STATUS: Ride fire - Inferno draws from a fender boot and fires one/two-handed from the quad, quad eases off with no hand on the bars, live in BUILD 2026-12-01-4feff35
 - 2026-12-01 STATUS: Rifle boot - Inferno stows the Winchester as he sits and draws it before he swings off, live in BUILD 2026-12-01-4050bfa (master CI 46657200758).
+
+## Wanted banner takes damage from every gun (2027-01-02)
+The big Jack Hammer banner behind the Gatling yard was only damaged by the Gatling. The Winchester, Remington, Sharps,
+coach shotgun, Tommy gun and Borchardt now hole it too, and enough of their rounds tear it. Walls and people in the way
+still stop the shot. Tested headless and with a rendered picture; not yet played live.

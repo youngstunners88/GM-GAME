@@ -43,6 +43,12 @@ Texture: the official `src/episode2/extras/town/posters/poster_jack_hammer.png` 
    emission (no neon blowout), mipmaps on so the face reads from 40 m; a wooden frame/backing so it is not a floating sheet.
 5. Everything streamed: absent extras -> no billboard, nothing breaks (same guard as the Gatling itself).
 
+## Hand guns hit it too
+Every firearm he carries (not the bow) holes the board: `gold_town.gd` `_on_player_shot()` calls `Ep2GatlingPost.gunshot()`,
+which takes the round only when the board is the first thing on the ray, short of any wall or body the town law hit.
+A hand-gun round draws a wider hole and wears the paper like `HAND_GUN_WEAR` Gatling rounds. A new long gun must fire
+through `_vm.fired`, or the board ignores it.
+
 ## Gate (extend `tests/ep2_gatling_hits_test.gd`, new section)
 Using the **player path** already in that test (take the crank, `_mouse_centre` on the camera ray, `shoot()`), not
 `aim_toward()`: centre the billboard, fire a burst, assert `billboard_hits > 0`, decals > 0 and the state advances after
