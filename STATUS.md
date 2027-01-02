@@ -1,5 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-02 Logan's words fit any horse, Hammer's too** (ready, ships on the next train; not founder-verified).
+  - **While he patches** he says "Easy. Legs are sound." and, as he ties the last bandage, "There." No salve, no auction, no "him".
+  - **Short of coin:** "Half a Bitcoin and you're short. Come back with a coin."
+  - **Hammer's horse stays Hammer's:** a run that set off from Dude's yard again could turn it back into one of Dude's. Now its coat, its owner and Logan's patches stay.
+  - **Waiting on you:** these takes are cut from Logan's old recordings. Three fuller lines are written and parked; they need an ElevenLabs key for the account that has his voice.
+  - **Not checked:** by ear, a browser, or a phone.
+
 - **2027-01-01 Your note on Logan, the shot horse and the fishing rod** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-01_logan_rod/`.
   - **Walking the horse:** Lil Blunt holds the reins in his hand and his gun is put away. The same gun comes back up when he lets go or the horse is mended.
   - **Logan's work:** he shows a flat hand, takes a cloth out of the satchel on his hip, wipes the neck, puts the cloth back, takes out a linen pad and roll, and bandages it. Then he steps across and does the same at the flank. It takes about 18 seconds.

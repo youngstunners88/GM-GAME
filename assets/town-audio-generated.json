@@ -2624,28 +2624,26 @@
     "start_seconds": 0
   },
   "logan_salve": {
-    "source_hash": "d0224b1e45d769d73b38da25a0e3d271091e51e975ea658a4370438137b27cc9",
+    "source_hash": "e23c2d1e5759d51b87446912a7c894161afe4a2696a5b109a3e526f60a6f1c25",
     "processing_version": 2,
-    "sha256": "4e99ae50802fd2040d1c45d1fd9f9d41649fc536ade27042f1c2b8ea7d93c4eb",
-    "bytes": 34045,
-    "text": "Hold him steady. Farrier salve on the cuts, legs are sound... There. He'll carry you to the auction.",
+    "sha256": "4f6f9be2e82c5f75beefe5b3ded7a46c6acf32716f6a3c5bd748665cb2a227bb",
+    "bytes": 12802,
+    "text": "Easy. Legs are sound.",
     "speaker": "logan",
-    "voice_id": "01s40UXbrIC3SwHf5nUh",
-    "model_id": "eleven_v4",
-    "seconds": 6.905,
+    "made_with": "cut from his own recorded lines: no key in this environment reaches his voice",
+    "seconds": 2.117417,
     "start_seconds": 0
   },
   "logan_salve_short": {
-    "source_hash": "f1758300a89e3d59bb67c9b546a85962c4206662bdd37a0653ee2ad4c4c44d3c",
+    "source_hash": "0ae2ea11119bee62b25fc5e4c4db4c11e427f38605874d2fc0039c5e19cd6eb6",
     "processing_version": 2,
-    "sha256": "68ceb93d1cc5a1f64d6f4a1493978d6e5972ca34ecabe7fead039498f1263f1c",
-    "bytes": 28955,
-    "text": "Salve's half a Bitcoin and you're short. Come back with a coin, or walk him up to Dude's.",
+    "sha256": "17febbc926a1916d7f0a75aafc606272895c3221da86570283286ba2f37b99fc",
+    "bytes": 18398,
+    "text": "Half a Bitcoin and you're short. Come back with a coin.",
     "speaker": "logan",
-    "voice_id": "01s40UXbrIC3SwHf5nUh",
-    "model_id": "eleven_v4",
-    "seconds": 5.705,
-    "start_seconds": 0
+    "made_with": "cut from his own recorded lines: no key in this environment reaches his voice",
+    "seconds": 3.366458,
+    "start_seconds": 0.038542
   },
   "logan_horse_gone": {
     "source_hash": "be82be00d2f8edec5be91f9927bb903d80271999ae4fa97bf45e8904bf2b9fc9",
@@ -7509,6 +7507,17 @@
     "voice_id": "HMGfKwZCRujgXyRDUW0b",
     "model_id": "eleven_v4",
     "seconds": 9.705,
+    "start_seconds": 0
+  },
+  "logan_patched": {
+    "source_hash": "da9e189a14778016205a2f8b4ce8d2a5610eddc07fef641b7ae618c9a7bbea17",
+    "processing_version": 2,
+    "sha256": "0386ab64a5beddd8751795154a5501f85dd187452c824fa90df14981dffb5467",
+    "bytes": 5930,
+    "text": "There.",
+    "speaker": "logan",
+    "made_with": "cut from his own recorded lines: no key in this environment reaches his voice",
+    "seconds": 0.560208,
     "start_seconds": 0
   }
 }
