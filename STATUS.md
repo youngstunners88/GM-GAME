@@ -1,8 +1,8 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
-- **2027-01-02 Rich and Lil Blunt now speak on the ride; Utah does not yet** (ready, ships on the next train; not founder-verified).
+- **2027-01-02 All five ride lines are spoken: Rich, Utah and Lil Blunt** (ready, ships on the next train; not founder-verified).
   - **Recorded:** "Lil Blunt! We heard word Jack Hammer's men were fixing to rob the auction." (Rich), "You're late, boys. They took the week's lot, and Hammer's riding for the train." (Lil Blunt), "Then we ride with you. Let's go get him." (Rich). Same voices as before, with mouth movement.
-  - **Still text only:** Utah's "Tell me we're not too late." and "Is that Renegade's gold coat on you? Bitcoin and all?". His voice is on an account the recording key cannot use.
+  - **Utah:** "Tell me we're not too late." and "Is that Renegade's gold coat on you? Bitcoin and all?", in Utah's own voice.
   - **Test fix:** the longer talk exposed a check that kept the royal coach's footprint where it stood when the ride began. The ride in the game is unchanged.
   - **Not checked:** by ear, in a browser or on a phone.
 
@@ -14,7 +14,7 @@
   - **Your own shots count now:** every Hammer rider, and the three men on the gang wagon, falls when hit. Their horses run on.
   - **Saved game:** once they have joined, Continue puts the three of you at the rail after the robbery.
   - **Cost:** 1 to 3 percent more draw calls and 3 to 9 percent more triangles than the same view without the two. The film's end is no slower (worst frame 166 to 173 ms, was 170 to 176, on a slow test machine). No new model or purchase; one 10 KB picture.
-  - **Voices:** Rich's and Lil Blunt's lines are recorded (entry above); Utah's two are still written on the screen.
+  - **Voices:** all five lines are recorded (entry above).
   - **Not done:** a shot at a horse does nothing. Nothing happens if you shoot at Rich or Utah, the same as on the river dock.
   - **Not checked:** a browser, a phone, or by ear.
 

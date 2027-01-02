@@ -4841,6 +4841,22 @@ const LINES: Dictionary = {
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/auction_ride_rich_join.ogg"
+	},
+	"auction_ride_utah_late": {
+		"speaker": "utah",
+		"text": "Tell me we're not too late.",
+		"seconds": 1.77625,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_ride_utah_late.ogg"
+	},
+	"auction_ride_utah_coat": {
+		"speaker": "utah",
+		"text": "Is that Renegade's gold coat on you? Bitcoin and all?",
+		"seconds": 3.905,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_ride_utah_coat.ogg"
 	}
 }
 const GREETINGS: Dictionary = {

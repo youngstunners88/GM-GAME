@@ -7939,5 +7939,29 @@
     "model_id": "eleven_v4",
     "seconds": 2.4345,
     "start_seconds": 0
+  },
+  "auction_ride_utah_late": {
+    "source_hash": "0286ab96a53a70ae51fa95a5400c0a2a32626017248b74b78c4dce1641b0384c",
+    "processing_version": 2,
+    "sha256": "ebf3140cf717cc17686c95fc6bfcdf9bd251a03caa8370e26c6193d1a40e6e09",
+    "bytes": 12344,
+    "text": "Tell me we're not too late.",
+    "speaker": "utah",
+    "voice_id": "LeIvuXkiWRYkY1ThkAdG",
+    "model_id": "eleven_v4",
+    "seconds": 1.77625,
+    "start_seconds": 0
+  },
+  "auction_ride_utah_coat": {
+    "source_hash": "ebb32ac756ed3a7be97f85a6dee2be4c541e13876070664c170b163dd39b7085",
+    "processing_version": 2,
+    "sha256": "2cb6163a0b63cc844eae3ae0a55122966589f0a56fc97fa3e19cd2d56ac98ae4",
+    "bytes": 22299,
+    "text": "Is that Renegade's gold coat on you? Bitcoin and all?",
+    "speaker": "utah",
+    "voice_id": "LeIvuXkiWRYkY1ThkAdG",
+    "model_id": "eleven_v4",
+    "seconds": 3.905,
+    "start_seconds": 0
   }
 }
