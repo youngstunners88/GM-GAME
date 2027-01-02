@@ -1805,7 +1805,7 @@ func _on_setup() -> void:
 
 ## The rifle goes down while he talks papers at the wagon and while he holds his certificate up.
 func _viewmodel_lowered() -> bool:
-	return (cert != null and cert.is_out()) or (_claim_line >= 0 and not _claim_done)
+	return (cert != null and cert.is_out()) or (_claim_line >= 0 and not _claim_done) or Ep2CoatHandover.of(self).dressing()
 
 
 func _ensure_hooves() -> void:
@@ -2033,6 +2033,7 @@ func _tick(delta: float) -> void:
 		if _house.phase == "left":
 			return
 		_tick_chase(delta)
+		Ep2CoatHandover.of(self).step(delta, self)
 	var prompt := ""
 	var loot: String = _house.loot_prompt(to_house(_player_pos)) if _house != null and _house.built and has_player_control() else ""
 	if loot != "":
