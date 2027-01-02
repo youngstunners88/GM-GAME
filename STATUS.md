@@ -4,9 +4,10 @@
   - **No roadblock after the river battle:** the timber bar goes the moment the battle is won and the man with the donkey cart stands there, even while the rest of the road is still loading. Before the battle the bar stays.
   - **It stays open** after a saved game is loaded, in whichever room it was saved.
   - **Ready sooner:** the road now loads while Logan is talking. Before, loading stopped completely until he was done.
-  - **Smoother elevator:** the whole forest outside was drawn all the way up although nobody could see it. It is now drawn only from 10 m up, just before the first leaf shows. The worst stall on the way up went from 5.5 to 0.9 seconds on our slow test machine, which has no graphics card.
-  - **Still heavier:** the last 1.5 m of the climb, where the forest's shadows come on.
-  - **Not checked:** a browser or a phone.
+  - **Smoother elevator, nothing left to load on the way up:** the sudden stalls happened because lights, gun and trees were prepared a second time in the middle of the climb. Now it is all done behind the loading picture. On our slow test machine, starting as a first-time player would, the daylight stall went from 2.6 to 0.2 seconds and the two near the top are gone.
+  - **Lighter climb:** the forest is drawn only from 10 m up, just before the first leaf shows, and trees too far away to throw a visible shadow no longer do. The top of the lift now costs about half as much as the forest he steps into.
+  - **Older saves:** a save with Rich's skateboard in it also has the road open.
+  - **Browser:** it starts and plays at Logan's lake after the battle. **Not checked there:** the elevator and the ride to the cart, because the test machine is too slow for them. **Not checked:** a phone.
 - **2027-01-02 Logan's words fit any horse, Hammer's too** (ready, ships on the next train; not founder-verified).
   - **While he patches** he says "Easy. Legs are sound." and, as he ties the last bandage, "There." No salve, no auction, no "him".
   - **Short of coin:** "Half a Bitcoin and you're short. Come back with a coin."

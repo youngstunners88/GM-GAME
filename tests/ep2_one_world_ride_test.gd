@@ -216,6 +216,11 @@ func _auction_too_early(s: Ep2SessionRoot, trail: LakeTrailChamber) -> void:
 	var saved := Ep2ArmoryState.new()
 	saved.restore(s.armory.snapshot())
 	check("...and a save keeps it, whichever room it is made in", saved.river_won and s._river_done())
+	var old: Dictionary = Ep2ArmoryState.new().snapshot()
+	old.erase("river_won")
+	old["trail_board_traded"] = true
+	saved.restore(old)
+	check("...and an older save with Rich's board in it has the road open too", saved.river_won)
 	var road: Node = load("res://src/episode2/chamber/auction_road.tscn").instantiate()
 	add_child(road)
 	road.set_physics_process(false)

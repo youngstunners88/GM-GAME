@@ -405,6 +405,23 @@ func _apply_world_shadows_to(view: Node3D) -> void:
 				m.set_surface_override_material(i, bm)
 
 
+## A room that changes `set_world_shadows` while it is played sets this: the engine drops a shader with the last material that uses it, so
+## a copy of every material is held with and without shadows and neither look is ever compiled twice.
+var keeps_both_looks: bool = false
+var _held_looks: Dictionary = {}                  # mesh instance and surface -> [copy with shadows, copy without]
+
+func _hold_looks(m: MeshInstance3D, surface: int, mat: BaseMaterial3D) -> void:
+	var key: String = "%d/%d" % [m.get_instance_id(), surface]
+	if not keeps_both_looks or _held_looks.has(key):
+		return
+	var pair: Array = []
+	for off in [false, true]:
+		var copy: BaseMaterial3D = mat.duplicate()
+		copy.disable_receive_shadows = off
+		pair.append(copy)
+	_held_looks[key] = pair
+
+
 func set_world_shadows(on: bool) -> void:
 	_shadows_set = true
 	_shadows_on = on
@@ -417,6 +434,7 @@ func set_world_shadows(on: bool) -> void:
 			var m := mi as MeshInstance3D
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if not on else m.cast_shadow
 			if m.material_override is BaseMaterial3D:
+				_hold_looks(m, -1, m.material_override)
 				var override: BaseMaterial3D = m.material_override.duplicate()
 				override.disable_receive_shadows = not on
 				m.material_override = override
@@ -428,6 +446,7 @@ func set_world_shadows(on: bool) -> void:
 				if src == null:
 					src = m.mesh.surface_get_material(i)
 				if src is BaseMaterial3D:
+					_hold_looks(m, i, src)
 					var bm: BaseMaterial3D = src as BaseMaterial3D
 					if not own:
 						bm = bm.duplicate() as BaseMaterial3D       # never touch the shared GLB material (the wall rifle uses it)
