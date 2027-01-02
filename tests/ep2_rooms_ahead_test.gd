@@ -61,6 +61,14 @@ func _ready() -> void:
 	shaft._cage_y = MineLiftChamber.WOOD_SEEN_Y
 	shaft._surface_light()
 	_check(shaft._vista.visible, "the wood is there before its first leaf can be seen")
+	_check(shaft._surface_sun.get_parent() == shaft and shaft.get_children(true).find(shaft._sun) < shaft.get_children(true).find(shaft._surface_sun),
+		"the two suns enter every world in the order the warm-up had")
+	var both := false
+	for cm in range(800, 1501):
+		shaft._cage_y = cm / 100.0
+		shaft._surface_light()
+		both = both or (shaft._sun.visible and casting.call() > 0)
+	_check(not both, "the trees never throw shadows under both suns at once")
 	shaft._cage_y = MineLiftChamber.TOP_Y
 	shaft._surface_light()
 	_check(casting.call() == shaft._vista_trees.size(), "tree shadows return in daylight")
