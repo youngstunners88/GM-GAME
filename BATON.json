@@ -26,7 +26,8 @@
       "branches": [
         "claude/youthful-wright-3014ev",
         "claude/gifted-keller-3mh1ra"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
