@@ -844,6 +844,9 @@ const JAM_JAR := "Jar_PEACH_9"                        # the jar she sells: the o
 const JAM_STEP := Vector3(-0.27, 0.0, 0.0)            # counter frame: her step toward the jar, her hips stay behind the counter's edge
 const JAM_LEAN := 0.32                                # rad: how far she leans over the counter to reach it
 const JAM_HOP := 3.6                                  # m/s: the leap for joy, 0.43 m high (a jump is JUMP_VELOCITY)
+const JAM_LEAP_AT := 3.3                              # seconds into the sale: he savours it, then leaps
+const JAM_YUM := ["jam_lb_yum_0", "jam_lb_yum_1"]     # what he says of it, turn about
+var _jam_eaten := 0
 var _jam_order := SERVICE.new()                       # one jar per visit to the counter
 var _jam_t := -1.0                                    # >= 0: seconds into the sale (reach, hand over, eat, hop); he has no controls
 var _jam_prompt := false
@@ -883,6 +886,7 @@ func _jam_try() -> bool:
 		_hud.toast("Could not save purchase - no BTC spent", 2.0)
 		_finish_jam()
 		return true
+	_jam_hush()
 	_jam_stock.hide()
 	_jam_jar.show()
 	_jam_ik.start()
@@ -890,6 +894,18 @@ func _jam_try() -> bool:
 	look_toward(to_local(_jam_stock.global_position) + Vector3.UP * 0.18, 5.0)
 	_hud.toast("Homemade jam - " + _jam_price(), 2.0)
 	return true
+
+## She breaks off to serve him: her line fades, so it never runs under his own.
+func _jam_hush() -> void:
+	if _jam_wait <= 0.0:
+		return
+	_jam_wait = 0.0
+	var level: float = _jam_voice.volume_db
+	var fade := create_tween()
+	fade.tween_property(_jam_voice, "volume_db", -40.0, 0.3)
+	fade.tween_callback(func() -> void:
+		_jam_voice.stop()
+		_jam_voice.volume_db = level)
 
 func _prepare_jam() -> bool:
 	if not is_instance_valid(_jam_display) or not is_instance_valid(_camera) or not Ep2Extras.has(Ep2Extras.GUN_HAND):
@@ -978,10 +994,14 @@ func _step_jam_order(delta: float) -> void:
 	_jam_jar.get_node("Jam").scale.y = 1.0 - 0.4 * smoothstep(1.85, 2.18, t)
 	if before < 2.0 and t >= 2.0:
 		_town_sfx("whiskey_gulp")
+	if before < 2.3 and t >= 2.3:
+		Ep2LbSays.say(self, JAM_YUM[_jam_eaten % JAM_YUM.size()])
+		_jam_eaten += 1
 	if before < 2.64 and t >= 2.64:
 		_jam_jar.hide()
+	if before < JAM_LEAP_AT and t >= JAM_LEAP_AT:
 		_vel_y = JAM_HOP
-	if t >= 2.95 and _player_pos.y <= _ground_y + 0.001 and _vel_y <= 0.0:
+	if t >= JAM_LEAP_AT + 0.3 and _player_pos.y <= _ground_y + 0.001 and _vel_y <= 0.0:
 		_finish_jam()
 
 func _build_jam_shop(keeper: Ep2TownFolk) -> void:
@@ -1004,7 +1024,7 @@ func _tick_jam_shop(delta: float) -> void:
 	if _jam_keeper == null or not is_instance_valid(_jam_keeper):
 		return
 	_jam_wait = maxf(0.0, _jam_wait - delta)
-	if not _jam_focus or _jam_wait > 0.0:
+	if not _jam_focus or _jam_wait > 0.0 or _jam_t >= 0.0 or Ep2LbSays.busy(self):
 		return
 	var id: String = ""
 	if not _jam_said.has(JAM_LINES[0]):

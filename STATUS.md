@@ -1,5 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-02 Lil Blunt reacts to the jam out loud** (ready, ships on the next train; not founder-verified).
+  - **He tastes it, says how good it is, then leaps:** "Mmm! Mmm-mmm! Oh man, that is GOOD jam! Woo-hoo!", or, every other jar, "Mmm! Sweet peaches, that's delicious! Yeehaw!"
+  - **Nobody talks over him:** if the jam woman is mid-sentence when he buys, she breaks off to serve him, and waits for him to finish.
+  - **Not checked:** a browser, a phone, or by ear.
+
 - **2027-01-01 Your note on Logan, the shot horse and the fishing rod** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-01_logan_rod/`.
   - **Walking the horse:** Lil Blunt holds the reins in his hand and his gun is put away. The same gun comes back up when he lets go or the horse is mended.
   - **Logan's work:** he shows a flat hand, takes a cloth out of the satchel on his hip, wipes the neck, puts the cloth back, takes out a linen pad and roll, and bandages it. Then he steps across and does the same at the flank. It takes about 18 seconds.
