@@ -288,7 +288,7 @@ def main():
     print("man", len(man["POSITION"]), len(man["indices"]) // 3, "coat", len(empty["POSITION"]), len(empty["indices"]) // 3)
 
     paint(P, U, F[shell])
-    write(OUT + ".glb", j, buf, skin, man, empty)
+    write(OUT + ".glb", j, buf, skin, ["ShirtSleeves", man], ["EmptyCoat", empty])
 
 
 def pack_vertices(P, N, U, J, W, F):
@@ -350,7 +350,8 @@ def paint(P, U, F):
     Image.fromarray(np.clip(o, 0, 255).astype(np.uint8)).save(OUT + "_orm.jpg", quality=88)
 
 
-def write(path, j, buf, skin, man, empty):
+def write(path, j, buf, skin, skinned, loose=None):
+    """A GLB of `j`'s bones with one skinned mesh [name, vertices] in place of its body, and maybe a loose one beside it."""
     blob, views, accs = bytearray(), [], []
 
     def add(data, kind, comp, target=None, bounds=False):
@@ -370,6 +371,8 @@ def write(path, j, buf, skin, man, empty):
     def mesh(name, m):
         at = {"POSITION": add(m["POSITION"], "VEC3", 5126, 34962, True), "NORMAL": add(m["NORMAL"], "VEC3", 5126, 34962),
               "TEXCOORD_0": add(m["TEXCOORD_0"], "VEC2", 5126, 34962)}
+        if "COLOR_0" in m:
+            at["COLOR_0"] = add(m["COLOR_0"], "VEC4", 5126, 34962)
         if "JOINTS_0" in m:
             at["JOINTS_0"] = add(m["JOINTS_0"], "VEC4", 5121, 34962)
             at["WEIGHTS_0"] = add(m["WEIGHTS_0"], "VEC4", 5126, 34962)
@@ -377,19 +380,19 @@ def write(path, j, buf, skin, man, empty):
 
     nodes = []
     for n in j["nodes"]:
-        k = {x: n[x] for x in ("name", "children", "translation", "rotation", "scale", "matrix") if x in n}
-        nodes.append(k)
-    meshes = [mesh("ShirtSleeves", man), mesh("EmptyCoat", empty)]
+        nodes.append({x: n[x] for x in ("name", "children", "translation", "rotation", "scale", "matrix") if x in n})
+    meshes = [mesh(*m) for m in (skinned, loose) if m]
     for i, n in enumerate(j["nodes"]):
         if n.get("mesh") == 0:
-            nodes[i].update({"mesh": 0, "skin": 0, "name": "ShirtSleeves"})
-    nodes.append({"name": "EmptyCoat", "mesh": 1})
-    binds = accessor(j, buf, skin["inverseBindMatrices"])
+            nodes[i].update({"mesh": 0, "skin": 0, "name": skinned[0]})
+    roots = list(j["scenes"][j.get("scene", 0)]["nodes"])
+    if loose:
+        nodes.append({"name": loose[0], "mesh": 1})
+        roots.append(len(nodes) - 1)
     sk = {k: skin[k] for k in ("joints", "skeleton", "name") if k in skin}
-    sk["inverseBindMatrices"] = add(binds, "MAT4", 5126)
-    roots = j["scenes"][j.get("scene", 0)]["nodes"] + [len(nodes) - 1]
+    sk["inverseBindMatrices"] = add(accessor(j, buf, skin["inverseBindMatrices"]), "MAT4", 5126)
     doc = {"asset": {"version": "2.0", "generator": "renegade_coat_off.py"}, "scene": 0, "scenes": [{"nodes": roots}], "nodes": nodes, "meshes": meshes,
-           "skins": [sk], "materials": [{"name": "renegade_no_coat", "pbrMetallicRoughness": {"baseColorFactor": [0.7, 0.55, 0.3, 1]}}],
+           "skins": [sk], "materials": [{"name": "gold", "pbrMetallicRoughness": {"baseColorFactor": [0.7, 0.55, 0.3, 1]}}],
            "accessors": accs, "bufferViews": views, "buffers": [{"byteLength": len(blob)}]}
     text = json.dumps(doc, separators=(",", ":")).encode()
     text += b" " * (-len(text) % 4)

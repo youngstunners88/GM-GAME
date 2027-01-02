@@ -1592,6 +1592,7 @@ func _build_hero_pose() -> void:
 
 func _build_hero_hold() -> void:
 	if _hero_model != null:
+		Ep2GoldCoat.on_body(_hero_model)
 		_hold_rifle(_player_node)
 
 

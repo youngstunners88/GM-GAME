@@ -23,18 +23,12 @@ const THREAT := Vector3(0.0, 0.12, 14.0)            # where the gang stood and f
 ## Where the player stands when the picture comes back: on the aisle short of the block, looking at Renegade (the film's last shot).
 const RESUME_EYE := Vector3(0.6, 0.12, 19.6)
 const SMOKE_SECONDS := 45.0
-const WOUND_LINE := "RENEGADE: They shot up my hall and took the week's pot - and they're stealing the royal carriages out front! Somebody stop them!"
 const DRIVE_LINE := "JACK HAMMER: Drive!"
-const AFTER_LINES := [
-	"LIL BLUNT: The whole pot - Bitcoin AND gold - and they're riding for the rail line. 'What's shipping'... he's after the claim shipment next.",
-	"RENEGADE: Fetch the Sheriff!",
-]
 
 var house: Node3D
 var getaway: Ep2HeistGetaway
 var staged: bool = false
 var released: bool = false
-var renegade_busy: bool = false                    # he has left the block to hand Lil Blunt the coat (Ep2CoatHandover)
 var cowering: Array = []                            # gate-readable: the people put down by the shooting
 var holes: Array = []                               # gate-readable: [patch name, house-local point]
 var _smoke: CPUParticles3D
@@ -269,13 +263,6 @@ func release() -> void:
 	released = true
 	_t = 0.0
 	getaway.release()
-	var renegade: Ep2TownFolk = house.get("renegade")
-	if renegade != null and not renegade.dead:
-		renegade.face_point(Vector3(0.0, 0.0, 0.0))
-		renegade.gesture("Point")
-		house.call("_say", WOUND_LINE, 5.5)
-		_said["wound"] = true
-		_said["point_at"] = 0.0
 
 
 func tick(delta: float, p: Vector3) -> void:
@@ -289,15 +276,6 @@ func tick(delta: float, p: Vector3) -> void:
 			house.call("_say", DRIVE_LINE, 1.5)
 	if _smoke != null and _smoke.emitting and _t > SMOKE_SECONDS:
 		_smoke.emitting = false
-	var renegade: Ep2TownFolk = house.get("renegade")
-	if renegade != null and not renegade.dead and released and not renegade_busy:
-		if not getaway.gone and _t > float(_said.get("point_at", 0.0)) + 7.0:
-			_said["point_at"] = _t
-			renegade.face_point(Vector3(0.0, 0.0, 0.0))
-			renegade.gesture("Point")
-		elif getaway.gone and not _said.has("turned"):
-			_said["turned"] = true
-			renegade.face_point(p)
 
 
 ## Gate-readable: every fact the film established is true in the room now.
@@ -355,7 +333,6 @@ func reset() -> void:
 	getaway.reset()
 	staged = false
 	released = false
-	renegade_busy = false
 	_said.clear()
 	_t = 0.0
 	for f in cowering:

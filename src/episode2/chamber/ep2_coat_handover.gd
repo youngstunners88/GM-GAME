@@ -7,19 +7,22 @@ enum Part { READY, COMING, GIVING, DONE }
 
 const COSTUME := "res://src/episode2/extras/costume/renegade_no_coat.glb"
 const MAPS := "res://src/episode2/extras/costume/renegade_no_coat_%s.jpg"
-const LINE := "RENEGADE: It held when it mattered. Take it."
-const LINE_S := 3.2
-const LEAVES_AT := 1.1                       # seconds after the picture is back he starts down from the block
+const LINES := ["RENEGADE: Take my coat. They'll turn those machine guns on you now.", "RENEGADE: It won't stop it all. It'll keep you riding."]
+const LINE_S := 2.9
+const LEAVES_AT := 0.3                       # seconds after the picture is back he starts down from the block
 const WAY_DOWN := [Vector3(6.2, 0.0, 25.2), Vector3(8.05, 0.0, 25.2), Vector3(8.05, 0.0, 22.5)]
-const HURRY := 3.3
-const GAIN := 2.0                            # faster than Lil Blunt by this much, up to MOST
-const MOST := 7.2
+const HURRY := 3.8
+const GAIN := 2.6                            # faster than Lil Blunt by this much, up to MOST
+const MOST := 7.8
+const BRISK := 1.5                           # handed up to a man already in the saddle, it goes this much quicker
 const WALK_TO := 2.2                         # above this pace he runs
 const LOST_M := 7.0                          # further back than this, and out of sight, he has caught up as far as BEHIND_M
 const BEHIND_M := 4.5
 const AHEAD := 1.55                          # where he stands to give it, off Lil Blunt's eye
 const ASIDE := 0.30
+const RUN_LEAD := 0.75                       # ...and further on the more he runs
 const NEAR := 0.75
+const GAZE_M := 14.0
 const CRUMB := 0.4
 ## The giving, seconds: the coat is off his back, it is held out, it goes over, it is on.
 const OFF_S := 0.6
@@ -45,8 +48,11 @@ var _worn_mesh: Mesh = null
 var _worn_mat: Material = null
 var _bare_mesh: Mesh = null
 var _bare_mat: StandardMaterial3D = null
+var _gaze: float = NAN                       # where he looks from the standing horse
 var _prep: int = 0
-var _unsaid: bool = false
+var _swatch: Node3D = null                   # crumbs of the new cloth on the stage, drawn behind the film so their shaders are ready
+var _line: int = -1                          # the last line he has said; he starts with the coat off his back
+var _line_left: float = 0.0
 
 
 ## Made the first time the room asks.
@@ -74,16 +80,22 @@ func step(delta: float, room: AuctionRoadChamber) -> void:
 		if part != Part.READY:
 			_start_over(man)
 		if room.armory.gold_coat and _prep < 3:
-			_prepare(man)
+			_prepare(man, room)
 		_wear(man, not room.armory.gold_coat)
 		house.coat_due = false
 		return
-	if _prep < 3:
-		_prepare(man)
+	if _prep < 4:
+		_prepare(man, room)
 		return
-	if _unsaid and (house._talk_left <= 0.0 or not house.inside(_last)):
-		_unsaid = false
-		room._hud.toast(LINE, LINE_S, Ep2FpsHud.Token.NONE, true)
+	if not after.released and not Ep2GoldCoat.worn:
+		var bare: Array = Ep2GoldCoat.untailored()
+		if not bare.is_empty():
+			Ep2GoldCoat.tailor(bare[0])
+			return
+	if after.released and _swatch != null:
+		_swatch.queue_free()
+		_swatch = null
+	_talk(delta, room)
 	if part == Part.DONE:
 		return
 	if room.armory.gold_coat or man.dead:
@@ -99,18 +111,32 @@ func step(delta: float, room: AuctionRoadChamber) -> void:
 	if _trail.is_empty() or _trail[-1].distance_to(p) > CRUMB:
 		_trail.append(p * Vector3(1, 0, 1))
 	_t += delta
+	if room._chase_t >= 0.0:
+		_hold_horse(man, room, delta)
 	match part:
 		Part.READY:
 			if _t >= LEAVES_AT:
-				_set_off(after)
+				part = Part.COMING
+				_way.assign(WAY_DOWN)
 		Part.COMING:
 			_come(man, house, room, p, pace)
 		Part.GIVING:
 			_give(man, house, room, p, pace, delta)
 
 
+## In the saddle already: the horse stands until he has the coat, and he looks round to the man who brings it.
+func _hold_horse(man: Ep2TownFolk, room: AuctionRoadChamber, delta: float) -> void:
+	room._chase_t = 0.0
+	if is_nan(_gaze):
+		_gaze = room._look_yaw
+	var to: Vector3 = man.global_position - room._player_pos
+	if Vector2(to.x, to.z).length() < GAZE_M:
+		_gaze = lerp_angle(_gaze, atan2(to.x, to.z), clampf(delta * 5.0, 0.0, 1.0))
+	room._look_yaw = _gaze
+
+
 ## The costume and his running step are read while the film covers the screen, one thing a frame.
-func _prepare(man: Ep2TownFolk) -> void:
+func _prepare(man: Ep2TownFolk, room: AuctionRoadChamber) -> void:
 	_prep += 1
 	match _prep:
 		1:
@@ -151,6 +177,22 @@ func _prepare(man: Ep2TownFolk) -> void:
 				_palm.name = "CoatHand"
 				_palm.bone_name = sk.get_bone_name(Ep2AskHand.find_arm(sk)[2])
 				sk.add_child(_palm)
+		4:
+			_swatch = Node3D.new()
+			_swatch.name = "ClothSwatch"
+			add_child(_swatch)
+			_swatch.global_position = room.from_house(Ep2AuctionHouse.RENEGADE_MARK + Vector3(0.0, 0.05, -0.5))
+			_swatch.scale = Vector3.ONE * 0.02
+			var coat := _coat.duplicate() as MeshInstance3D
+			coat.visible = true
+			_swatch.add_child(coat)
+			for n in room._vm.rifle.find_children("*", "MeshInstance3D", true, false):
+				if n.is_in_group(Ep2GoldCoat.GROUP):
+					Ep2GoldCoat.tailor(n)
+					for piece in [Ep2GoldCoat.SLEEVE, Ep2GoldCoat.SHIRT]:
+						var crumb := (n.get_node(piece) as MeshInstance3D).duplicate() as MeshInstance3D
+						crumb.visible = true
+						_swatch.add_child(crumb)
 
 
 static func _body(man: Ep2TownFolk) -> MeshInstance3D:
@@ -196,10 +238,22 @@ func _scuff(coat: MeshInstance3D) -> void:
 	coat.add_child(mark)
 
 
-func _set_off(after: Ep2HeistAftermath) -> void:
-	part = Part.COMING
-	after.renegade_busy = true
-	_way.assign(WAY_DOWN)
+## His second line follows the first.
+func _talk(delta: float, room: AuctionRoadChamber) -> void:
+	if _line < 0 or _line >= LINES.size() - 1:
+		return
+	_line_left -= delta
+	if _line_left <= 0.0:
+		_line += 1
+		_say(room)
+
+
+## Through the room's speech; a line that has no recording yet is written on the screen.
+func _say(room: AuctionRoadChamber) -> void:
+	var line: String = LINES[_line]
+	_line_left = room._caption(line, LINE_S)
+	if not Ep2Speech.voiced(Ep2Speech.line_id(line)):
+		room._hud.toast(line, LINE_S, Ep2FpsHud.Token.NONE, true)
 
 
 ## He comes after Lil Blunt: down the steps, then the way Lil Blunt went, then round to where he can be seen.
@@ -208,8 +262,8 @@ func _come(man: Ep2TownFolk, house: Ep2AuctionHouse, room: AuctionRoadChamber, p
 	var flat: Vector3 = p * Vector3(1, 0, 1)
 	_slip_closer(man, room, flat)
 	here = man.position * Vector3(1, 0, 1)
-	var spot: Vector3 = _giving_spot(room, house, flat)
-	var speed: float = clampf(pace + GAIN, HURRY, MOST)
+	var spot: Vector3 = _giving_spot(room, house, flat, pace)
+	var speed: float = clampf(pace + GAIN, HURRY, MOST) if room._chase_t < 0.0 else MOST      # a man in the saddle is waiting for him
 	if not _way.is_empty():
 		if here.distance_to(_way[0]) < 0.35:
 			_way.pop_front()
@@ -219,23 +273,21 @@ func _come(man: Ep2TownFolk, house: Ep2AuctionHouse, room: AuctionRoadChamber, p
 	var goal: Vector3 = _way[0] if not _way.is_empty() else (spot if _trail.size() <= 1 else _trail[0])
 	_go(man, house, goal, speed)
 	var close: bool = _way.is_empty() and here.distance_to(spot) < NEAR
-	if close and (house._talk_left <= 0.0 or not house.inside(p)):
+	if close:
 		part = Part.GIVING
 		_t = 0.0
 		_wear(man, false)
 		_coat.visible = true
 		if _hand != null:
 			_hand.ask(ON_S)
-		_unsaid = true
-	elif close and pace < 0.2:
-		man.stop()
-		man.face_point(flat)
+		_line = 0
+		_say(room)
 
 
 ## Out of Lil Blunt's sight and far behind, he has made up the ground along the way Lil Blunt took.
 func _slip_closer(man: Ep2TownFolk, room: AuctionRoadChamber, p: Vector3) -> void:
 	var here: Vector3 = man.position * Vector3(1, 0, 1)
-	if here.distance_to(p) < LOST_M or _trail.size() < 4:
+	if here.distance_to(p) < (LOST_M if room._chase_t < 0.0 else BEHIND_M) or _trail.size() < 4:
 		return
 	var look: Vector3 = _look(room)
 	var at: int = _trail.size() - 1
@@ -256,23 +308,22 @@ static func _look(room: AuctionRoadChamber) -> Vector3:
 
 
 ## Ahead of Lil Blunt's eye and a little to the left, on open floor.
-static func _giving_spot(room: AuctionRoadChamber, house: Ep2AuctionHouse, p: Vector3) -> Vector3:
+static func _giving_spot(room: AuctionRoadChamber, house: Ep2AuctionHouse, p: Vector3, pace: float) -> Vector3:
 	var look: Vector3 = _look(room).normalized()
 	var left: Vector3 = Vector3.UP.cross(look)
-	var far: float = AHEAD + (0.5 if room._mounted and not room._hitched else 0.0)
+	var far: float = AHEAD + (0.5 if room._mounted and not room._hitched else 0.0) + RUN_LEAD * minf(pace / Ep2Interlude.RUN_SPEED, 1.0)
 	return house.collide(p + look * far + left * ASIDE) * Vector3(1, 0, 1)
 
 
 func _go(man: Ep2TownFolk, house: Ep2AuctionHouse, goal: Vector3, speed: float) -> void:
 	man.walk_clip = "Run" if speed > WALK_TO else "Walk"
 	man.walk_to(Vector3(goal.x, house.stage_floor(goal), goal.z), speed)
+	man._follow_ground = true                        # the goal moves with Lil Blunt: his boots take each step under them
 
 
 func _give(man: Ep2TownFolk, house: Ep2AuctionHouse, room: AuctionRoadChamber, p: Vector3, pace: float, delta: float) -> void:
 	var flat: Vector3 = p * Vector3(1, 0, 1)
-	if room._chase_t >= 0.0:
-		room._chase_t = 0.0                          # the horse stands until he has it
-	var spot: Vector3 = _giving_spot(room, house, flat)
+	var spot: Vector3 = _giving_spot(room, house, flat, pace)
 	var off: float = (man.position * Vector3(1, 0, 1)).distance_to(spot)
 	if _t < OVER_S and (pace > 0.4 or off > 1.2):
 		_go(man, house, spot, clampf(pace + off * 1.5, 1.0, MOST))
@@ -281,6 +332,8 @@ func _give(man: Ep2TownFolk, house: Ep2AuctionHouse, room: AuctionRoadChamber, p
 	else:
 		man.stop()
 		man.face_point(flat)
+	if room._mounted and not room._hitched:
+		_t += delta * (BRISK - 1.0)
 	_carry(man, room)
 	if _in_view(room, _coat.global_position + Vector3.DOWN * 0.4):
 		seen_giving += delta
@@ -323,7 +376,6 @@ static func _in_view(room: AuctionRoadChamber, at: Vector3) -> bool:
 func _finish(house: Ep2AuctionHouse) -> void:
 	part = Part.DONE
 	house.coat_due = false
-	house.aftermath.renegade_busy = true
 	if _coat != null:
 		_coat.visible = false
 	if not house.renegade.dead:
@@ -337,9 +389,11 @@ func _start_over(man: Ep2TownFolk) -> void:
 	_trail.clear()
 	_way.clear()
 	_last = Vector3.INF
+	_gaze = NAN
 	given_at = Vector3.INF
 	seen_giving = 0.0
-	_unsaid = false
+	_line = -1
+	_line_left = 0.0
 	man.walk_clip = "Walk"
 	if _hand != null:
 		_hand.lower()

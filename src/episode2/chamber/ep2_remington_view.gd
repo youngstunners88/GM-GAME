@@ -32,6 +32,8 @@ static func make_founder() -> Node3D:
 	root.set_meta("hip_offset", Vector3(0.015, 0.055, -0.08))
 	root.set_meta("arm_pivot", Vector3(-0.14, -0.23, -0.33))
 	root.set_meta("ads_cam", Vector3(0, 0.095, -0.60))
+	var carry := Transform3D(Basis.from_euler(root.get_meta("hip_rotation")).scaled(Vector3.ONE * Ep2Viewmodel.VM_SCALE), Ep2Viewmodel.VM_HIP_POS + Vector3(root.get_meta("hip_offset")))
+	Ep2GoldCoat.on_hand(model, (carry * model.transform).affine_inverse() * Vector3.ZERO - Ep2LilBluntArms.mouth(false))
 	return root
 
 static func make() -> Node3D:

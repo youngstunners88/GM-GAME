@@ -1,6 +1,7 @@
 extends Node
 ## Renegade hands Lil Blunt the gold coat, seen from Lil Blunt's eye in the real auction room.
 ##   godot --rendering-driver opengl3 --path . res://tools/ep2_shots/coat_handover_shot.tscn -- out=<dir> [who=slow|rush] [ride] [every=0.4] [until=14]
+## body: no handover; his whole body in the coat, seen by a director camera from four sides.
 ## slow: he stays where the film leaves him. rush: he runs straight for his horse and mounts. ride: also the first seconds in the saddle.
 const ROAD := preload("res://src/episode2/chamber/auction_road.tscn")
 const DT := 1.0 / 30.0
@@ -18,6 +19,7 @@ func _ready() -> void:
 		elif a.begins_with("every="): _every = float(a.substr(6))
 		elif a.begins_with("until="): _until = float(a.substr(6))
 		elif a == "ride": _ride = true
+		elif a == "body": _who = a
 	DirAccess.make_dir_recursive_absolute(_out)
 	RenderingServer.render_loop_enabled = false       # drawn only for the pictures
 	var road: AuctionRoadChamber = ROAD.instantiate()
@@ -47,6 +49,9 @@ func _ready() -> void:
 	var next: float = 0.0
 	var way: Array[Vector3] = [Vector3(0.6, 0, 1.0), Vector3(-1.5, 0, -6.0), Vector3(-3.6, 0, -15.0)]
 	var was: int = -1
+	if _who == "body":
+		await _body(road)
+		return
 	while t < _until:
 		if _who == "rush" and road._chase_t < 0.0 and t > 0.3:
 			_run(road, way)
@@ -71,6 +76,32 @@ func _ready() -> void:
 			if was == Ep2CoatHandover.Part.DONE and not _ride:
 				_until = minf(_until, t + 0.9)
 	print("SHOT done coat=%s seen=%.2f chase=%.2f" % [road.armory.gold_coat, hand.seen_giving, road._chase_t])
+	get_tree().quit()
+
+
+func _body(road: AuctionRoadChamber) -> void:
+	Ep2GoldCoat.follow(road.armory)
+	road.armory.put_on_gold_coat()
+	road._player_pos = road.from_house(Vector3(0, 0, -9.0))
+	road._player_node.position = road._player_pos
+	for i in 4:
+		var side: float = road._look_yaw + [0.5, PI - 0.4, PI * 0.5, 0.1][i]
+		road._cam_goal_active = true
+		road._cam_snap = true
+		road._cam_goal_fov = 40.0
+		road._cam_goal_look = road._player_pos + Vector3(0, 0.95, 0)
+		road._cam_goal_pos = road._cam_goal_look + Vector3(sin(side), 0.18, cos(side)) * 2.9
+		for k in 3:
+			road._cam_snap = true
+			road._update_camera(DT)
+		if i == 3 and road._hero_anim != null:
+			road._hero_anim.play("run")
+			road._hero_anim.seek(0.25, true)
+		RenderingServer.render_loop_enabled = true
+		for k in 4:
+			await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/body_%d.png" % [_out, i])
+	print("SHOT done body")
 	get_tree().quit()
 
 

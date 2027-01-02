@@ -269,11 +269,13 @@ static func _build_held(id: String) -> Node3D:
 			else:
 				Ep2LilBluntArms.trigger_fist(hand, false)
 			_regrip(hand, spec["grip"], spec["forearm"], spec["around"], left)
+		var carry := Transform3D(Basis.from_euler(a["hip_rotation"]), Ep2Viewmodel.VM_HIP_POS + Vector3(a["hip_offset"]))
+		carry.basis = carry.basis.scaled(Vector3.ONE * Ep2Viewmodel.VM_SCALE * float(a.get("view_scale", 1.0)))
+		var eye: Vector3 = (carry * hand.transform).affine_inverse() * Vector3.ZERO
 		if spec.get("forearm_grown", false):
-			var carry := Transform3D(Basis.from_euler(a["hip_rotation"]), Ep2Viewmodel.VM_HIP_POS + Vector3(a["hip_offset"]))
-			carry.basis = carry.basis.scaled(Vector3.ONE * Ep2Viewmodel.VM_SCALE * float(a.get("view_scale", 1.0)))
-			var eye: Vector3 = (carry * hand.transform).affine_inverse() * Vector3.ZERO
 			Ep2LilBluntArms.grow_forearm(hand, left, eye - Ep2LilBluntArms.mouth(left))
+		elif not left:
+			Ep2GoldCoat.on_hand(hand, eye - Ep2LilBluntArms.mouth(left))
 		if spec.has("open") or id == Ep2ArmoryState.BUFF:
 			Ep2LilBluntArms.open_round(hand, left, spec.get("open", 0.0), OPEN_REACH, id == Ep2ArmoryState.BUFF)
 		if left and id == Ep2ArmoryState.BUFF:
