@@ -1281,6 +1281,11 @@ func _bullet_hits_horse() -> bool:
 ## down: it falls and lies where it stood, and Lil Blunt simply walks. Dude patches it up on the road back, so this is never a dead
 ## end. A wound in the saddle puts him down at once: the "hurt" rule says nobody rides a shot horse.
 func _wound_lake_horse() -> void:
+	var cp: float = cos(_look_pitch)
+	var dir := Vector3(sin(_look_yaw) * cp, sin(_look_pitch), cos(_look_yaw) * cp)
+	var eye: Vector3 = _player_pos + Vector3(0, eye_height, 0)
+	var at: Vector3 = eye + dir * (_horse.global_position + Vector3(0, 1.05, 0) - eye).dot(dir)
+	Ep2BloodFx.wound(attempt_fx_root(), _horse, at, dir, 1.5, _blow_kind())
 	armory.wound_horse()
 	_break_off_patch()
 	_horse_whinny()
@@ -1293,9 +1298,26 @@ func _wound_lake_horse() -> void:
 		if _horse_anim != null:
 			_horse_anim.pause()
 		Ep2CreatureHealth.topple(_horse, _horse.rotation.x, DEAD_ROLL, _horse.position.y + DEAD_LYING_Y)
+		var was: Node = PAIN.of(_horse)
+		if was != null:
+			was.drop()
 	else:
 		_horse_state = "hurt"
 		_set_horse_clip("horse_stand", 0.6)
+		_horse_bolts(at, dir)
+
+
+const PAIN := preload("res://src/episode2/actors/ep2_horse_pain.gd")
+
+## Shot at the water and still on its feet: it runs off along the bank, and stands lame where he can walk up and take its reins.
+func _horse_bolts(at: Vector3, dir: Vector3) -> void:
+	var pain: Node = PAIN.hurt(_horse, at, Ep2ArmoryState.HORSE_WOUNDS_MAX - armory.horse_wounds)
+	if pain == null:
+		return
+	var deep: float = maxf(LEAD_BANK_X, _horse.position.x + 0.2)
+	pain.bolt(_visuals.to_global(_player_pos) if _visuals.is_inside_tree() else at - dir * 6.0, func(p: Vector3) -> bool:
+		return p.x > -10.6 and p.x < deep and p.z > -14.0 and p.z < 26.0 and not (p.x > LEAD_BANK_X - 0.4 and absf(p.z - 10.0) < 2.0),
+		13.0, 4.0, _place_horse)
 
 
 func _horse_whinny() -> void:
@@ -1970,6 +1992,7 @@ func _buy_salve() -> bool:
 	_gesture_t = 0.0
 	_logan.hold_clip("Idle")
 	_patch.show_wounds(armory.horse_wounds, armory.horse_dressed)
+	PAIN.lame(_horse, 0)                          # it stands still for his hands
 	_patch.start(_logan, LOGAN_MARK, _ground_at, _player_pos)
 	return true
 
@@ -2011,6 +2034,7 @@ func _on_horse_healed() -> void:
 func _break_off_patch() -> void:
 	if _patch == null: return
 	_patch.cancel()
+	PAIN.lame(_horse, armory.horse_wounds)
 	if _horse_state == "patch": _horse_state = "lead" if armory.horse_is_sound() else ("led" if _held_for_logan else "hurt")
 
 
@@ -2039,8 +2063,13 @@ func get_horse_patch() -> Ep2HorsePatch:
 
 
 func _can_take_reins() -> bool:
-	return _horse != null and _horse.visible and _horse_state == "hurt" and not _riding and _dismount_t < 0.0 and _beat != Beat.INVESTIGATE \
+	return _horse != null and _horse.visible and _horse_state == "hurt" and not _horse_bolting() and not _riding and _dismount_t < 0.0 and _beat != Beat.INVESTIGATE \
 		and has_player_control() and _flat_gap(_player_pos, _horse.position) < LEAD_REACH
+
+
+func _horse_bolting() -> bool:
+	var pain: Node = PAIN.of(_horse)
+	return pain != null and pain.is_fleeing()
 
 
 func _take_reins() -> void:

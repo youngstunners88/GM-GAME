@@ -535,6 +535,7 @@ var _lie_mesh: MeshInstance3D = null
 var _drop_v: float = 0.0
 var _stand_xf := Transform3D.IDENTITY
 var _bled: bool = false
+var _prone: bool = false                       # he fell on his face
 
 
 ## Stands a fallen man back up where he is (patched up after being shot).
@@ -548,6 +549,9 @@ func revive() -> void:
 	_drop_v = 0.0
 	_fall = 0.0
 	_bled = false
+	_prone = false
+	_was_struck = false
+	_blow = Vector3(0.0, 0.0, -1.0)
 
 
 func _settle_dead(delta: float) -> void:
@@ -560,7 +564,7 @@ func _settle_dead(delta: float) -> void:
 		_lay_out()
 	_fall = minf(1.0, _fall + delta * 2.6)
 	var k: float = _fall * _fall * (3.0 - 2.0 * _fall)
-	var tip := Basis(Vector3.RIGHT, (-PI * 0.5 + float(_lie.get("pitch", 0.0))) * k)
+	var tip := Basis(Vector3.RIGHT, (PI * 0.5 - float(_lie.get("pitch", 0.0)) if _prone else -PI * 0.5 + float(_lie.get("pitch", 0.0))) * k)
 	var roll := Basis((tip * Vector3.UP).normalized(), float(_lie.get("roll", 0.0)) * k)      # about his own length: shoulders on a cross slope
 	model.quaternion = (roll * tip).get_rotation_quaternion()
 	model.position.y = lerpf(-_rest_box.position.y * _rest_scale if _rest_box.size.y > 0.0 else 0.0, _lie_lift, k)
@@ -578,15 +582,22 @@ func _settle_dead(delta: float) -> void:
 
 ## Where he lies: his fall line (backwards), turned only as far as the ground needs; the depth of a static body pressed flat.
 func _lay_out() -> void:
+	var yaw: float = rotation.y
+	_prone = false
+	if _was_struck:
+		_prone = _rigged and _blow.z > FACE_DOWN_FROM
+		# he goes down along the blow: his back (or his face) turns toward the way it drove him
+		yaw += clampf(atan2(_blow.x, _blow.z) if _prone else atan2(-_blow.x, -_blow.z), -SPUN_MOST, SPUN_MOST)
+	var head: float = 0.0 if _prone else PI     # his head lies this far round from the way he faces
 	var length: float = (_rest_box.size.y * _rest_scale) if _rest_box.size.y > 0.0 else height_m
 	var ground: Callable = corpse_ground_fn
 	if not ground.is_valid() and ground_fn.is_valid() and not use_height:
 		ground = ground_fn
 	if ground.is_valid():
-		_lie = Ep2CorpseSettle.lie(Vector3(position.x, _floor_y, position.z), rotation.y + PI, length * 0.92, ground)
+		_lie = Ep2CorpseSettle.lie(Vector3(position.x, _floor_y, position.z), yaw + head, length * 0.92, ground)
 	if _lie.is_empty() or is_nan(float(_lie.get("y", NAN))):
-		_lie = {"yaw": rotation.y + PI, "pitch": 0.0, "roll": 0.0, "y": NAN, "even": true}
-	facing = wrapf(float(_lie["yaw"]) - PI, -PI, PI)          # the body's yaw (its head lies behind it)
+		_lie = {"yaw": yaw + head, "pitch": 0.0, "roll": 0.0, "y": NAN, "even": true}
+	facing = wrapf(float(_lie["yaw"]) - head, -PI, PI)
 	var back_z: float = _rest_box.position.z
 	var front_z: float = _rest_box.end.z
 	if not _rigged and model != null:
@@ -603,9 +614,9 @@ func _lay_out() -> void:
 				back_z = box.position.z
 				front_z = box.end.z
 				_lie_mesh = mi
-	_lie_lift = -back_z * _rest_scale if _rest_box.size.y > 0.0 else 0.16
+	_lie_lift = (front_z if _prone else -back_z) * _rest_scale if _rest_box.size.y > 0.0 else 0.16
 	var bb: AABB = _rest_box
-	_lie_chest = Vector3(bb.position.x + bb.size.x * 0.5, bb.position.y + bb.size.y * 0.68, lerpf(back_z, front_z, 0.85))
+	_lie_chest = Vector3(bb.position.x + bb.size.x * 0.5, bb.position.y + bb.size.y * 0.68, lerpf(back_z, front_z, 0.15 if _prone else 0.85))
 
 
 func _bleed() -> void:
@@ -614,9 +625,9 @@ func _bleed() -> void:
 		return
 	var length: float = (_rest_box.size.y * _rest_scale) if _rest_box.size.y > 0.0 else height_m
 	var pitch: float = float(_lie.get("pitch", 0.0))
-	var mid_local := Vector3(0.0, sin(pitch) * length * 0.42, -cos(pitch) * length * 0.42)   # under his chest (the head lies at -Z)
+	var mid_local := Vector3(0.0, sin(pitch) * length * 0.42, (1.0 if _prone else -1.0) * cos(pitch) * length * 0.42)   # under his chest
 	var on: Node3D = _lie_mesh if _lie_mesh != null else model
-	if find_child("BloodStain", true, false) == null:
+	if find_child("BloodStain", true, false) == null and not _was_struck:
 		var chest: Vector3 = (on.global_transform if on.is_inside_tree() else transform * model.transform) * _lie_chest
 		var up: Vector3 = (on.global_basis if on.is_inside_tree() else (transform.basis * model.transform.basis)) * Vector3.BACK
 		Ep2BloodFx.stain(on, chest, up.normalized(), 1.1)
@@ -661,6 +672,27 @@ func startle(source: Vector3, delay: float, turn: bool = true) -> void:
 ## Struck hard at close quarters: he is thrown back off his balance, his shoulders twisting away and his knees giving, then rights himself.
 const REEL_S := 1.0
 var _reel: float = 0.0
+## The way the last blow drove him, in his own frame (x to his left, +z ahead); backwards until one lands.
+var _blow := Vector3(0.0, 0.0, -1.0)
+var _was_struck: bool = false
+const FACE_DOWN_FROM := 0.45                  # a blow this much from behind throws him on his face
+const SPUN_MOST := 1.05                       # radians a blow from the side turns him as he goes down
+
+
+## A blow along `dir` (world): how he reels and which way he falls follow it. Call it before or right after `fall_dead`.
+func struck(dir: Vector3) -> void:
+	var flat := Vector3(dir.x, 0.0, dir.z)
+	if flat.length_squared() < 1e-6:
+		return
+	var frame: Basis = global_basis if is_inside_tree() else basis
+	_blow = (frame.orthonormalized().inverse() * flat).normalized()
+	_blow.y = 0.0
+	_was_struck = true
+
+
+## Model rotation at the height of a reel: over the way the blow went, twisted from it.
+func _reel_turn() -> Vector3:
+	return Vector3(0.40 * _blow.z, 0.55 * (1.0 if _blow.x >= 0.0 else -1.0), -0.30 * _blow.x if _was_struck else -0.20)
 
 func reel() -> void:
 	_reel = 0.0001
@@ -753,7 +785,7 @@ func step(delta: float) -> void:
 	var flinch: float = startle_amount() if _startle > 0.0 else 0.0
 	if _reel > 0.0:
 		_reel = 0.0 if _reel + delta / REEL_S >= 1.0 else _reel + delta / REEL_S
-	var reeling: float = reel_amount()
+	var reel: Vector3 = _reel_turn() * reel_amount()
 	if dead:
 		_settle_dead(delta)
 		return
@@ -771,7 +803,7 @@ func step(delta: float) -> void:
 			play_clip(want)
 		if walk_clip_speed > 0.0:
 			_anim.speed_scale = clampf(pace / walk_clip_speed, 0.45, 1.8) if moving else 1.0
-		model.rotation = Vector3(-0.08 * _kick - 0.13 * flinch - 0.40 * reeling, 0.55 * reeling, 0.04 * flinch - 0.20 * reeling)
+		model.rotation = Vector3(-0.08 * _kick - 0.13 * flinch + reel.x, reel.y, 0.04 * flinch + reel.z)
 		var bob: float = (absf(sin(_phase)) * 0.035) if moving and not use_height and procedural_bob else 0.0
 		var seated: bool = "sit" in _clip or "ride" in _clip or "play" in _clip
 		var rel: float = _sole_height()
@@ -779,7 +811,7 @@ func step(delta: float) -> void:
 		_sole_fix = move_toward(_sole_fix, want_fix, SOLE_SNAP_RATE * delta)
 		position.y = _floor_y + bob + _sole_fix - 0.05 * flinch
 		return
-	model.rotation = Vector3(-0.08 * _kick - 0.13 * flinch - 0.40 * reeling, 0.55 * reeling, (0.035 * sin(_phase) if moving else 0.0) + 0.04 * flinch - 0.20 * reeling)
+	model.rotation = Vector3(-0.08 * _kick - 0.13 * flinch + reel.x, reel.y, (0.035 * sin(_phase) if moving else 0.0) + 0.04 * flinch + reel.z)
 	position.y = _floor_y + ((absf(sin(_phase)) * 0.035) if moving else 0.0) - 0.05 * flinch
 	var breath: float = 1.0 + 0.004 * sin(_t * 2.0)
 	model.scale = Vector3(model.scale.x, absf(model.scale.x) * breath, model.scale.z)

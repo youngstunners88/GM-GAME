@@ -15,7 +15,8 @@ const NEEDED: Array = ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head",
 const FINGERS: Array = ["Index", "Middle", "Ring", "Pinky"]
 
 
-static func of(who: Ep2TownFolk) -> Ep2ContactRig:
+## `names`: this rig's own name for a bone this class calls otherwise ({"Neck": "neck"}).
+static func of(who: Ep2TownFolk, names: Dictionary = {}) -> Ep2ContactRig:
 	if who == null or who.model == null:
 		return null
 	var rig := Ep2ContactRig.new()
@@ -28,6 +29,10 @@ static func of(who: Ep2TownFolk) -> Ep2ContactRig:
 	for i in rig.skel.get_bone_count():
 		var n: String = rig.skel.get_bone_name(i).replace("mixamorig", "").trim_prefix(":").trim_prefix("_")
 		rig._b[n] = i
+	var own: Dictionary = rig._b.duplicate()
+	for bone in names:
+		if own.has(names[bone]):
+			rig._b[bone] = own[names[bone]]
 	for need in NEEDED:
 		if not rig._b.has(need):
 			return null

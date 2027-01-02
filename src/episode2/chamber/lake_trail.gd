@@ -99,6 +99,7 @@ const LOOSE_BRAKE := 1.9                     # m/s^2: a riderless horse runs its
 const LOOSE_LANE := 5.2                      # and drifts off the trail to this far from its middle
 const HOLDOUT_HIDE := 0.78                   # crouch depth: the head stays below the 1.1 m rock crest
 const RIDER_MODELS: Array = [Ep2HammerLoadout.OUTLAW_MODEL, "res://src/episode2/extras/people/townsman_rancher.glb", "res://src/episode2/assets/town/stable_assistant.glb"]
+const RIDER_SEAT := preload("res://src/episode2/actors/ep2_rider_seat.gd")
 const RIDER_HIP_LIFT := 0.3                  # his hip joints above the saddle point: the horse's back is at 1.49 m
 const LB_LINES: Dictionary = {
 	"trail_lb_start": "Logan's Lake first. Dude's horse needs water in this heat.",
@@ -841,6 +842,7 @@ func _spawn_rider(spec: Dictionary) -> void:
 		parts["seat_y"] = SADDLE_HEIGHT
 	var folk: Ep2TownFolk = parts["folk"]
 	folk.position.y = float(parts["seat_y"])
+	var saddle: Node = RIDER_SEAT.seat_on(folk, horse) if bool(parts.get("seated", false)) else null
 	if bool(parts.get("seated", false)):
 		height = 1.0          # seated: saddle to the crown of his hat is the target, not a standing man
 	_bandits.append({"root": root, "home": Vector3.ZERO, "s": 0.0, "ambush": 2, "state": "cover",
@@ -848,7 +850,7 @@ func _spawn_rider(spec: Dictionary) -> void:
 		"released": false, "chase_s": 0.0, "horse_anim": anim, "horse": horse, "height": height, "folk": folk,
 		"gun": parts["gun"], "glint": parts["glint"], "accents": parts["accents"], "role": "ride",
 		"exposed": true, "rush_t": 0.0, "seat_y": float(parts["seat_y"]), "seated": bool(parts.get("seated", false)), "spec": spec,
-		"rigged": bool(parts.get("rigged", false)), "hips": parts.get("hips", Vector3(0.0, 0.95, 0.0)), "pace": 0.0, "lane": float(spec["side"])})
+		"rigged": bool(parts.get("rigged", false)), "hips": parts.get("hips", Vector3(0.0, 0.95, 0.0)), "pace": 0.0, "lane": float(spec["side"]), "saddle": saddle})
 
 ## A rigged rider in the RanchRide pose with his hips on the saddle, or {} when no rigged townsman is in the build.
 func _make_rider(root: Node3D, tint: Color, coat: int = 0) -> Dictionary:
@@ -1095,9 +1097,18 @@ func _tick_rider(b: Dictionary, delta: float) -> bool:
 	var chasing: bool = str(b["state"]) != "outrun"
 	# he rides for the gap he wants behind Lil Blunt: the horse gathers and checks its pace, it is never slid into place
 	var want: float = clampf(_speed + (_route_s - lag - float(b["chase_s"])) * 0.9, 0.0, RIDER_MAX) if chasing else 0.0
+	var spooked: float = float(b.get("spooked", 0.0))
+	var side: float = float(spec.get("side", b["lane"]))
+	if spooked > 0.0:
+		b["spooked"] = spooked - delta
+		want = RIDER_MAX
+		b["lane"] = move_toward(float(b["lane"]), SPOOK_LANE * signf(side), 2.6 * delta)
+	elif bool(b.get("lame", false)):
+		want = minf(want, LAME_MPS)
+		b["lane"] = move_toward(float(b["lane"]), side, 1.2 * delta)
 	b["pace"] = move_toward(float(b["pace"]), want, RIDER_ACCEL * delta)
 	_ride_on(b, delta)
-	return chasing
+	return chasing and spooked <= 0.0
 
 ## Moves a bandit's horse along the trail at its own pace, turning into the bends, its gait set by that pace.
 func _ride_on(b: Dictionary, delta: float) -> void:
@@ -1106,7 +1117,10 @@ func _ride_on(b: Dictionary, delta: float) -> void:
 	var sample: Array = _route_sample(float(b["chase_s"]))
 	var yaw: float = float(sample[1])
 	var right := Vector3(-cos(yaw), 0.0, sin(yaw))
+	var drift: float = (float(b["lane"]) - float(b.get("lane_was", b["lane"]))) / maxf(delta, 0.0001)
+	b["lane_was"] = b["lane"]
 	root.position = (sample[0] as Vector3) + right * float(b["lane"])
+	yaw -= atan2(drift, maxf(float(b["pace"]), 1.0))            # his nose points the way he is going, off the trail or back to it
 	root.rotation.y = rotate_toward(root.rotation.y, yaw, HORSE_TURN_RATE * delta) if bool(b.get("ridden", false)) else yaw
 	b["ridden"] = true
 	b["home"] = root.position
@@ -1120,7 +1134,11 @@ func _seat_rider(b: Dictionary) -> void:
 		return
 	var move: Vector2 = HORSE_GAIT.seat(b["horse_anim"] as AnimationPlayer)
 	b["lean"] = lerpf(float(b.get("lean", 0.0)), move.y, 0.25)
-	folk.rotation.x = float(b["lean"])
+	var saddle: Variant = b.get("saddle")
+	if is_instance_valid(saddle):
+		saddle.run = move_toward(saddle.run, 1.0 if HORSE_GAIT.is_galloping(b["horse_anim"] as AnimationPlayer) else 0.0, 0.03)
+		saddle.aiming = folk.pose_name == "draw"
+	folk.rotation.x = 0.0 if is_instance_valid(saddle) else float(b["lean"])
 	var hips: Vector3 = b["hips"]
 	var on_saddle := Vector3(0.0, SADDLE_HEIGHT + RIDER_HIP_LIFT + move.x, -0.15)
 	folk.position = on_saddle - folk.basis * hips
@@ -1142,6 +1160,8 @@ func _begin_rider_fall(b: Dictionary, thrown: bool) -> void:
 	var folk: Ep2TownFolk = b["folk"]
 	if not bool(b.get("seated", false)) or folk.model == null:
 		return
+	if is_instance_valid(b.get("saddle")):
+		b["saddle"].leave()
 	var root: Node3D = b["root"]
 	var ahead: Vector3 = root.basis.z.normalized()
 	var out: Vector3 = root.basis.x.normalized() * (1.0 if folk.basis.x.dot(root.basis.x) * _fall_side(b) > 0.0 else -1.0)
@@ -1448,6 +1468,9 @@ func _move_player(delta: float) -> void:
 	if onto_branch:                                  # he draws level with the branch, then takes it
 		var top: float = _ride_top_speed() if _mounted else FOOT_SPEED
 		wanted = clampf((Ep2LakeRoad.FORK_S - _route_s) * 1.4, -top, top)
+	if _bolt_t > 0.0 and _mounted:                 # shot under him, it runs whatever he does with the reins
+		_bolt_t -= delta
+		wanted = _ride_top_speed() * (signf(_speed) if absf(_speed) > 0.1 else 1.0)
 	var checking: bool = absf(wanted) < absf(_speed) or signf(wanted) != signf(_speed)
 	_speed = move_toward(_speed, wanted, ((RIDE_BRAKE if checking else RIDE_ACCEL) if _mounted else 6.0) * delta)
 	var station: float = clampf(_route_s + _speed * delta, 0.0, _route_total)
@@ -1952,6 +1975,9 @@ func _hit_along(eye: Vector3, direction: Vector3) -> void:
 	var solid_t: float = shot_line.first_solid(eye, direction, best_t)
 	if solid_t < INF:
 		best_t = solid_t
+	var bark: Dictionary = _fir_on_line(eye, direction, best_t)
+	if not bark.is_empty():
+		best_t = float(bark["t"])
 	for i in _bandits.size():
 		var b: Dictionary = _bandits[i]
 		if not (b["root"] as Node3D).visible:
@@ -1976,6 +2002,9 @@ func _hit_along(eye: Vector3, direction: Vector3) -> void:
 			_hud.hit_marker(true)
 		return
 	if best < 0:
+		if not bark.is_empty():
+			_chip_timber(bark, direction)
+			return
 		if solid_t < INF:
 			IMPACTS.hit(attempt_fx_root(), eye + direction * solid_t, -direction, "stone", 1.7 if _melee else 1.0)   # the rock takes it
 			return
@@ -1990,12 +2019,18 @@ func _hit_along(eye: Vector3, direction: Vector3) -> void:
 				_cancel_telegraph(bb)
 				if _hud != null:
 					_hud.hit_marker(false)
-				_blood(eye + direction * best_t, direction, hit_folk.model if hit_folk.model != null else hit_folk)
+				_blood(eye + direction * best_t, direction, hit_folk)
 				return
 		_drop_bandit(best, true)
 		if _hud != null:
 			_hud.hit_marker(true)
-		_blood(eye + direction * best_t, direction, hit_folk.model if hit_folk.model != null else hit_folk)
+		_blood(eye + direction * best_t, direction, hit_folk)
+
+## The approach fir whose trunk stands first on the line ({} for none).
+func _fir_on_line(eye: Vector3, dir: Vector3, reach: float) -> Dictionary:
+	if _firs.is_empty() or not (_firs[0] as Node3D).is_inside_tree():
+		return {}
+	return TRUNKS.on_line((_firs[0] as MultiMeshInstance3D).multimesh.mesh, _fir_places, (_firs[0] as Node3D).global_transform, eye, dir, reach)
 
 func aim_on_target(eye: Vector3, dir: Vector3) -> bool:
 	# His own horse is under every downward look from the saddle: it can be shot, but it is never what the sight is calling out.
@@ -2057,30 +2092,72 @@ func _hit_creature(hit: Dictionary, eye: Vector3, dir: Vector3) -> void:
 			killed = _carrion.alive_count() < before
 		"bison":
 			var before: int = _stampede.killed
+			var beast: Node3D = _stampede.body_on_ray(eye, dir)
 			_stampede.shoot(eye, dir, buffalo_gun)
+			if beast != null:
+				_blood(eye + dir * float(hit["t"]), dir, beast, 1.7)
 			killed = _stampede.killed > before
 			if killed:
 				_pay_combat_kill(true, eye + dir * float(hit["t"]), BISON_BTC, false)
 		"mount":
 			_wound_mount()
 			killed = _horse_hp <= 0
-			_blood(eye + dir * float(hit["t"]), dir, _horse)
+			_blood(eye + dir * float(hit["t"]), dir, _horse, 1.5)
 		"bandit_horse":
 			var bandit_horse: Node3D = hit["node"]
 			var at: Vector3 = eye + dir * float(hit["t"])
 			killed = Ep2CreatureHealth.of(bandit_horse).take_hit(2 if buffalo_gun else 1, at)
-			_blood(at, dir, bandit_horse)
-			var shot: Ep2HorseWound = Ep2HorseWound.of(bandit_horse)
-			if shot != null: shot.show_wounds(Ep2CreatureHealth.of(bandit_horse).max_hp - Ep2CreatureHealth.of(bandit_horse).hp)
+			_blood(at, dir, bandit_horse, 1.5)
 			if killed:
 				_bandit_horse_down(bandit_horse, true)
+			else:
+				_bandit_horse_hurt(bandit_horse, at)
 		"town_horse":
 			var horse: Node3D = hit["node"]
 			var point: Vector3 = eye + dir * float(hit["t"])
 			killed = Ep2CreatureHealth.of(horse).take_hit(1, point)
-			_blood(point, dir, horse)
+			_blood(point, dir, horse, 1.5)
+			if not killed:
+				Ep2TownLaw.run_from_shot(horse, point, dir, Ep2CreatureHealth.of(horse).hp, _town_walls, _town_props, _return_crowd)
 	if _hud != null:
 		_hud.hit_marker(killed)
+
+const PAIN := preload("res://src/episode2/actors/ep2_horse_pain.gd")
+const SPOOK_S := 1.9                         # a horse shot under its rider runs off with him this long
+const SPOOK_LANE := 5.0                      # to this far off the middle of the trail
+const LAME_MPS := 5.6                        # and after that it cannot keep up
+
+## Shot under an outlaw: it screams, bolts off the trail with him hanging on, then falls behind, lame. With nobody up it just runs.
+func _bandit_horse_hurt(horse: Node3D, at: Vector3) -> void:
+	PAIN.hurt(horse, at, 1)
+	_scream(horse)
+	for b in _bandits:
+		if b.get("horse", null) != horse:
+			continue
+		b["spooked"] = SPOOK_S
+		b["lame"] = true
+		if str(b["state"]) == "dead":
+			b["pace"] = maxf(float(b["pace"]), 8.0)
+			return
+		_cancel_telegraph(b)
+		b["cool"] = maxf(float(b["cool"]), SPOOK_S + 0.6)
+
+const BOLT_S := 1.1
+var _bolt_t: float = 0.0                     # seconds the horse under him still runs from the last shot
+
+func _scream(horse: Node3D) -> void:
+	if not is_inside_tree() or not ResourceLoader.exists(Ep2TownLife.TOWN_SFX_ROOT + "horse_whinny.wav"):
+		return
+	var cry := AudioStreamPlayer3D.new()
+	cry.stream = load(Ep2TownLife.TOWN_SFX_ROOT + "horse_whinny.wav")
+	cry.bus = "SFX"
+	cry.unit_size = 12.0
+	cry.max_distance = 90.0
+	cry.pitch_scale = 1.12
+	horse.add_child(cry)
+	cry.position.y = 1.6
+	cry.finished.connect(cry.queue_free)
+	cry.play()
 
 ## The chasing rider's horse is shot down: it goes over on its side where it fell and stays there, and he is thrown with it.
 func _bandit_horse_down(horse: Node3D, player_caused: bool = false) -> void:
@@ -2089,6 +2166,9 @@ func _bandit_horse_down(horse: Node3D, player_caused: bool = false) -> void:
 		if b.get("horse", null) != horse:
 			continue
 		var anim: AnimationPlayer = b["horse_anim"] as AnimationPlayer
+		var pain: Node = PAIN.of(horse)
+		if pain != null:
+			pain.drop()
 		if anim != null:
 			anim.stop()
 		Ep2CreatureHealth.topple(horse, horse.rotation.x, LogansLakeChamber.DEAD_ROLL, horse.position.y + LogansLakeChamber.DEAD_LYING_Y)
@@ -2408,6 +2488,10 @@ func _wound_mount() -> void:
 	if _horse != null and _horse.is_inside_tree():
 		var near_side: float = 1.0 if armory.horse_wounds == 1 else -1.0
 		Ep2BloodFx.spurt(_horse, _horse.to_global(Vector3(0.10 * near_side, 1.62, 0.52)), _horse.global_basis * Vector3(near_side, 0.7, 0.2), 1.6)
+		if _horse_hp > 0:
+			PAIN.hurt(_horse, _horse.to_global(Vector3(0.2 * near_side, 1.0, 0.5)), _horse_hp)
+			_scream(_horse)
+			_bolt_t = BOLT_S
 	if _hud != null:
 		_hud.toast("HORSE WOUNDED - %d/3" % _horse_hp, 1.8)
 	if _horse_hp == 0:
@@ -2418,11 +2502,15 @@ func _show_horse_blood() -> void:
 	if _horse == null or armory == null: return
 	var blood: Ep2HorseWound = Ep2HorseWound.of(_horse)
 	if blood != null: blood.wear(armory.horse_wounds, armory.horse_dressed)
+	PAIN.lame(_horse, armory.horse_wounds)
 
 func _unhorse() -> void:
 	if _unhorse_active or not _mounted:
 		return
 	_mounted = false
+	var pain: Node = PAIN.of(_horse)
+	if pain != null:
+		pain.drop()
 	_unhorse_active = true
 	_unhorse_t = 0.0
 	_unhorse_roll = 0.0
@@ -2614,19 +2702,14 @@ func _tick_flashes(delta: float) -> void:
 				(_blood_marks[i][0] as Node).queue_free()
 			_blood_marks.remove_at(i)
 
-func _blood(at: Vector3, dir: Vector3, body: Node3D) -> void:
-	# The shared restrained effect (Ep2BloodFx: a short spurt where the round lands and a stain on the body); loaded by path, so a
-	# build without it simply shows none - never a large fallback splatter.
+func _blood(at: Vector3, dir: Vector3, body: Node3D, size: float = 1.0) -> void:
+	# Loaded by path: a build without it shows none.
 	if not ResourceLoader.exists(BLOOD_FX):
 		return
 	var fx: Script = load(BLOOD_FX) as Script
 	if fx == null:
 		return
-	var spray: Variant = fx.call("spurt", _visuals, at, dir)
-	if body != null:
-		fx.call("stain", body, at, -dir.normalized())
-	if spray is Node:
-		_blood_marks.append([spray, 2.5])
+	fx.call("wound", attempt_fx_root(), body, at, _swing_force(dir) if _melee else dir, size, _blow_kind())
 
 # --- hand-off and read-only state -------------------------------------------------------------------------------------
 

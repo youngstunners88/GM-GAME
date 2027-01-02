@@ -465,6 +465,18 @@ func shoot(eye: Vector3, dir: Vector3, sharps: bool) -> float:
 	return best_t
 
 
+## The living beast that stands first on this line, or null.
+func body_on_ray(eye: Vector3, dir: Vector3) -> Node3D:
+	var best: Node3D = null
+	var best_t: float = 300.0
+	for b in herd:
+		var t: float = _ray_body(b, eye, dir)
+		if t >= 0.0 and t < best_t:
+			best_t = t
+			best = b["node"]
+	return best
+
+
 func _play_hit(at: Vector3, kill: bool) -> void:
 	if _hit_voice == null:
 		return

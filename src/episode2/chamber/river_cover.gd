@@ -2694,7 +2694,7 @@ func man_seen_from_lake(eye: Vector3, dir: Vector3, lake_ground: Callable) -> Di
 
 ## The kill is recorded in the armory he carries: this room may still hold the copy it was built with.
 func take_round_from_lake(man: Dictionary, carried: Ep2ArmoryState, at: Vector3, dir: Vector3) -> void:
-	Ep2BloodFx.stain(man["folk"], at, -dir, 1.6)
+	Ep2BloodFx.wound(attempt_fx_root(), man["folk"], at, dir, 1.6, _blow_kind())
 	var own: Ep2ArmoryState = armory
 	armory = carried
 	damage_watcher(man)
@@ -4222,6 +4222,7 @@ func _on_player_shot() -> void:
 			_hud.hit_marker(broke)
 		return
 	if hit.is_empty():
+		_mark_miss(eye, dir, 260.0)
 		_spook_archers(eye, dir)
 		return
 	var was_alive: bool = str(hit["state"]) != "dead"
@@ -4259,10 +4260,29 @@ func _on_pickaxe_hit() -> void:
 		return
 	var ahead: Vector3 = _look_dir()
 	var rock: float = shot_line.first_solid(eye, ahead, reach)
-	if rock < INF:
+	var fir: Dictionary = _wood.bark_on_line(eye, ahead, minf(reach, rock)) if _wood != null else {}
+	if not fir.is_empty():
+		_chip_timber(fir, ahead)
+	elif rock < INF:
 		IMPACTS.hit(attempt_fx_root(), eye + ahead * rock, -ahead, "stone", 1.7)
 	else:
 		_impact_ground(eye, ahead, reach, "dirt", _ground_y)
+
+## A round that found nobody: the first fir trunk, or the ground he stands on, takes it.
+func _mark_miss(eye: Vector3, dir: Vector3, reach: float) -> void:
+	var fir: Dictionary = _wood.bark_on_line(eye, dir, reach) if _wood != null else {}
+	if not fir.is_empty():
+		_chip_timber(fir, dir)
+		return
+	# along the line to where it goes under the land
+	var t: float = 1.0
+	while t < minf(reach, 90.0):
+		var p: Vector3 = eye + dir * t
+		var ground: float = ground_at(p)
+		if not is_nan(ground) and p.y < ground and p.y > ground - 1.2 and ground > WATER_Y + 0.1:
+			IMPACTS.hit(attempt_fx_root(), Vector3(p.x, ground, p.z), Vector3.UP, "dirt", 1.0)
+			return
+		t += 0.5
 
 func _pick_man(w: Dictionary, at: Vector3, dir: Vector3) -> void:
 	var folk: Ep2TownFolk = w["folk"]
@@ -4308,11 +4328,9 @@ func _pick_bear(b: Dictionary, at: Vector3, dir: Vector3) -> void:
 const PICK_STAGGER_S := 1.1
 const PICK_SHOVE_M := 0.8
 
-## Blood where a round or the pick lands on a body: a spurt along the blow and a stain that stays on him.
+## A round or the pick lands on a body: blood and the wound where it struck, and he gives way along the blow.
 func _bleed(at: Vector3, dir: Vector3, body: Node3D, size: float = 1.6) -> void:
-	Ep2BloodFx.spurt(attempt_fx_root(), at, dir, size)
-	if is_instance_valid(body):
-		Ep2BloodFx.stain(body, at, -dir, size)
+	Ep2BloodFx.wound(attempt_fx_root(), body, at, _swing_force(dir) if _melee else dir, size, _blow_kind())
 
 ## Bodies losing blood into the river: [body, blooms left, seconds to the next, size].
 var _bleeders: Array = []
