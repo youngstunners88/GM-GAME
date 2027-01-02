@@ -7,6 +7,13 @@
   - **Chairs, tables, barrels, crates and benches** lose the piece that was hit, then come apart: about three rifle rounds, or two with the pick. What stood on a table goes down with it. You can walk where they stood.
   - **Good to know:** breaking things costs the same as holes in a wall. The bar, counters, piano, stove and safe only chip. The Minister's chair and the balcony chairs never fall apart, and no chair does while somebody is beside it. Broken things stay broken until the game is reloaded.
   - **Not done:** the hideout, Logan's cabin and the auction hall. **Not checked:** a browser, a phone, or by ear.
+- **2027-01-02 The elevator ride and the road to the auction** (ready, ships on the next train; not founder-verified). Picture: `docs/founder-feedback/2027-01-02_lift_and_auction_road/after_river_donkey_cart.jpg`.
+  - **No roadblock after the river battle:** the timber bar goes the moment the battle is won and the man with the donkey cart stands there, even while the rest of the road is still loading. Before the battle the bar stays.
+  - **It stays open** after a saved game is loaded, in whichever room it was saved.
+  - **Ready sooner:** the road now loads while Logan is talking. Before, loading stopped completely until he was done.
+  - **Smoother elevator:** the whole forest outside was drawn all the way up although nobody could see it. It is now drawn only from 10 m up, just before the first leaf shows. The worst stall on the way up went from 5.5 to 0.9 seconds on our slow test machine, which has no graphics card.
+  - **Still heavier:** the last 1.5 m of the climb, where the forest's shadows come on.
+  - **Not checked:** a browser or a phone.
 - **2027-01-02 Logan's words fit any horse, Hammer's too** (ready, ships on the next train; not founder-verified).
   - **While he patches** he says "Easy. Legs are sound." and, as he ties the last bandage, "There." No salve, no auction, no "him".
   - **Short of coin:** "Half a Bitcoin and you're short. Come back with a coin."

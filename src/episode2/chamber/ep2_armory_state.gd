@@ -124,6 +124,8 @@ var river_gear: bool = false
 var trail_board_owned: bool = false          # Rich's trail board, bought from the ridge over the day-88 dock
 var trail_board_traded: bool = false         # sold on to Logan: it lies in his skiff
 var day88_outflow_started: bool = false
+## The river battle is behind him, whichever room he is in or resumes in: the auction road is open.
+var river_won: bool = false
 const HORSE_WOUNDS_MAX := 3
 var horse_wounds: int = 0
 ## Where each of its wounds is, [along, height, side] on the resting horse (nose +x; side -1 left, +1 right). Empty when nobody saw.
@@ -424,6 +426,12 @@ func mark_day88_outflow_started() -> void:
 		changed.emit()
 
 
+func mark_river_won() -> void:
+	if not river_won:
+		river_won = true
+		changed.emit()
+
+
 ## Standalone post-hideout scenes declare their story entry, separate from rendering.
 ## THE ONE AIMING RULE for every first-person room: the view's fov at aim blend `ads_k`. A scoped gun in the hands narrows to its own fov, every other gun to the room's `ads_fov`.
 static func aimed_fov(state: Ep2ArmoryState, ads_k: float, hip_fov: float, ads_fov: float) -> float:
@@ -665,7 +673,7 @@ func snapshot() -> Dictionary:
 		"sniper": sniper_owned, "sniper_rounds": sniper_rounds, "river_gear": river_gear, "horse_wounds": horse_wounds, "horse_coat": horse_coat, "horse_from": horse_from, "btc_half_change": btc_half_change,
 		"company": {"deal": company_deal, "after_rich": company_after_rich, "revealed": company_revealed, "given": company_given.keys(), "heard": hotel_heard.duplicate()},
 		"trail_board": trail_board_owned, "trail_board_traded": trail_board_traded,
-		"day88_outflow_started": river_gear and day88_outflow_started,
+		"day88_outflow_started": river_gear and day88_outflow_started, "river_won": river_won,
 		"confiscated": firearms_confiscated, "horse_dressed": horse_dressed, "horse_spots": horse_spots.duplicate(true), "horse_care_paid": horse_care_paid, "held": held.keys()}
 
 
@@ -737,6 +745,7 @@ func restore(data: Dictionary, earned_remington: bool = false) -> void:
 	trail_board_traded = valid and bool(data.get("trail_board_traded", false)) and not trail_board_owned
 	river_gear = valid and bool(data.get("river_gear", false))
 	day88_outflow_started = river_gear and bool(data.get("day88_outflow_started", false))
+	river_won = valid and bool(data.get("river_won", false))
 	horse_wounds = clampi(SaveSafe.to_int(data.get("horse_wounds", 0)), 0, HORSE_WOUNDS_MAX) if valid else 0
 	horse_dressed = clampi(SaveSafe.to_int(data.get("horse_dressed", 0)), 0, HORSE_WOUNDS_MAX) if valid and horse_wounds == 0 else 0
 	horse_care_paid = valid and bool(data.get("horse_care_paid", false))
