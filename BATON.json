@@ -1665,13 +1665,6 @@
       "session": "680e8c40-a885-47d1-a149-38a6d4f422cc",
       "state": "working",
       "at": 1798803138.4736702
-    },
-    "claude/jack-ride-line-20270102": {
-      "brief": "Task: Jack Hammer says Ride! instead of Drive!, and Renegade's two coat lines are spoken. Context: finished, on top of claude/gold-coat-bullets-20270102. Done: CI green and deployed.",
-      "holder": "acct-unknown",
-      "session": "876c31bd-20db-4250-b634-ac5afba1b1c0",
-      "state": "working",
-      "at": 1798884181.269928
     }
   },
   "playtest": {
