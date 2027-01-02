@@ -1715,13 +1715,6 @@
       "session": "680e8c40-a885-47d1-a149-38a6d4f422cc",
       "state": "working",
       "at": 1798803138.4736702
-    },
-    "claude/station-cemetery-20270102": {
-      "brief": "Build GoldMine Station at the rail stop (theme + 1870s), the carriage road to it, move the cemetery far from the auction hall onto that road; ride after Jack Hammer reaches the train. Context: src/episode2/chamber/ep2_train_station.gd, ep2_cemetery.gd, auction_road.gd, ep2_heist_getaway.gd; spec design/ep2/station/STATION_CEMETERY.md. Constraints: keep burial system, chase, hall film; gates ep2_burials_test + ep2_heist_film_test. Done: branch ffa7fd934 pushed, 18 local gates pass, pictures in docs/founder-feedback/2027-01-02_station_cemetery/.",
-      "holder": "acct-unknown",
-      "session": "claude/station-cemetery-20270102",
-      "state": "working",
-      "at": 1798870902.2539904
     }
   },
   "playtest": {
