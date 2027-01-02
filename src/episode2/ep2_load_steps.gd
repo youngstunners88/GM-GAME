@@ -3,9 +3,9 @@ extends RefCounted
 ## Written by tools/freeze_sweep/script_order.py.
 
 const STEPS: Array[String] = [
+	"res://src/episode2/audio/town_voice_bank.gd",
 	"res://src/episode2/runner/runner_view.gd",
 	"res://src/episode2/chamber/range_dressing.gd",
-	"res://src/episode2/audio/town_voice_bank.gd",
 	"res://src/episode2/art/ep2_quad_gun_mount.gd",
 	"res://src/episode2/chamber/ep2_bow_view.gd",
 	"res://src/episode2/actors/ep2_town_brawl.gd",
