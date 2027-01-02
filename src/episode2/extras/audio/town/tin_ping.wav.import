@@ -2,7 +2,7 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://gwp6trq7l3hl"
+uid="uid://d2k2j0dbj4s8e"
 path="res://.godot/imported/tin_ping.wav-1389b47a2162131041c6415abd5f7b3d.sample"
 
 [deps]
@@ -21,4 +21,4 @@ edit/normalize=false
 edit/loop_mode=0
 edit/loop_begin=0
 edit/loop_end=-1
-compress/mode=0
+compress/mode=1
