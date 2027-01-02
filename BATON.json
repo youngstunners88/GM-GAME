@@ -14,7 +14,8 @@
       "sha": "8f0b25fe9494e3d7429be78f40632cd55460493e",
       "branches": [
         "claude/rich-utah-voices-20270102"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
