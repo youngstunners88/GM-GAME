@@ -375,7 +375,7 @@ static func _arch(yard: Node3D, wood: Material, iron: Material, gold: Material, 
 		yard.add_child(o)
 
 
-## A pale gravel walk from the gate up the aisle and across to the old graves.
+## A pale gravel walk from the gate up the aisle and across to the graves on the left.
 static func _aisle(yard: Node3D) -> void:
 	var mat: ShaderMaterial = Ep2LakeRoad.dirt_road_material()
 	mat.set_shader_parameter("dust_tint", Vector3(0.72, 0.63, 0.50))

@@ -337,7 +337,7 @@ static func _beam(parent: Node3D, nm: String, a: Vector3, b: Vector3, thick: flo
 static func _track(root: Node3D, m: Dictionary, far: bool = false) -> void:
 	var length: float = RAIL_X.y - RAIL_X.x
 	var mid: float = (RAIL_X.x + RAIL_X.y) * 0.5 - FRAME.x       # 20
-	# ballast bed (wider shoulders than the old strip: it reads as a railway from far off)
+	# ballast bed: wide shoulders so the line reads as a railway from far off
 	_box(root, "Ballast", Vector3(length, 0.26, 5.2), Vector3(mid, 0.13, TRACK_LZ), m["ballast"])
 	if not far:
 		# sleepers: one multimesh, every 0.72 m
