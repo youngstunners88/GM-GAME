@@ -4227,6 +4227,7 @@ func _on_player_shot() -> void:
 		return
 	var was_alive: bool = str(hit["state"]) != "dead"
 	var bear_kind: String = "archer" if str(hit["state"]) == "archer" or bool(hit.get("bow", false)) else ("ridge" if bool(hit["ridge"]) else "river")
+	hit["blow"] = dir
 	_bleed(eye + dir * bear_t, dir, hit["actor"], 2.2)
 	var killed: bool = damage_bear(hit, dmg)
 	if was_alive:
@@ -4304,6 +4305,7 @@ func _pick_man(w: Dictionary, at: Vector3, dir: Vector3) -> void:
 
 func _pick_bear(b: Dictionary, at: Vector3, dir: Vector3) -> void:
 	var a: Ep2Actor = b["actor"]
+	b["blow"] = _swing_force(dir)
 	_bleed(at, dir, a, 2.2)
 	b["pick_hits"] = int(b.get("pick_hits", 0)) + 1
 	var half: int = maxi(1, ceili(float(Ep2ArmoryState.PICK_HITS_BEAR) / 2.0))        # a full-strength bear here has two wounds in him
@@ -4388,6 +4390,8 @@ func damage_bear(b: Dictionary, dmg: int) -> bool:
 	b["state"] = "dead"
 	var a: Ep2Actor = b["actor"]
 	a.stop()
+	if not wet and b.has("blow"):
+		Ep2BearKit.fall_by(a, b["blow"])
 	Ep2BearKit.pose(a, "dead")
 	# J9: a bear shot on the ridge skin lies on it (never on the height he stood at above a ledge), and bleeds where he lies (a river
 	# bear sinks: no pool on the water)

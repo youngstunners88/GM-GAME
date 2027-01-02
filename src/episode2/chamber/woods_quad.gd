@@ -3081,7 +3081,10 @@ func _bear_shapes(br: Ep2BearBrain) -> Array:
 	var fwd := Vector3(sin(a.facing), 0.0, cos(a.facing))
 	var p: Vector3 = a.position
 	match Ep2BearKit.pose_name(a):
-		"sleep", "wake", "dead":
+		"dead":
+			var head: Vector3 = Ep2BearKit.head_lies(a)
+			return [[p - head * 0.2 + up * 0.32 * k, p + head * 1.55 * k + up * 0.32 * k, 0.5 * k]]
+		"sleep", "wake":
 			return [[p + fwd * 0.2 + up * 0.32 * k, p - fwd * 1.55 * k + up * 0.32 * k, 0.5 * k]]
 		"sit_read":
 			return [[p + up * 0.45 * k, p + up * 1.25 * k, 0.55 * k]]
@@ -3181,8 +3184,7 @@ func _on_bear_died(br: Ep2BearBrain) -> void:
 	if snore != null:
 		snore.stop()
 	var body_scale: float = clampf(br.actor.height_m / 2.2, 0.85, 1.25)
-	var fwd := Vector3(sin(br.actor.facing), 0.0, cos(br.actor.facing))
-	var pool_at: Vector3 = br.actor.position - fwd * (0.45 * body_scale)
+	var pool_at: Vector3 = br.actor.position + Ep2BearKit.head_lies(br.actor) * (0.45 * body_scale)
 	pool_at.y = 0.0
 	BLOOD_FX.pool(attempt_fx_root(), pool_at, 0.9 * body_scale)   # a retry clears it with the attempt
 	# The Tabs ledger credits only bears Lil Blunt personally shot. Its kind is

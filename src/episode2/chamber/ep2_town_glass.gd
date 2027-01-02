@@ -429,7 +429,7 @@ static func _glass_pieces(pieces: Array) -> ArrayMesh:
 		var p: PackedVector2Array = pieces[k]
 		var tilt := Vector3(0.05 * sin(k * 2.4), 0.05 * cos(k * 1.7), 1.0).normalized()
 		var z: float = 0.002 * sin(k * 3.1)
-		for i in [0, 1, 2, 0, 2, 3]:
+		for i in [0, 2, 1, 0, 3, 2]:
 			glass.set_normal(tilt)
 			glass.add_vertex(Vector3(p[i].x, p[i].y, z))
 		for i in 4:
