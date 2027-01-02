@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://dc55ewbkb41ug"
+path="res://.godot/imported/raven_raven_plumage.png-6cde24c9fddb16ee1e2906804d2e59ed.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "4df337fb0356131793d247e9fe1b70b0"
+}
+
+[deps]
+
+source_file="res://src/episode2/extras/wildlife/raven_raven_plumage.png"
+dest_files=["res://.godot/imported/raven_raven_plumage.png-6cde24c9fddb16ee1e2906804d2e59ed.ctex"]
+
+[params]
+
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.85
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

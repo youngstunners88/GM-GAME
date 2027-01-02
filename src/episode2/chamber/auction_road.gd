@@ -300,7 +300,7 @@ func _light() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
-	_sun.shadow_enabled = true
+	Ep2SunShadows.open_air(_sun)
 	_light_s = -999.0
 	_tick_light(START_S)
 
@@ -369,7 +369,6 @@ func _tick_light(s: float) -> void:
 	_sun.basis = Basis((from.sun_q as Quaternion).slerp(dusk_q, k))
 	_sun.light_color = (from.sun as Color).lerp(DUSK_SUN, k)
 	_sun.light_energy = lerpf(float(from.sun_e), 0.62, k)
-	_sun.directional_shadow_max_distance = 90.0
 	var grade: Dictionary = from.get("grade", {})
 	for prop in grade.keys():
 		if prop == "glow_intensity":

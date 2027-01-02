@@ -181,8 +181,7 @@ func _light() -> void:
 	_sun.rotation_degrees = Vector3(-31, -34, 0)
 	_sun.light_color = Color(1.0, 0.88, 0.70)
 	_sun.light_energy = 1.25
-	_sun.shadow_enabled = true
-	_sun.directional_shadow_max_distance = 90.0
+	Ep2SunShadows.open_air(_sun, 90.0)
 
 static func path_height(z: float) -> float:
 	return Ep2LakeLandform.path_height(z)
