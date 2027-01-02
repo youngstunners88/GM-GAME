@@ -8,10 +8,14 @@ const SHARD_POOL := 48
 const SHARDS_PER_BREAK := 8
 const GRAVITY := 9.8
 
+## "building#pane" -> every blow it has taken: [across (m from the pane's middle), up (m), kind, seed].
 static var BROKEN: Dictionary = {}
 static var _glass_mat: StandardMaterial3D = null
 static var _backing_mat: StandardMaterial3D = null
-static var _broken_tex: ImageTexture = null
+static var _crack_mat: StandardMaterial3D = null
+## kind of blow -> [radius of the hole it punches (m), share of the glass round it that drops out at once].
+const PUNCH := {"round": [0.075, 0.36], "heavy": [0.12, 0.50], "arrow": [0.05, 0.20], "axe": [0.18, 0.64]}
+const KNOCK := 1.9                               # a later blow knocks out what is left within this many holes of it
 static var _pane_cache: Dictionary = {}          # Mesh RID -> [surface index, panes]
 
 var _shards: MultiMeshInstance3D = null
@@ -118,7 +122,7 @@ func register(key: String, building: Node3D, xf: Transform3D) -> Array:
 	if not (_buildings[key]["broken"] as Dictionary).is_empty():
 		_rebuild_glass(key)
 		for i in (_buildings[key]["broken"] as Dictionary).keys():
-			_add_broken_rim(key, int(i), Vector3.INF)
+			_add_broken_rim(key, int(i))
 	return out
 
 
@@ -126,19 +130,45 @@ func is_broken(key: String, pane: int) -> bool:
 	return BROKEN.has("%s#%d" % [key, pane])
 
 
-## Break one pane where the round hit it: the pane leaves the glass, a jagged hole in a cracked rim stays in the frame, shards fall.
-## False when it was already broken (the second round passes through).
-func break_pane(key: String, pane: int, hit_point: Vector3, normal: Vector3) -> bool:
+## Break one pane where it is struck: the glass cracks outward from that point, the middle drops out and the rest stays in the frame.
+## A later blow on the same pane knocks out more of what is left (`add_blow`). False when it was already broken.
+func break_pane(key: String, pane: int, hit_point: Vector3, normal: Vector3, kind: String = "round") -> bool:
 	var b: Dictionary = _buildings.get(key, {})
 	if b.is_empty() or (b["broken"] as Dictionary).has(pane):
 		return false
 	(b["broken"] as Dictionary)[pane] = true
-	BROKEN["%s#%d" % [key, pane]] = true
+	BROKEN["%s#%d" % [key, pane]] = []
 	breaks += 1
 	_rebuild_glass(key)
-	_add_broken_rim(key, pane, hit_point)
+	add_blow(key, pane, hit_point, normal, kind)
+	return true
+
+
+## One blow on a broken pane. False when it went through where the glass is already gone.
+func add_blow(key: String, pane: int, hit_point: Vector3, normal: Vector3, kind: String = "round") -> bool:
+	var b: Dictionary = _buildings.get(key, {})
+	var id: String = "%s#%d" % [key, pane]
+	if b.is_empty() or not BROKEN.has(id):
+		return false
+	var at: Vector2 = _on_pane(b, pane, hit_point)
+	var blows: Array = BROKEN[id]
+	if not blows.is_empty() and not shatter(_half(b["panes"][pane]["aabb"]), blows).any(
+			func(p: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(at, p)):
+		return false
+	blows.append([at.x, at.y, kind, hash("%s %.3f %.3f" % [id, at.x, at.y])])
+	_add_broken_rim(key, pane)
 	_spawn_shards(hit_point, normal, (b["panes"][pane]["aabb"] as AABB), b)
 	return true
+
+
+## Pieces of glass still standing in a broken pane's frame, -1 when it has none drawn.
+func shards_left(key: String, pane: int) -> int:
+	var rim: Node = _rim_of(key, pane)
+	return int(rim.get_meta("shards")) if rim != null else -1
+
+
+func _rim_of(key: String, pane: int) -> MeshInstance3D:
+	return (_buildings[key]["mi"] as Node).get_node_or_null("BrokenPane_%d" % pane) as MeshInstance3D if _buildings.has(key) else null
 
 
 ## Advance the falling shards (Ep2TownLaw.step drives it, so headless tests and the game share one clock).
@@ -284,37 +314,148 @@ func _rebuild_glass(key: String) -> void:
 	gm.mesh = am
 
 
-## The jagged hole and cracked rim left in the frame, centred where the round went through (the pane's centre after a reload).
-func _add_broken_rim(key: String, pane: int, hit_point: Vector3) -> void:
+## The pane's own plane: its middle, and the axes across and up it, in the building's mesh space.
+static func _plane_of(box: AABB) -> Transform3D:
+	var thin_z: bool = box.size.z <= minf(box.size.x, box.size.y)
+	return Transform3D(Basis.IDENTITY if thin_z else Basis(Vector3.UP, PI * 0.5), box.get_center())
+
+
+func _on_pane(b: Dictionary, pane: int, at: Vector3) -> Vector2:
+	var mi: MeshInstance3D = b["mi"]
+	var local: Vector3 = _plane_of(b["panes"][pane]["aabb"]).affine_inverse() * (mi.global_transform.affine_inverse() * at if mi.is_inside_tree() else at)
+	var half: Vector2 = _half(b["panes"][pane]["aabb"])
+	return Vector2(local.x, local.y).clamp(-half, half)
+
+
+static func _half(box: AABB) -> Vector2:
+	return Vector2(box.size.x if box.size.z <= minf(box.size.x, box.size.y) else box.size.z, box.size.y) * 0.5
+
+
+## What is left of the pane after every blow it has taken: pieces of glass with cracks between them, all running from where it was struck.
+func _add_broken_rim(key: String, pane: int) -> void:
 	var b: Dictionary = _buildings[key]
 	var mi: MeshInstance3D = b["mi"]
 	var box: AABB = b["panes"][pane]["aabb"]
-	var size: Vector3 = box.size
-	var thin_z: bool = size.z <= minf(size.x, size.y)
-	var quad := QuadMesh.new()
-	quad.size = Vector2(size.x, size.y) if thin_z else Vector2(size.z, size.y)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = _broken_texture()
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.roughness = 0.05
-	mat.metallic_specular = 0.9
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.texture_repeat = false
+	var old: MeshInstance3D = _rim_of(key, pane)
+	if old != null:
+		mi.remove_child(old)
+		old.queue_free()
+	var pieces: Array = shatter(_half(box), BROKEN.get("%s#%d" % [key, pane], []))
 	var rim := MeshInstance3D.new()
 	rim.name = "BrokenPane_%d" % pane
-	rim.mesh = quad
-	rim.material_override = mat
+	rim.mesh = _glass_pieces(pieces)
 	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.add_child(rim)
-	rim.position = box.get_center()
-	if not thin_z:
-		rim.rotation.y = PI * 0.5
-	if hit_point != Vector3.INF and rim.is_inside_tree():
-		# slide the hole under the bullet: the texture is clamped, so the rim's edge glass fills the rest of the frame
-		var local: Vector3 = rim.global_transform.affine_inverse() * hit_point
-		var off := Vector2(local.x / quad.size.x, -local.y / quad.size.y).clamp(Vector2(-0.28, -0.28), Vector2(0.28, 0.28))
-		mat.uv1_offset = Vector3(-off.x, -off.y, 0.0)
+	rim.transform = _plane_of(box)
 	rim.set_meta("pane", pane)
+	rim.set_meta("shards", pieces.size())
+
+
+## The pieces (PackedVector2Array outlines, metres from the pane's middle) left standing in a pane of half-size `half` after `blows`.
+static func shatter(half: Vector2, blows: Array) -> Array:
+	if blows.is_empty():
+		return []
+	var first: Array = blows[0]
+	var c := Vector2(float(first[0]), float(first[1]))
+	var punch: Array = PUNCH.get(str(first[2]), PUNCH["round"])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(first[3])
+	var hole: float = float(punch[0]) * rng.randf_range(0.85, 1.25)
+	# cracks run out from the blow at uneven angles, and one into each corner of the frame
+	var angles: Array = []
+	var spokes: int = rng.randi_range(7, 11)
+	var start: float = rng.randf() * TAU
+	for i in spokes:
+		angles.append(fposmod(start + TAU * (float(i) + rng.randf_range(-0.34, 0.34)) / spokes, TAU))
+	for corner in [half, Vector2(-half.x, half.y), -half, Vector2(half.x, -half.y)]:
+		if c.distance_to(corner) > 0.01:
+			angles.append(fposmod((corner - c).angle(), TAU))
+	angles.sort()
+	var rings: Array = []                         # per crack: the hole's edge, a crack across, the frame
+	for a in angles:
+		var edge: float = _to_frame(c, half, float(a))
+		var inner: float = minf(hole * rng.randf_range(0.7, 1.9), edge)
+		rings.append([inner, lerpf(inner, edge, rng.randf_range(0.32, 0.62)), edge])
+	var out: Array = []
+	for i in angles.size():
+		var j: int = (i + 1) % angles.size()
+		if absf(angle_difference(float(angles[i]), float(angles[j]))) < 0.02:
+			continue
+		var u := Vector2.from_angle(float(angles[i]))
+		var v := Vector2.from_angle(float(angles[j]))
+		var above: float = clampf((u + v).normalized().y, 0.0, 1.0)          # glass over the hole has nothing under it
+		for ring in 2:
+			var drop: float = float(punch[1]) * (1.5 if ring == 0 else 0.35) * (1.0 + 0.7 * above)
+			var falls: bool = rng.randf() < drop
+			var piece := PackedVector2Array([c + u * float(rings[i][ring]), c + u * float(rings[i][ring + 1]),
+				c + v * float(rings[j][ring + 1]), c + v * float(rings[j][ring])])
+			if falls or _area(piece) < 0.0004:
+				continue
+			var mid: Vector2 = (piece[0] + piece[1] + piece[2] + piece[3]) * 0.25
+			var knocked: bool = false
+			for k in range(1, blows.size()):
+				var at := Vector2(float(blows[k][0]), float(blows[k][1]))
+				var reach: float = float((PUNCH.get(str(blows[k][2]), PUNCH["round"]) as Array)[0]) * KNOCK
+				knocked = knocked or mid.distance_to(at) < reach or Geometry2D.is_point_in_polygon(at, piece)
+			if not knocked:
+				out.append(piece)
+	return out
+
+
+static func _to_frame(c: Vector2, half: Vector2, a: float) -> float:
+	var d := Vector2.from_angle(a)
+	var x: float = ((half.x if d.x > 0.0 else -half.x) - c.x) / d.x if absf(d.x) > 1e-5 else INF
+	var y: float = ((half.y if d.y > 0.0 else -half.y) - c.y) / d.y if absf(d.y) > 1e-5 else INF
+	return maxf(minf(x, y), 0.0)
+
+
+static func _area(p: PackedVector2Array) -> float:
+	var sum: float = 0.0
+	for i in p.size():
+		sum += p[i].cross(p[(i + 1) % p.size()])
+	return absf(sum) * 0.5
+
+
+## Each piece a hair out of line with its neighbours, its broken edges bright.
+static func _glass_pieces(pieces: Array) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	if pieces.is_empty():
+		return mesh
+	var glass := SurfaceTool.new()
+	var edge := SurfaceTool.new()
+	glass.begin(Mesh.PRIMITIVE_TRIANGLES)
+	edge.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in pieces.size():
+		var p: PackedVector2Array = pieces[k]
+		var tilt := Vector3(0.05 * sin(k * 2.4), 0.05 * cos(k * 1.7), 1.0).normalized()
+		var z: float = 0.002 * sin(k * 3.1)
+		for i in [0, 1, 2, 0, 2, 3]:
+			glass.set_normal(tilt)
+			glass.add_vertex(Vector3(p[i].x, p[i].y, z))
+		for i in 4:
+			var a: Vector2 = p[i]
+			var b: Vector2 = p[(i + 1) % 4]
+			if a.distance_to(b) < 0.004:
+				continue
+			var wide: Vector2 = (b - a).orthogonal().normalized() * (0.003 if i != 3 else 0.006)
+			for q in [a - wide, b - wide, b + wide, a - wide, b + wide, a + wide]:
+				edge.set_normal(Vector3.BACK)
+				edge.add_vertex(Vector3((q as Vector2).x, (q as Vector2).y, z + 0.001))
+	glass.set_material(glass_material())
+	glass.commit(mesh)
+	edge.set_material(_crack_material())
+	edge.commit(mesh)
+	return mesh
+
+
+static func _crack_material() -> StandardMaterial3D:
+	if _crack_mat == null:
+		_crack_mat = StandardMaterial3D.new()
+		_crack_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_crack_mat.albedo_color = Color(0.95, 0.98, 1.0, 0.86)
+		_crack_mat.roughness = 0.1
+		_crack_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _crack_mat
 
 
 func _spawn_shards(at: Vector3, normal: Vector3, box: AABB, b: Dictionary) -> void:
@@ -337,37 +478,3 @@ func _spawn_shards(at: Vector3, normal: Vector3, box: AABB, b: Dictionary) -> vo
 			_shard_state.append(state)
 		mm.set_instance_transform(i, Transform3D(Basis(axis, float(state[3])), state[0]))
 	mm.visible_instance_count = mini(SHARD_POOL, maxi(mm.visible_instance_count, _shard_state.size()))
-
-
-## 128 px: clear jagged hole, glass shards still in the frame, white crack lines radiating from the hole to the frame.
-static func _broken_texture() -> ImageTexture:
-	if _broken_tex != null:
-		return _broken_tex
-	var n: int = 128
-	var image := Image.create(n, n, false, Image.FORMAT_RGBA8)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1122
-	var spokes: Array = []
-	for i in 11:
-		spokes.append(TAU * (float(i) + rng.randf_range(-0.3, 0.3)) / 11.0)
-	for y in n:
-		for x in n:
-			var p := Vector2(float(x) - 63.5, float(y) - 63.5) / 63.5
-			var a: float = atan2(p.y, p.x)
-			var r: float = p.length()
-			# hole radius: sharp spikes, never a circle
-			var edge: float = 0.30 + 0.10 * absf(sin(a * 5.0 + 0.7)) + 0.07 * sin(a * 13.0 + 2.1) + 0.05 * sin(a * 23.0)
-			if r < edge:
-				image.set_pixel(x, y, Color(0, 0, 0, 0))
-				continue
-			var crack: float = 0.0
-			for s in spokes:
-				var d: float = absf(wrapf(a - float(s), -PI, PI)) * r
-				crack = maxf(crack, clampf(1.0 - d * 70.0, 0.0, 1.0))
-			# a concentric crack ring a little outside the hole
-			crack = maxf(crack, clampf(1.0 - absf(r - edge - 0.16) * 60.0, 0.0, 1.0) * 0.8)
-			var rim: float = clampf(1.0 - (r - edge) * 18.0, 0.0, 1.0)
-			var glass := Color(0.70, 0.80, 0.84, 0.26 + 0.18 * rim)
-			image.set_pixel(x, y, glass.lerp(Color(0.95, 0.97, 0.98, 0.85), crack))
-	_broken_tex = ImageTexture.create_from_image(image)
-	return _broken_tex

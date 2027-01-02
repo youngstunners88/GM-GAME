@@ -208,6 +208,16 @@ static func release_shared_art() -> void:
 	_shared_art.clear()
 
 
+## Every body in the room is read once for where a blow lands on it, so the first shot costs no frame.
+func _warm_bodies() -> void:
+	for node in find_children("*", "MeshInstance3D", true, false):
+		if not is_instance_valid(node) or (node as MeshInstance3D).skin == null or not (node as MeshInstance3D).mesh is ArrayMesh:
+			continue
+		if Ep2Slice.due(): await Ep2Slice.next()
+		if is_instance_valid(node):
+			Ep2BloodFx.BODY._thin(node)
+
+
 func prebuild_begin(_hidden: bool = true) -> void:
 	if _room_built:
 		return
@@ -232,7 +242,7 @@ func prebuild_begin(_hidden: bool = true) -> void:
 		_sun = DirectionalLight3D.new()
 		_sun.name = "Sun"
 		add_child(_sun)
-	_pb_steps = _build_steps()
+	_pb_steps = _build_steps() + [Ep2BloodFx.warm, IMPACTS.warm, _warm_bodies]
 	_pb_steps.append_array(_player_steps())
 	if fps_mode:
 		_pb_steps.append_array(_first_person_steps())
@@ -647,6 +657,50 @@ func _checkpoint_restore() -> void:
 	clear_attempt_fx()
 	hit_reaction.reset()
 	Ep2Stride.rest_fully()
+
+
+## What the weapon in his hands does to a body (Ep2BloodFx.BLOWS).
+func _blow_kind() -> String:
+	if _melee:
+		return "axe"
+	return "heavy" if armory != null and armory.equipped == Ep2ArmoryState.BUFF else "round"
+
+
+## The way the pick drives what it strikes: into it along `dir`, and along the cut he is making (down, across, or back across).
+func _swing_force(dir: Vector3) -> Vector3:
+	if _vm == null or dir.length_squared() < 1e-8:
+		return dir
+	var ahead: Vector3 = dir.normalized()
+	var right: Vector3 = ahead.cross(Vector3.UP).normalized()
+	var cut: Vector2 = Ep2Viewmodel.swing_way(_vm.pick_combo)
+	return (ahead * 0.75 + right * cut.x + right.cross(ahead) * cut.y * 0.45).normalized()
+
+
+## The weapon in his hands strikes timber at `point`: it is chipped there. `hit` is Ep2TrunkStrike's or a ray's {"point", "normal", "bend"}.
+func _chip_timber(hit: Dictionary, dir: Vector3, kind: String = "") -> void:
+	if kind == "":
+		kind = _blow_kind()
+	IMPACTS.chip(attempt_fx_root(), hit["point"], hit["normal"], kind, _swing_force(dir) if kind == "axe" else Vector3.ZERO, float(hit.get("bend", 0.0)))
+	if _wood_sound == null and ResourceLoader.exists(WOOD_SOUND):
+		_wood_sound = load(WOOD_SOUND)
+	if _wood_sound == null or not is_inside_tree():
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.stream = _wood_sound
+	p.bus = "SFX"
+	p.unit_size = 9.0
+	p.max_distance = 80.0
+	p.volume_db = -3.0 if kind == "axe" else -6.0
+	p.pitch_scale = randf_range(0.82, 0.98) if kind == "axe" else randf_range(0.98, 1.15)
+	attempt_fx_root().add_child(p)
+	p.global_position = hit["point"]
+	p.finished.connect(p.queue_free)
+	p.play()
+
+
+const WOOD_SOUND := "res://src/episode2/extras/audio/town/wood_splinter.wav"
+const TRUNKS := preload("res://src/episode2/fx/ep2_trunk_strike.gd")
+var _wood_sound: AudioStream = null
 
 
 func _impact_ground(eye: Vector3, dir: Vector3, reach: float, surface: String, floor_y: float = 0.0) -> bool:

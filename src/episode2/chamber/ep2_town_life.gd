@@ -379,6 +379,9 @@ func _on_horse_died(_at: Vector3, horse: Node3D) -> void:
 			for row in _horse_rows[id]:
 				_props.erase(row)
 		_horse_rows.erase(id)
+	var pain: Node = PAIN.of(horse)
+	if pain != null:
+		pain.drop()
 	for ap in horse.find_children("*", "AnimationPlayer", true, false):
 		(ap as AnimationPlayer).pause()
 	# This model's head is +X, so its roll is the X axis (Z would stand it on its nose).
@@ -391,6 +394,41 @@ func _on_horse_died(_at: Vector3, horse: Node3D) -> void:
 		_walker = null
 		if _hooves != null:
 			_hooves.stop()
+
+
+const PAIN := preload("res://src/episode2/actors/ep2_horse_pain.gd")
+
+## Shot and still on its feet: it breaks loose and runs from `from`, and stands lame where it ends up. `open` is the town's own ground.
+func horse_shot(horse: Node3D, pain: Node, from: Vector3, open: Callable) -> void:
+	if pain == null or not _horse_alive(horse):
+		return
+	if horse == _walker:
+		_walker = null
+		if _hooves != null:
+			_hooves.stop()
+	play_horse_effect(horse, "horse_whinny", -2.0)
+	pain.bolt(from, open)
+	if not horse in _runaways:
+		_runaways.append(horse)
+
+
+var _runaways: Array = []
+
+## The ground a running horse takes up goes with it.
+func _step_runaways() -> void:
+	for horse in _runaways:
+		if not _horse_alive(horse):
+			continue
+		var rows: Array = rows_of(horse)
+		var at := Vector2(horse.position.x, horse.position.z)
+		var along := Vector2(horse.basis.x.x, horse.basis.x.z) * HORSE_END
+		for k in rows.size():
+			(rows[k] as Array)[0] = at + along * float([0.0, -1.0, 1.0][k])
+
+
+## The solid rows of `horse` in the town's survey.
+func rows_of(horse: Node3D) -> Array:
+	return _horse_rows.get(horse.get_instance_id(), [])
 
 
 func _horse_alive(horse: Node3D) -> bool:
@@ -552,4 +590,5 @@ func _process(delta: float) -> void:
 		elif _walker.position.z < WALK_FROM.z:
 			_walker_dir = 1.0
 			_walker.rotation.y = -PI * 0.5
+	_step_runaways()
 	_horse_audio_step(delta)

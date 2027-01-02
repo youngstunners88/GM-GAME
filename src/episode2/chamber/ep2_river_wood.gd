@@ -322,6 +322,32 @@ func hide_spot(s: float, side: float, eye: Vector3) -> Vector3:
 
 
 ## Trunks within `r` metres as actor obstacles: [centre, radius].
+## The first fir trunk a line meets within `reach`: {"t", "point", "normal", "bend"}, or {}.
+func bark_on_line(eye: Vector3, dir: Vector3, reach: float) -> Dictionary:
+	var e := Vector2(eye.x, eye.z)
+	var flat := Vector2(dir.x, dir.z)
+	var a: float = flat.length_squared()
+	if a < 1e-8:
+		return {}
+	var best: Dictionary = {}
+	for tree in trees:
+		var to: Vector2 = e - (tree[0] as Vector2)
+		var r: float = float(tree[3])
+		var b: float = to.dot(flat)
+		var disc: float = b * b - a * (to.length_squared() - r * r)
+		if disc < 0.0:
+			continue
+		var t: float = (-b - sqrt(disc)) / a
+		if t < 0.02 or t > float(best.get("t", reach)):
+			continue
+		var at: Vector3 = eye + dir * t
+		if at.y < 0.0 or at.y > float(tree[1]) * 0.8:
+			continue
+		var out: Vector2 = Vector2(at.x, at.z) - (tree[0] as Vector2)
+		best = {"t": t, "point": at, "normal": Vector3(out.x, 0.0, out.y).normalized(), "bend": r}
+	return best
+
+
 func trunks_near(p: Vector3, r: float) -> Array:
 	var out: Array = []
 	var q := Vector2(p.x, p.z)

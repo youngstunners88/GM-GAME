@@ -110,7 +110,6 @@ var _cold_cd: float = 0.0
 var _cold_cast_done: Dictionary = {}
 var _blood: Script = null
 var _blood_checked: bool = false
-static var _hole_tex: ImageTexture = null
 static var _crack_tex: ImageTexture = null
 
 
@@ -241,8 +240,8 @@ func melee_swing(eye: Vector3, direction: Vector3, reach: float) -> Dictionary:
 	last_shot = hit
 	if str(hit["kind"]) == "facade":
 		facade_gouges += 1
-		IMPACTS.hit(_fx_root(), hit["point"], hit["normal"], "wood", 2.2)
-		_spawn_chips(hit["point"], hit["normal"], false)
+		var host: Ep2Interlude = _host as Ep2Interlude
+		IMPACTS.chip(_fx_root(), hit["point"], hit["normal"], "axe", host._swing_force(d) if host != null else Vector3.ZERO)
 		_play_sound("wood_splinter.wav", hit["point"], -2.0)
 		_note_offence()
 	else:
@@ -411,8 +410,7 @@ func _resolve_hit(hit: Dictionary, direction: Vector3) -> void:
 		"cow":
 			_hit_cow(hit, direction)
 		"corpse":
-			_blood_spurt(hit["point"],direction,1.0)
-			_blood_stain(hit["folk"],hit["point"],-direction,0.8)
+			_blood_wound(hit["folk"], hit["point"], direction, 0.8)
 		"person":
 			_kill_person(hit, direction)
 		"hand":
@@ -438,8 +436,7 @@ func _kill_person(hit: Dictionary, direction: Vector3) -> void:
 	if folk == null or folk.dead:
 		return
 	person_hits += 1
-	_blood_spurt(hit["point"], direction, 0.72)
-	_blood_stain(folk, hit["point"], -direction, 0.46)
+	_blood_wound(folk, hit["point"], direction, 0.72)
 	folk.corpse_pool = false                          # the town law pours its own pool below
 	folk.fall_dead()
 	_blood_pool(folk.global_position, 0.62, 5.0)
@@ -478,7 +475,7 @@ func _wound_story(hit: Dictionary, direction: Vector3) -> void:
 		wounded_cast.append(str(hit["id"]))
 	folk.set_meta("law_wounded", true)
 	folk.kick()
-	_blood_spurt(hit["point"], direction, 0.48)
+	_blood_wound(folk, hit["point"], direction, 0.6)
 	if _people != null:
 		_people.notify_danger(folk.global_position, 32.0, "kill")
 	GameManager.set_town_standing("cold")
@@ -489,23 +486,54 @@ func _hit_horse(hit: Dictionary, direction: Vector3) -> void:
 	var horse: Node3D = hit["node"]
 	var health := Ep2CreatureHealth.of(horse)
 	if health != null and not health.is_alive():
-		_blood_spurt(hit["point"], direction, 0.38)             # a body already down: no second fine, no second death
-		_blood_stain(horse, hit["point"], -direction, 0.24)
+		_blood_wound(horse, hit["point"], direction, 0.4, false)        # a body already down: no second fine, no second death
 		return
 	horse.set_meta("law_wounded", true)
 	horse_hits += 1
 	_bill_horses += 1
 	var killed: bool = health.take_hit(1, hit["point"]) if health != null else false
-	_blood_spurt(hit["point"], direction, 0.72 if killed else 0.52)
-	_blood_stain(horse, hit["point"], -direction, 0.46 if killed else 0.40)
+	_blood_wound(horse, hit["point"], direction, 0.72 if killed else 0.55)
+	if health != null and not killed:
+		_horse_runs(horse, hit["point"], direction, health.hp)
 	_note_offence()
+
+
+const PAIN := preload("res://src/episode2/actors/ep2_horse_pain.gd")
+const HORSE_ROOM := 0.8                       # m a running horse keeps off walls, props and people
+
+## A horse hit and still standing is in pain and gets away from the gun as far as its keeper (the street, the yard) lets it.
+func _horse_runs(horse: Node3D, at: Vector3, direction: Vector3, lives: int) -> void:
+	var col: Variant = _host.get("_town_col")
+	var walls: Array = col.get("walls", []) if col is Dictionary else []
+	run_from_shot(horse, at, direction, lives, walls, col.get("props", []) if col is Dictionary else [], _people)
+
+
+static func run_from_shot(horse: Node3D, at: Vector3, direction: Vector3, lives: int, walls: Array, props: Array, people: Ep2TownPeople) -> void:
+	var pain: Node = PAIN.hurt(horse, at, lives)
+	var keeper: Node = horse.get_parent()
+	if pain == null or not keeper.has_method("horse_shot"):
+		return
+	var own: Array = keeper.rows_of(horse)
+	var others: Array = props.filter(func(row: Array) -> bool: return not own.any(func(r: Array) -> bool: return is_same(r, row)))
+	var open := func(p: Vector3) -> bool:
+		var spot := Vector2(p.x, p.z)
+		if Ep2GoldTown.ground_y(p) > 0.05 or p.z > Ep2GoldTown.RIVER_Z - Ep2GoldTown.RIVER_W * 0.5 - 6.0:
+			return false
+		if Ep2GoldTown.collide(spot, HORSE_ROOM, walls, others).distance_squared_to(spot) > 1e-6:
+			return false
+		if people != null:
+			for person in people.people:
+				var folk: Ep2TownFolk = person.folk
+				if folk != null and folk.visible and not folk.dead and Vector2(folk.position.x - p.x, folk.position.z - p.z).length() < HORSE_ROOM + 0.35:
+					return false
+		return true
+	keeper.horse_shot(horse, pain, at - direction * 8.0, open)
 
 
 func _hit_cow(hit: Dictionary, direction: Vector3) -> void:
 	var cow: Node3D = hit["node"]
 	cow_hits += 1
-	_blood_spurt(hit["point"], direction, 0.4)
-	_blood_stain(cow, hit["point"], -direction, 0.25)
+	_blood_wound(cow, hit["point"], direction, 0.4)
 	(cow.get_parent() as Ep2UfoAbduction).hit_cow(cow)
 	if _people != null:
 		_people.notify_danger(hit["point"], 24.0)
@@ -545,8 +573,7 @@ func _sentence(hit: Dictionary, direction: Vector3) -> void:
 	person_hits += 1
 	sentences += 1
 	_sentenced = true
-	_blood_spurt(hit["point"], direction, 0.72)
-	_blood_stain(folk, hit["point"], -direction, 0.46)
+	_blood_wound(folk, hit["point"], direction, 0.72)
 	folk.corpse_pool = false
 	folk.fall_dead()
 	if _people != null:
@@ -568,8 +595,8 @@ func _sentence(hit: Dictionary, direction: Vector3) -> void:
 func _hit_facade(hit: Dictionary, _direction: Vector3) -> void:
 	facade_holes += 1
 	_bill_holes += 1
-	_add_hole(hit["point"], hit["normal"])
-	_spawn_chips(hit["point"], hit["normal"], false)
+	IMPACTS.chip(_fx_root(), hit["point"], hit["normal"], (_host as Ep2Interlude)._blow_kind() if _host is Ep2Interlude else "round")
+	damage_marks += 1
 	_play_sound("wood_splinter.wav", hit["point"], -4.0)
 	_note_offence()
 
@@ -587,7 +614,10 @@ func stray_round(origin: Vector3, direction: Vector3, reach: float = 160.0) -> b
 
 func _hit_window(hit: Dictionary, _direction: Vector3, by_player: bool = true) -> void:
 	var window: Dictionary = hit["window"]
+	var kind: String = (_host as Ep2Interlude)._blow_kind() if by_player and _host is Ep2Interlude else "round"
 	if bool(window.get("broken", false)):
+		if by_player and window.has("pane") and glass != null and glass.add_blow(str(window["glass_key"]), int(window["pane"]), hit["point"], hit["normal"], kind):
+			AudioManager.sfx_at(&"glass_break_b", hit["point"], self, -7.0)          # more of it falls; it is paid for once
 		return
 	window["broken"] = true
 	broken_windows += 1
@@ -595,14 +625,14 @@ func _hit_window(hit: Dictionary, _direction: Vector3, by_player: bool = true) -
 		_bill_windows += 1
 	if window.has("pane") and glass != null:
 		# P3-B: the kit's pane breaks for real (hole + cracked rim + shards); Ep2TownGlass owns the look
-		glass.break_pane(str(window["glass_key"]), int(window["pane"]), hit["point"], hit["normal"])
+		glass.break_pane(str(window["glass_key"]), int(window["pane"]), hit["point"], hit["normal"], kind)
 	else:
 		var pane: Node3D = _pane_for(window)
 		if pane != null:
 			pane.set_meta("law_broken", true)
 			pane.visible = false
 		else:
-			window["overlay"] = _add_cracks(window, hit["normal"])
+			window["overlay"] = _add_cracks(window, hit["normal"], hit["point"])
 	_spawn_chips(hit["point"], hit["normal"], true)
 	var takes: Array[StringName] = [&"glass_break_a", &"glass_break_b", &"glass_break_c"]
 	if AudioManager.sfx_at(takes[broken_windows % takes.size()], hit["point"], self, -1.0) == null:
@@ -1120,25 +1150,7 @@ func _pane_for(window: Dictionary) -> Node3D:
 	return null
 
 
-func _add_hole(at: Vector3, normal: Vector3) -> void:
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.085, 0.085)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = _hole_texture()
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	quad.material = mat
-	var mark := MeshInstance3D.new()
-	mark.name = "BulletHole"
-	mark.mesh = quad
-	add_child(mark)
-	mark.global_position = at + normal * 0.004
-	mark.look_at(mark.global_position + normal, Vector3.UP)
-	damage_marks += 1
-
-
-func _add_cracks(window: Dictionary, normal: Vector3) -> MeshInstance3D:
+func _add_cracks(window: Dictionary, normal: Vector3, at: Vector3) -> MeshInstance3D:
 	var quad := QuadMesh.new()
 	quad.size = window["size"]
 	var mat := StandardMaterial3D.new()
@@ -1153,22 +1165,10 @@ func _add_cracks(window: Dictionary, normal: Vector3) -> MeshInstance3D:
 	add_child(overlay)
 	overlay.global_position = (window["xf"] as Transform3D) * (window["centre"] as Vector3) + normal * 0.006
 	overlay.look_at(overlay.global_position + normal, Vector3.UP)
+	var off: Vector3 = overlay.to_local(at)                                # the cracks run out from where it was struck
+	mat.texture_repeat = false
+	mat.uv1_offset = Vector3(-off.x / quad.size.x, off.y / quad.size.y, 0.0).clamp(Vector3(-0.4, -0.4, 0.0), Vector3(0.4, 0.4, 0.0))
 	return overlay
-
-
-static func _hole_texture() -> ImageTexture:
-	if _hole_tex != null:
-		return _hole_tex
-	var image := Image.create(32, 32, false, Image.FORMAT_RGBA8)
-	for y in 32:
-		for x in 32:
-			var p := Vector2(float(x) - 15.5, float(y) - 15.5) / 15.5
-			var angle: float = atan2(p.y, p.x)
-			var edge: float = 0.56 + 0.13 * sin(angle * 7.0) + 0.07 * sin(angle * 13.0 + 0.8)
-			var alpha: float = clampf((edge - p.length()) * 9.0, 0.0, 1.0)
-			image.set_pixel(x, y, Color(0.055, 0.035, 0.020, alpha * 0.94))
-	_hole_tex = ImageTexture.create_from_image(image)
-	return _hole_tex
 
 
 static func _crack_texture() -> ImageTexture:
@@ -1276,6 +1276,17 @@ func _blood_spurt(at: Vector3, direction: Vector3, size: float) -> void:
 	if _blood != null:
 		_blood.call("spurt", self, at, direction, size)
 		blood_events += 1
+
+
+## A blow on a body: blood and the wound where it struck, and the body gives way along it.
+func _blood_wound(body: Node3D, at: Vector3, direction: Vector3, size: float, react: bool = true) -> void:
+	_load_blood()
+	if _blood == null:
+		return
+	var host: Ep2Interlude = _host as Ep2Interlude
+	var force: Vector3 = host._swing_force(direction) if host != null and host._melee else direction
+	_blood.call("wound", _fx_root(), body, at, force, size, host._blow_kind() if host != null else "round", react)
+	blood_events += 2
 
 
 func _blood_stain(body: Node3D, at: Vector3, normal: Vector3, size: float) -> void:

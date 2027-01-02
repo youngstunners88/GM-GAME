@@ -37,13 +37,35 @@ Effects live in `src/episode2/fx/ep2_impacts.gd`. It has no `class_name` (no cla
 4. One line, one target: whatever stands first on the line takes the strike. The ground only takes it when nothing did first.
 5. A pickaxe swing uses the round's trace limited to the pick's reach (`shot_reach`), never a separate, weaker test.
 
+## Where and how it is struck (founder 2027-01-02)
+
+> "In that particular area where they get hit, that's where the blood must be ... we see that their body reacts."
+
+One call for any body: `Ep2BloodFx.wound(fx_root, body, at, dir, size, kind, react)`. `kind` is `round`, `heavy`, `arrow` or `axe`
+(`Ep2Interlude._blow_kind()`); `dir` for the pick is `_swing_force(dir)`, which follows the cut he is making. Never place a stain by hand.
+
+| Piece | File |
+|---|---|
+| The skin under the line, its normal and bone | `fx/ep2_body_strike.gd` (each mesh read once, `_warm_bodies` does it during the room build) |
+| The body gives way along the force and springs back | `actors/ep2_impact_pose.gd` |
+| Which way a dead man falls, which way a struck one reels | `Ep2TownFolk.struck(dir)` |
+| A bear driven back, turned as he falls | `Ep2BearBrain.struck(dir, kind)` |
+| A horse in pain: head up, bolt, limp, head hanging | `actors/ep2_horse_pain.gd`; the keeper's `horse_shot` (town life, stable yard), `_bandit_horse_hurt` (trail), `_horse_bolts` (lake) |
+| A trunk's real bark on the line | `fx/ep2_trunk_strike.gd`, `Ep2RiverWood.bark_on_line`; the mark is `IMPACTS.chip` |
+| A pane broken from the point it was struck | `Ep2TownGlass.shatter` (`BROKEN` keeps every blow, so a reload breaks it the same way) |
+| A rider on a moving horse | `actors/ep2_rider_seat.gd` |
+
+Gate `tests/ep2_struck_bodies_test.tscn` (`-- rider|horse|body|bear|tree|window`); pictures `tools/ep2_shots/struck_bodies_shot.tscn`.
+
 ## Open items (not built yet)
+
+- A bear killed from behind still goes over backwards (his fall clip is the only one).
+- The player's own horse also wears the fixed patches of `Ep2HorseWound`, which Logan bandages.
 
 - The back-lot miners (`ep2_back_lot_miners.gd`) are not in `Ep2TownLaw.trace`: they stop and look at a shot, but a round passes through.
 - Interior props (saloon bottles, lamps, chairs, crates) have no hit volume in `Ep2TownLaw.trace`, so neither a round nor a swing
   breaks them. Add them as trace kinds with a break response before saying "everything it strikes" is done.
-- River cover and Logan's Lake do not mark their terrain yet (ridge and shore heights vary: use the room's own height query).
-- Trees take no bark mark (the woods already stop rounds at trunks via `_ray_tree_blocked`).
+- Logan's Lake does not mark its terrain yet (shore heights vary: use the room's own height query).
 
 ## Evidence
 

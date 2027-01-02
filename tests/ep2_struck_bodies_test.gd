@@ -1,0 +1,352 @@
+extends Node
+## Whatever is struck answers where and how it was struck. Args after `--`: any of rider horse body bear tree window.
+const DT := 1.0 / 60.0
+var _failures: int = 0
+var _ran: int = 0
+
+
+func _check(what: String, ok: bool, detail: String = "") -> void:
+	_ran += 1
+	print("  [%s] %s%s" % ["PASS" if ok else "FAIL", what, "" if detail == "" else "  (" + detail + ")"])
+	if not ok:
+		_failures += 1
+
+
+func _ready() -> void:
+	var only: PackedStringArray = OS.get_cmdline_user_args()
+	for part in ["rider", "horse", "body", "bear", "tree", "window"]:
+		if (only.is_empty() or part in only) and has_method("_test_" + part):
+			print("-- ", part.to_upper())
+			await call("_test_" + part)
+			await get_tree().process_frame
+	print("EP2_STRUCK_BODIES: %s (%d checks)" % ["ALL PASS" if _failures == 0 else "%d FAILED" % _failures, _ran])
+	get_tree().quit(1 if _failures > 0 else 0)
+
+
+func _trail() -> LakeTrailChamber:
+	GameManager.ep2_stampede_done = true
+	var c: LakeTrailChamber = load("res://src/episode2/chamber/lake_trail.tscn").instantiate()
+	add_child(c)
+	c.set_physics_process(false)
+	c.setup(0, [], 0)
+	c.debug_invulnerable = true
+	return c
+
+
+func _animate(c: Node3D) -> void:
+	for p in c.find_children("*", "AnimationPlayer", true, false):
+		var ap: AnimationPlayer = p
+		if ap.is_playing():
+			ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+			ap.advance(DT)
+
+
+func _rider_of(c: LakeTrailChamber) -> Dictionary:
+	for x in c._bandits:
+		if bool(x["rider"]):
+			return x
+	return {}
+
+
+func _test_rider() -> void:
+	var c: LakeTrailChamber = _trail()
+	var b: Dictionary = _rider_of(c)
+	c._place_at_distance(float(b["spec"]["start"]) + 1.0)
+	c.set_move_input(Vector2(0, -1))
+	var seat: Variant = b["saddle"]
+	_check("the outlaw has a seat on his horse", is_instance_valid(seat))
+	if not is_instance_valid(seat):
+		c.free()
+		return
+	var in_clip: float = 0.0
+	var inside: float = 0.0
+	var off: float = 0.0
+	var boots: float = 0.0
+	for k in 60 * 6:
+		c.step(DT)
+		_animate(c)
+		if k < 120:
+			continue
+		in_clip = maxf(in_clip, seat.legs_inside())
+		seat.lay()
+		inside = maxf(inside, seat.legs_inside())
+		off = maxf(off, absf(seat.rig.at("Hips").y - (seat.on_back() * seat.SEAT).y))
+		for side in [-1.0, 1.0]:
+			boots = maxf(boots, seat.rig.at("LeftFoot" if side < 0.0 else "RightFoot").distance_to(seat.on_back() * seat.boot(side)))
+	_check("his legs go down the outside of the horse, never through it", inside < 0.02, "%.3f m inside; the bare clip %.3f m" % [inside, in_clip])
+	_check("his seat stays on the saddle at a gallop", off < 0.09, "%.3f m" % off)
+	_check("his boots stay in the stirrups", boots < 0.05, "%.3f m" % boots)
+	c.free()
+
+
+func _test_horse() -> void:
+	var c: LakeTrailChamber = _trail()
+	var b: Dictionary = _rider_of(c)
+	c._place_at_distance(float(b["spec"]["start"]) + 1.0)
+	c.set_move_input(Vector2(0, -1))
+	for k in 60 * 4:
+		c.step(DT)
+		_animate(c)
+	var horse: Node3D = b["horse"]
+	var lane: float = float(b["lane"])
+	var flank: Vector3 = horse.to_global(Vector3(0.3, 0.95, 0.35))
+	var dir: Vector3 = -horse.global_basis.x.normalized()
+	c._hit_creature({"kind": "bandit_horse", "t": 4.0, "node": horse}, flank - dir * 4.0, dir)
+	var pain: Node = c.PAIN.of(horse)
+	_check("a round in an outlaw's horse hurts it", pain != null and pain.pain > 0.5)
+	if pain == null:
+		c.free()
+		return
+	_check("the sore leg is the near foreleg, where it was hit", pain.sore in ["FL", "FR"], pain.sore)
+	var far: float = 0.0
+	var fastest: float = 0.0
+	var aimed: bool = false
+	for k in 60 * 2:
+		c.step(DT)
+		_animate(c)
+		far = maxf(far, absf(float(b["lane"]) - lane))
+		fastest = maxf(fastest, float(b["pace"]))
+		aimed = aimed or str(b["state"]) == "telegraph"
+	_check("it bolts off the trail with him and he cannot aim", far > 2.0 and not aimed, "%.1f m aside at %.1f m/s" % [far, fastest])
+	for k in 60 * 4:
+		c.step(DT)
+		_animate(c)
+	_check("after that it is lame and falls behind", float(b["pace"]) <= c.LAME_MPS + 0.1, "%.1f m/s" % float(b["pace"]))
+	# the head goes up as the sore leg takes weight
+	var sk: Skeleton3D = pain.get_parent()
+	var up: Array = [0.0, 0]
+	var down: Array = [0.0, 0]
+	for k in 240:
+		c.HORSE_GAIT.drive(pain.anim, 3.4)
+		pain.anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		pain.anim.advance(DT)
+		var plain: float = (sk.get_bone_global_pose(sk.find_bone("head")).origin).y
+		pain._process_modification()
+		var nod: float = sk.get_bone_global_pose(sk.find_bone("head")).origin.y - plain
+		var side: Array = up if pain._load > 0.5 else down
+		side[0] = float(side[0]) + nod
+		side[1] = int(side[1]) + 1
+	var lift: float = float(up[0]) / maxi(1, int(up[1])) - float(down[0]) / maxi(1, int(down[1]))
+	_check("its head goes up each time the sore leg lands", int(up[1]) > 20 and int(down[1]) > 20 and lift > 0.03, "%.3f m, %d and %d frames" % [lift, up[1], down[1]])
+	c.free()
+	await get_tree().process_frame
+	# a horse at the hitching rail
+	GameManager.set_town_standing("warm")
+	var t: GoldTownChamber = load("res://src/episode2/chamber/gold_town.tscn").instantiate()
+	add_child(t)
+	t.set_physics_process(false)
+	t.setup(0, [], 0)
+	t.step(DT)
+	var law: Ep2TownLaw = t.get_town_law()
+	var rail: Node3D = t._visuals.find_child("Horse0", true, false)
+	var life: Node = rail.get_parent()
+	life.set_process(false)
+	var home: Vector3 = rail.position
+	var eye: Vector3 = rail.global_position + Vector3(1.0, 1.5, 6.0)
+	var aim: Vector3 = (rail.global_position + Vector3(0, 1.05, 0) - eye).normalized()
+	law._resolve_hit({"kind": "horse", "node": rail, "t": 6.0, "point": rail.global_position + Vector3(0, 1.05, 0)}, aim)
+	var hp: Node = _pain_of(rail)
+	_check("a shot horse at the rail runs", hp != null and hp.is_fleeing())
+	if hp != null:
+		hp.set_process(false)
+		var walls: Array = t._town_col["walls"]
+		var through: int = 0
+		var quickest: float = 0.0
+		var jump: float = 0.0
+		for k in 60 * 20:
+			var was: Vector3 = rail.position
+			var going: float = hp.speed
+			hp.step(DT)
+			life._step_runaways()
+			jump = maxf(jump, was.distance_to(rail.position) - maxf(going, hp.speed) * DT)
+			quickest = maxf(quickest, hp.speed)
+			var at := Vector2(rail.position.x, rail.position.z)
+			if Ep2GoldTown.collide(at, 0.5, walls, []).distance_to(at) > 0.01:
+				through += 1
+			if not hp.is_fleeing():
+				break
+		_check("...well away from the gun, at a gallop, and then stands lame", rail.position.distance_to(home) > 12.0 and quickest > 4.8 and not hp.is_fleeing() and hp.pain > 0.5,
+			"%.1f m, %.1f m/s" % [rail.position.distance_to(home), quickest])
+		_check("...never through a wall, never slid", through == 0 and jump < 0.01, "%d frames, %.3f m" % [through, jump])
+		var row: Array = life.rows_of(rail)[0]
+		_check("...and is solid where it stands now", (row[0] as Vector2).distance_to(Vector2(rail.position.x, rail.position.z)) < 0.05)
+	t.free()
+
+
+func _pain_of(horse: Node3D) -> Node:
+	return (load("res://src/episode2/actors/ep2_horse_pain.gd") as GDScript).of(horse)
+
+
+func _man(at: Vector3) -> Ep2TownFolk:
+	var f := Ep2TownFolk.new()
+	add_child(f)
+	f.setup(Ep2HammerLoadout.OUTLAW_MODEL, 1.82)
+	f.place(at)
+	f.play_clip("Idle")
+	f.anim_player().advance(0.1)
+	f.step(DT)
+	return f
+
+
+func _bone(sk: Skeleton3D, n: String) -> Vector3:
+	return sk.global_transform * sk.get_bone_global_pose(sk.find_bone(n)).origin
+
+
+func _test_body() -> void:
+	var fx := Node3D.new()
+	add_child(fx)
+	var worst: float = 0.0
+	var wrong: Array = []
+	var bends: Array = []
+	# [bone aimed at, the way the round flies, the part that must carry the wound]
+	for row in [["Head", Vector3(0, 0, -1), ["head", "neck", "lip"]], ["LeftForeArm", Vector3(0, 0, -1), ["leftarm", "leftforearm", "lefthand"]],
+			["RightLeg", Vector3(0, 0, -1), ["rightleg", "rightupleg"]], ["Spine01", Vector3(-1, 0, 0), ["spine", "arm", "shoulder", "hips"]], ["Spine01", Vector3(0, 0, 1), ["spine", "hips", "shoulder"]]]:
+		var f: Ep2TownFolk = _man(Vector3(40.0, 0.0, 0.0))
+		f.facing = 0.0
+		f.rotation.y = 0.0
+		var sk: Skeleton3D = f.model.find_children("*", "Skeleton3D", true, false)[0]
+		var aim: Vector3 = _bone(sk, row[0])
+		var dir: Vector3 = row[1]
+		var hit: Dictionary = Ep2BloodFx.wound(fx, f, aim, dir, 1.0, "round")
+		if hit.is_empty():
+			wrong.append("%s: nothing" % row[0])
+			f.free()
+			continue
+		var off: Vector3 = hit["point"] - aim
+		worst = maxf(worst, (off - dir * off.dot(dir)).length())
+		var carrier: String = sk.get_bone_name(int(hit["bone"])).to_lower()
+		if off.dot(dir) > 0.02 or not (row[2] as Array).any(func(k: String) -> bool: return k in carrier):
+			wrong.append("%s: on %s, %.2f m deep" % [row[0], carrier, off.dot(dir)])
+		var layer: Node = sk.get_node("ImpactPose")
+		layer.set_process(false)
+		var chest: Vector3 = _bone(sk, "neck")
+		var most: float = -INF
+		for k in 30:
+			layer.step(DT)
+			var keep: Array = []
+			for i in sk.get_bone_count():
+				keep.append(sk.get_bone_pose_rotation(i))
+			layer._process_modification()
+			most = maxf(most, (_bone(sk, "neck") - chest).dot(dir))
+			for i in sk.get_bone_count():
+				sk.set_bone_pose_rotation(i, keep[i])
+		if str(row[0]) == "Spine01":
+			bends.append(most)
+		for k in 180:
+			layer.step(DT)
+		if layer.is_moving():
+			wrong.append("%s: still swinging after 3 s" % row[0])
+		f.free()
+	_check("the wound is on the line, on the near side of the skin, on the part that was hit", wrong.is_empty() and worst < 0.06, "%.3f m; %s" % [worst, wrong])
+	_check("the body gives way the way the round goes, from the side and from behind", bends.size() == 2 and bends.all(func(m: float) -> bool: return m > 0.03), str(bends))
+	# the pick against a round
+	var by: Dictionary = {}
+	for kind in ["round", "axe"]:
+		var f: Ep2TownFolk = _man(Vector3(44.0, 0.0, 0.0))
+		var hit: Dictionary = Ep2BloodFx.wound(fx, f, f.position + Vector3(0, 1.35, 0), Vector3(0, 0, -1), 1.0, kind)
+		var layer: Node = (hit["skel"] as Node).get_node("ImpactPose")
+		layer.set_process(false)
+		var most: float = 0.0
+		for k in 30:
+			layer.step(DT)
+			for bone in layer._springs:
+				most = maxf(most, layer.bend_of(bone).length())
+		by[kind] = most
+		f.free()
+	_check("a pick blow moves him more than a round", float(by["axe"]) > float(by["round"]) * 1.3, str(by))
+	# which way a dead man goes down
+	var falls: Array = []
+	for dir in [Vector3(0, 0, -1), Vector3(0, 0, 1), Vector3(1, 0, 0)]:
+		var f: Ep2TownFolk = _man(Vector3(48.0, 0.0, 0.0))
+		f.fall_dead()
+		f.struck(dir)
+		for k in 120:
+			f.step(DT)
+		var head: Vector3 = f.global_transform * f.model.transform * Vector3(0, 1.0, 0) - f.global_position
+		falls.append(Vector2(head.x, head.z).normalized().dot(Vector2(dir.x, dir.z)))
+		f.free()
+	_check("shot dead he goes down along the blow: from the front, from behind, from the side", falls.all(func(d: float) -> bool: return d > 0.8), str(falls))
+	fx.free()
+
+
+func _test_bear() -> void:
+	var fx := Node3D.new()
+	add_child(fx)
+	var a: Ep2Actor = Ep2BearKit.make_bear(fx, Vector3(60, 0, 0), 2.2)
+	var br := Ep2BearBrain.new(a, {"hp": 3, "routine": "watch", "role": "brawler"}, 7)
+	for k in 10:
+		br.step(DT, Vector3(60, 0, 6))
+	var sk: Skeleton3D = a.skeleton
+	var dir := Vector3(0.6, 0, -0.8).normalized()
+	var paw: Vector3 = _bone(sk, "RightForeArm")
+	var t0: int = Time.get_ticks_usec()
+	var hit: Dictionary = Ep2BloodFx.wound(fx, a, paw, dir, 1.2, "round")
+	var first_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0
+	t0 = Time.get_ticks_usec()
+	Ep2BloodFx.wound(fx, a, paw, dir, 1.2, "round")
+	var next_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0
+	_check("a bear hit in the arm bleeds from the arm", not hit.is_empty() and "right" in sk.get_bone_name(int(hit["bone"])).to_lower(), sk.get_bone_name(int(hit.get("bone", 0))))
+	_check("finding the place costs little", next_ms < 12.0, "first %.1f ms, then %.1f ms" % [first_ms, next_ms])
+	var was: Vector3 = a.position
+	br.struck(dir, "axe")
+	br.take_pick_hit(Vector3(60, 0, 6), "player")
+	for k in 20:
+		br.step(DT, Vector3(60, 0, 6))
+	var moved: Vector3 = a.position - was
+	_check("wounded and not dead, the pick drives him back along the swing", not br.is_dead() and moved.dot(dir) > 0.25 and moved.normalized().dot(dir) > 0.9, "%.2f m" % moved.dot(dir))
+	fx.free()
+
+
+func _test_tree() -> void:
+	var w: Node3D = load("res://src/episode2/chamber/woods_quad.tscn").instantiate()
+	add_child(w)
+	w.set_physics_process(false)
+	w.setup(0, [], 0)
+	var chips: int = 0
+	var off: float = 0.0
+	var tried: int = 0
+	var slowest: float = 0.0
+	var eye := Vector3(0.0, 1.7, 60.0)                       # in the wood, clear of the adit
+	for k in 48:
+		var dir: Vector3 = Vector3(sin(TAU * k / 48.0), 0.02, cos(TAU * k / 48.0)).normalized()
+		var before: Array = w.attempt_fx_root().get_children().filter(func(n: Node) -> bool: return n.has_meta("chip"))
+		if not w._ray_tree_blocked(eye, dir, 60.0, 0.0, 0.0):
+			continue
+		tried += 1
+		var t0: int = Time.get_ticks_usec()
+		w._mark_floor(eye, dir, 170.0)
+		slowest = maxf(slowest, float(Time.get_ticks_usec() - t0) / 1000.0)
+		for n in w.attempt_fx_root().get_children():
+			if n.has_meta("chip") and not n in before:
+				chips += 1
+				var to: Vector3 = (n as Node3D).global_position - eye
+				off = maxf(off, (to - dir * to.dot(dir)).length())
+	_check("trees on the line are chipped", tried > 6 and chips > tried / 2, "%d chips for %d trees" % [chips, tried])
+	_check("...exactly where the round went in, in little time", off < 0.05 and slowest < 25.0, "%.3f m, slowest %.1f ms" % [off, slowest])
+	w.free()
+
+
+func _test_window() -> void:
+	var half := Vector2(0.5, 0.7)
+	var middle: Array = Ep2TownGlass.shatter(half, [[0.0, 0.0, "round", 5]])
+	var corner: Array = Ep2TownGlass.shatter(half, [[0.38, 0.55, "round", 5]])
+	var axe: Array = Ep2TownGlass.shatter(half, [[0.0, 0.0, "axe", 5]])
+	var twice: Array = Ep2TownGlass.shatter(half, [[0.0, 0.0, "round", 5], [-0.3, -0.5, "round", 9]])
+	var area := func(pieces: Array) -> float:
+		var s: float = 0.0
+		for p in pieces:
+			s += Ep2TownGlass._area(p)
+		return s / (4.0 * half.x * half.y)
+	var mid := func(pieces: Array) -> Vector2:
+		var s := Vector2.ZERO
+		for p in pieces:
+			for q in p:
+				s += q / 4.0
+		return s / maxf(1.0, pieces.size())
+	_check("glass is left in the frame after one round", area.call(middle) > 0.35 and area.call(middle) < 0.99, "%.2f" % area.call(middle))
+	_check("nothing is left where it was struck", not middle.any(func(p: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(Vector2.ZERO, p))
+		and not corner.any(func(p: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(Vector2(0.38, 0.55), p)))
+	_check("struck in the corner it breaks differently from struck in the middle", (mid.call(middle) as Vector2).distance_to(mid.call(corner)) > 0.08)
+	_check("the pick takes out more than a round", area.call(axe) < area.call(middle) - 0.1, "%.2f against %.2f" % [area.call(axe), area.call(middle)])
+	_check("a second round takes out more", area.call(twice) < area.call(middle), "%.2f against %.2f" % [area.call(twice), area.call(middle)])
+	_check("the same blow breaks it the same way again (a reload)", str(Ep2TownGlass.shatter(half, [[0.0, 0.0, "round", 5]])) == str(middle))

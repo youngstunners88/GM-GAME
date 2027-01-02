@@ -1127,6 +1127,12 @@ static func pick_swing_basis(kind: int, u: float) -> Basis:
 	return Basis(Vector3.FORWARD, lay) * Basis(Vector3.RIGHT, a) * Basis(Vector3.UP, 0.22 * down - 0.10 * up)
 
 
+## The way the head is travelling as cut `kind` lands: x to his right, y up, length 1.
+static func swing_way(kind: int) -> Vector2:
+	var lay: float = float(PICK_SWINGS[posmod(kind, PICK_SWINGS.size())]["lay"])
+	return Vector2(-sin(lay), -cos(lay))
+
+
 func _step_pickaxe(delta: float, moving: bool, walk_phase: float) -> void:
 	var was_swinging: bool = _pick_swing > 0.0
 	_pick_swing = maxf(0.0, _pick_swing - delta)

@@ -571,7 +571,7 @@ func shoot(eye: Vector3, dir: Vector3, reach: float, before: float) -> bool:
 		return false
 	var w: Ep2Wolf = hit["wolf"]
 	var at: Vector3 = eye + dir * (float(hit["t"]) - 0.12)
-	WoodsQuadChamber.BLOOD_FX.spurt(_woods.attempt_fx_root(), at, dir, 0.8)
+	WoodsQuadChamber.BLOOD_FX.wound(_woods.attempt_fx_root(), w, at, _woods._swing_force(dir) if _woods._melee else dir, 0.6, _woods._blow_kind())
 	var alive: bool = w.is_alive()
 	var killed: bool = w.take_hit(eye)
 	if _woods._hud:

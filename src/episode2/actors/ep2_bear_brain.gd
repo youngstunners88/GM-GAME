@@ -366,6 +366,9 @@ func take_hit(from: Vector3, source: String = "") -> bool:
 	if hp <= 0:
 		aware = Aware.DEAD
 		actor.stop()
+		if _blow != Vector3.ZERO and routine() not in ["tree_jump", "sleep", "read"]:
+			# he goes over backwards, so his back turns toward the way the blow drove him
+			actor.face_yaw(actor.facing + clampf(angle_difference(actor.facing, atan2(-_blow.x, -_blow.z)), -TURNED_MOST, TURNED_MOST))
 		Ep2BearKit.pose(actor, "dead")
 		Ep2BearKit.set_mark(actor, "", Color.WHITE)
 		set_meta("killed_by", source)
@@ -373,6 +376,30 @@ func take_hit(from: Vector3, source: String = "") -> bool:
 		return true
 	_flinch(from)
 	return false
+
+
+## How far (m) each kind of blow drives him back on his feet, over SHOVE_S seconds.
+const SHOVE_M := {"round": 0.14, "heavy": 0.34, "arrow": 0.06, "axe": 0.38}
+const SHOVE_S := 0.22
+const TURNED_MOST := 1.1                        # radians a killing blow from the side turns him as he goes down
+var _shove: Vector3 = Vector3.ZERO
+var _blow: Vector3 = Vector3.ZERO
+
+
+## The blow about to be counted by take_hit or take_pick_hit came along `dir`.
+func struck(dir: Vector3, kind: String = "round") -> void:
+	_blow = Vector3(dir.x, 0.0, dir.z).normalized()
+	if aware != Aware.DEAD and routine() not in ["tree_jump", "sleep", "read"]:
+		_shove = _blow * float(SHOVE_M.get(kind, 0.14))
+
+
+func _step_shove(delta: float) -> void:
+	if _shove == Vector3.ZERO:
+		return
+	var move: Vector3 = _shove * clampf(delta * 3.0 / SHOVE_S, 0.0, 1.0)
+	_shove = _shove - move if (_shove - move).length() > 0.01 else Vector3.ZERO
+	actor.position += move
+	actor._keep_clear()
 
 
 func _flinch(from: Vector3) -> void:
@@ -394,6 +421,7 @@ func step(delta: float, player: Vector3) -> void:
 	if routine() == "tree_jump":
 		_step_tree_jump(delta, player)
 		return
+	_step_shove(delta)
 	if aware == Aware.DEAD:
 		actor.step(delta)
 		return
