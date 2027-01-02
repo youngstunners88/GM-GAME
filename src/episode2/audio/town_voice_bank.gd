@@ -3074,6 +3074,22 @@ const LINES: Dictionary = {
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/auction_coat_2.ogg"
 	},
+	"auction_coat_held": {
+		"speaker": "lil_blunt",
+		"text": "It held! Renegade, I owe you one.",
+		"seconds": 3.305042,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_coat_held.ogg"
+	},
+	"auction_coat_jack": {
+		"speaker": "jack_hammer",
+		"text": "That's Renegade's coat! Gold won't save you forever, little man!",
+		"seconds": 4.705,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_coat_jack.ogg"
+	},
 	"yard_chase_digger_0_0": {
 		"speaker": "yard_boss",
 		"text": "Did that shovel up and die on you?",

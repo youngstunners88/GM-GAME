@@ -7879,5 +7879,29 @@
     "model_id": "eleven_v4",
     "seconds": 1.181625,
     "start_seconds": 0
+  },
+  "auction_coat_held": {
+    "source_hash": "25b75bacb1efca3c7a6e59676328d0432dbc415d46a4c93c098f9dd74479428a",
+    "processing_version": 2,
+    "sha256": "0fa86f6ad02f0c924512ab30746d9cc4b3ccd26bf88c06b119b648b608a5484f",
+    "bytes": 19719,
+    "text": "It held! Renegade, I owe you one.",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 3.305042,
+    "start_seconds": 0
+  },
+  "auction_coat_jack": {
+    "source_hash": "6b75112e9f4265f348f53db3981323f82eb789649a65e0d67505380691bc7950",
+    "processing_version": 2,
+    "sha256": "290fc004cb755e1975e414916112bc86ccc07b57fb080815e7bea769311a3e8a",
+    "bytes": 26268,
+    "text": "That's Renegade's coat! Gold won't save you forever, little man!",
+    "speaker": "jack_hammer",
+    "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+    "model_id": "eleven_v4",
+    "seconds": 4.705,
+    "start_seconds": 0
   }
 }
