@@ -43,6 +43,7 @@
   - **From then on he wears it:** gold sleeve, white shirt edge and Bitcoin medallion on all nine weapons, the rein hand, the pushing hands and his whole body in the story shots. It stays through rooms, a retry, Continue and a saved game. A new game starts without it.
   - **Renegade afterwards:** white shirt sleeves and his gold waistcoat, still with the film's wounds.
   - **Nothing else moved:** in the nine weapon views, hip and aim, only cloth pixels differ from before; without the coat the pictures are identical.
+  - **Room left in the packs:** main 13.2 MB (186,046,272 of 199,229,440 bytes), streamed 14.0 MB (185,243,968 bytes). The coat added about 2.2 MB to the streamed one.
   - **Waiting on you:** the two new lines are not recorded yet, so they are written on the screen. They speak by themselves once the takes exist.
   - **Good to know:** when you aim the Winchester, the pistols or the Sharps the sleeve is outside the picture, and at rest the pickaxe shows only a sliver of it, because the grips stay as they are. What the coat does against bullets comes with the chase build.
   - **Not checked:** a browser, a phone, or by ear.
