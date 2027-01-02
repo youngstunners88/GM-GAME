@@ -1667,6 +1667,7 @@ func _on_setup() -> void:
 	_player_pos.y = _ground_y
 	_apply_handoff_gaze(0.0, -0.02, PI)                   # yaw 0 = +z = up the ridge; both rooms share the convention, so the view is unbroken
 	_health = 3
+	_heart_worn = 0.0
 	if _ride != null:
 		_ride.reset()
 	_gun_light()
@@ -1717,6 +1718,7 @@ func _heal_full() -> bool:
 	if _health >= 3:
 		return false
 	_health = 3
+	_heart_worn = 0.0
 	return true
 
 # --- the run -------------------------------------------------------------------------------------------------------------------
@@ -2501,10 +2503,10 @@ func _step_watchers(delta: float) -> void:
 					_note_attack()
 					_watch_gap = WATCH_GAP / float(shooters_at_once(_gate))
 					var on_him: bool = _flat(_player_pos).distance_to(_flat(w["aim"])) <= 1.1 and _rng.randf() < watcher_hit_chance(d, gun)
-					var health_was: int = _health
+					var health_was: float = _health - _heart_worn
 					if on_him:
 						_hurt_player(w["muzzle"], "bullet")
-					w["last_hit"] = _health < health_was
+					w["last_hit"] = _health - _heart_worn < health_was
 					w["expected_hits"] = float(w.get("expected_hits", 0.0)) + watcher_hit_chance(d, gun)
 					_watcher_shot_fx(w, not (w["last_hit"] as bool))
 	_tick_ridge_drops()
@@ -3947,10 +3949,10 @@ func _step_raider(m: Dictionary, delta: float) -> void:
 				folk.kick()
 				(m["glint"] as Node3D).visible = false
 				_note_attack()
-				var health_was: int = _health
+				var health_was: float = _health - _heart_worn
 				if _flat(_player_pos).distance_to(_flat(m["aim"])) <= 1.1 and _rng.randf() < (SNIPER_HIT_CHANCE if sniper else (MAN_HIT_CHANCE if rifle else PISTOL_HIT_CHANCE)):
 					_hurt_player(m["muzzle"], "bullet")
-				_watcher_shot_fx(m, _health == health_was)
+				_watcher_shot_fx(m, is_equal_approx(_health - _heart_worn, health_was))
 				m["lower"] = 0.35                           # the gun stays up a beat after the shot
 	if m.has("lower"):
 		m["lower"] = float(m["lower"]) - delta
@@ -4653,7 +4655,7 @@ func _hurt_player(from: Vector3 = Vector3.INF, cause: String = "bullet") -> void
 		react_near_miss(from)
 		return
 	_stop_dock_view()
-	_health = maxi(0, _health - 1)
+	_health = maxi(0, _health - (_bullet_hearts() if cause == "bullet" else 1))
 	_invuln = 1.0
 	if cause != "claw":
 		_shot_mercy = SHOT_MERCY
@@ -4661,6 +4663,7 @@ func _hurt_player(from: Vector3 = Vector3.INF, cause: String = "bullet") -> void
 	_sfx("damage")
 	if _health <= 0 and _auto_bud_revive():
 		_health = 3
+		_heart_worn = 0.0
 		_invuln = 2.0
 	elif _health <= 0:
 		_downed()
@@ -4716,6 +4719,7 @@ func _restart_climb() -> void:
 	if _hud != null:
 		_hud.toast("DOWNED · BACK TO THE FOOT OF THE RIDGE", 2.6)
 	_health = 3
+	_heart_worn = 0.0
 	_invuln = 2.5
 	_player_pos = SPAWN
 	_ground_y = (ridge_nearest(_player_pos)[0] as Vector3).y
@@ -4732,6 +4736,7 @@ func _recover_in_eddy() -> void:
 	if _hud != null:
 		_hud.toast("DOWNED · BACK TO THE %s OVERLOOK" % GATE_NAMES[_gate], 2.6)
 	_health = 3
+	_heart_worn = 0.0
 	_invuln = 1.5
 	var o: Vector3 = OVERLOOKS[_gate]
 	_player_pos = Vector3(o.x, o.y, o.z)
@@ -4774,6 +4779,7 @@ func _retry_gate(crate_from: float = -1.0) -> void:
 	if _wear != null and not _gate_wear.is_empty():
 		_wear.restore(_gate_wear)
 	_health = 3
+	_heart_worn = 0.0
 	_invuln = 1.5
 	if not _gate_ammo.is_empty():
 		armory.restore_keep_hands(_gate_ammo, armory.owns(Ep2ArmoryState.REM))   # H6: the gate's rounds come back, his hands stay his

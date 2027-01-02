@@ -4,6 +4,8 @@ extends RefCounted
 ## Per cause: peak kick (radians), weapon jolt scale, stagger seconds, shove metres, whether a bow draw is spoiled, and the impact sound.
 const CAUSES := {
 	"bullet": {"pitch": 0.070, "yaw": 0.060, "roll": 0.030, "jolt": 1.0, "stagger": 0.22, "shove": 0.0, "spoil": true, "sfx": "ep2_film_land_thud"},
+	# a round the golden coat took: felt, but it neither turns his aim away nor spoils a draw
+	"coat": {"pitch": 0.022, "yaw": 0.020, "roll": 0.010, "jolt": 0.3, "stagger": 0.0, "shove": 0.0, "spoil": false, "sfx": ""},
 	"arrow": {"pitch": 0.045, "yaw": 0.045, "roll": 0.020, "jolt": 0.7, "stagger": 0.0, "shove": 0.0, "spoil": false, "sfx": "ep2_arrow_thunk"},
 	"claw": {"pitch": 0.110, "yaw": 0.150, "roll": 0.140, "jolt": 1.5, "stagger": 0.25, "shove": 0.8, "spoil": true, "sfx": "hit"},
 	"bite": {"pitch": 0.090, "yaw": 0.130, "roll": 0.170, "jolt": 1.4, "stagger": 0.18, "shove": 0.45, "spoil": true, "sfx": "hit"},

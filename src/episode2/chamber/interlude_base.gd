@@ -109,6 +109,7 @@ var _bull: Ep2Actor = null
 var hit_reaction := Ep2HitReaction.new()
 var _heartbeat: AudioStreamPlayer = null
 var armory: Ep2ArmoryState = Ep2ArmoryState.post_hideout()
+var _heart_worn: float = 0.0                    # how much of the heart he is on is worn away (0 whole)
 var _vm: Ep2Viewmodel = null                  # the Winchester in his hands (first person)
 var _held_rifle: Node3D = null                # ...and the same rifle on the third-person body, seen only in a director shot
 var _held_revolver: Node3D = null
@@ -1286,6 +1287,15 @@ func react_to_hit(cause: String, from: Vector3 = Vector3.INF) -> void:
 		_hud.hurt()
 
 
+## Whole hearts a bullet takes now. Under the golden coat it only wears the heart he is on, which goes when it is worn through.
+func _bullet_hearts() -> int:
+	_heart_worn += armory.bullet_cost()
+	if _heart_worn < 0.999:
+		return 0
+	_heart_worn = 0.0
+	return 1
+
+
 ## A claw's shove moves him only while he is on his own feet (a room that carries him - a vehicle, a glide - says no).
 func _can_be_shoved() -> bool:
 	return true
@@ -1446,6 +1456,7 @@ func _tick_viewmodel(delta: float) -> void:
 		else:
 			_hud.pick_recovery = _vm.pick_recovery()
 		_hud.health = get_health()
+		_hud.heart_worn = _heart_worn
 		_hud.health_max = 3
 		_hud.show_health = _shows_health()
 		_hud.hit_arc_t = hit_reaction.arc_t

@@ -434,6 +434,11 @@ func mark_river_won() -> void:
 		changed.emit()
 
 
+## What one bullet costs Lil Blunt, in hearts.
+func bullet_cost() -> float:
+	return 0.05 if gold_coat else 1.0
+
+
 func put_on_gold_coat() -> void:
 	if not gold_coat:
 		gold_coat = true

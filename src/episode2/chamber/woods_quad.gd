@@ -3321,6 +3321,7 @@ func _hurt(cause: String, from: Vector3 = Vector3.INF) -> void:
 	_sfx("damage")
 	if _health <= 0 and _auto_bud_revive():
 		_health = HEALTH_MAX
+		_heart_worn = 0.0
 		_invuln = 2.0
 		if _hud:
 			_hud.health = _health
@@ -3352,6 +3353,7 @@ func _heal_full() -> bool:
 	if _health <= 0 or _health >= HEALTH_MAX or _failing:
 		return false
 	_health = HEALTH_MAX
+	_heart_worn = 0.0
 	if _hud != null:
 		_hud.health = _health
 		_hud.health_max = HEALTH_MAX
@@ -3408,6 +3410,7 @@ func _retry_light() -> void:
 	_ground_y = 0.0
 	_vel_y = 0.0
 	_health = HEALTH_MAX
+	_heart_worn = 0.0
 	_invuln = 1.5
 	_fade(0.0, 0.8)
 	if _hud:
@@ -3497,6 +3500,7 @@ func _retry_from_surface() -> void:
 	_ground_y = 0.0
 	_vel_y = 0.0
 	_health = HEALTH_MAX
+	_heart_worn = 0.0
 	_invuln = 1.5
 	if _armory_snapshot.is_empty() and _vm != null and _ammo_snapshot.size() == 2:
 		_vm.gun.rounds = int(_ammo_snapshot[0])
