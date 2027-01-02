@@ -1,5 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-02 The three gaps from the hits note** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-02_impact_and_riders/` (`bear_falls.jpg`, `logan_mends.jpg`, `saloon_breaks.jpg`).
+  - **A bear killed from behind falls on his face:** his back arches, his knees give, his paws go out and he lands flat. From the front he still goes over backwards.
+  - **Your own horse bleeds where it was hit,** and nowhere else. Logan wipes and bandages that very place. Hit on both sides, he walks round the horse. A saved game remembers the places.
+  - **Bottles, lamps, jars and mirrors break** in the town's rooms, and only the one you hit. A shot lamp goes out. Tins jump off their shelf.
+  - **Chairs, tables, barrels, crates and benches** lose the piece that was hit, then come apart: about three rifle rounds, or two with the pick. What stood on a table goes down with it. You can walk where they stood.
+  - **Good to know:** breaking things costs the same as holes in a wall. The bar, counters, piano, stove and safe only chip. The Minister's chair and the balcony chairs never fall apart, and no chair does while somebody is beside it. Broken things stay broken until the game is reloaded.
+  - **Not done:** the hideout, Logan's cabin and the auction hall. **Not checked:** a browser, a phone, or by ear.
 - **2027-01-02 Logan's words fit any horse, Hammer's too** (ready, ships on the next train; not founder-verified).
   - **While he patches** he says "Easy. Legs are sound." and, as he ties the last bandage, "There." No salve, no auction, no "him".
   - **Short of coin:** "Half a Bitcoin and you're short. Come back with a coin."

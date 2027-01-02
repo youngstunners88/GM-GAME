@@ -149,7 +149,7 @@ func wear(count: int, linen: int, where: Array = []) -> void:
 	for site in ["flank", "neck"]: bandage(1.0, site)
 
 
-## Its wounds are somewhere else now: the old blood and linen go, and the new places are cut from the coat there.
+## Takes the blood and linen off and cuts the coat anew at `where`.
 func _move_to(where: Array) -> void:
 	_take_off()
 	for key in _pieces: _pieces[key].hide()

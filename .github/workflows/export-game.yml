@@ -1259,7 +1259,7 @@ jobs:
           # Whatever is struck answers where and how: wounds on the limb that was hit, riders outside the horse, lame horses, chipped bark, panes broken by where they were hit.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_struck_bodies_test.tscn > struck-bodies-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc struck-bodies-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' struck-bodies-tests.log | head -40; tail -12 struck-bodies-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' struck-bodies-tests.log; then exit 1; fi
-          grep -qF 'EP2_STRUCK_BODIES: ALL PASS (28 checks)' struck-bodies-tests.log || { tail -12 struck-bodies-tests.log; exit 1; }
+          grep -qF 'EP2_STRUCK_BODIES: ALL PASS (50 checks)' struck-bodies-tests.log || { tail -12 struck-bodies-tests.log; exit 1; }
           timeout 600 "$GODOT_BIN" --headless res://tests/ep2_lake_fix_1227_test.tscn > lake-fix-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc lake-fix-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' lake-fix-tests.log | head -40; tail -12 lake-fix-tests.log; exit 1; }
           grep -q 'EP2_LAKE_FIX_1227: ALL PASS' lake-fix-tests.log || { echo "GATE_MISSING lake-fix-tests.log: EP2_LAKE_FIX_1227: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' lake-fix-tests.log | head -30; tail -8 lake-fix-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' lake-fix-tests.log; then exit 1; fi

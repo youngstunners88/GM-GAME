@@ -451,3 +451,104 @@ func _test_horsewound() -> void:
 	w = p.get_wound()
 	_check("the linen is on those places only, and it is healed", st.horse_is_sound() and w.has_pad("w0_r") and w.has_pad("w1_l") and not w.has_pad("flank_l") and not w.has_pad("neck_l") and w.blood_left("w0_r") == 0.0, "%.1f s" % t)
 	lake.free()
+
+
+func _test_goods() -> void:
+	GameManager.set_town_standing("warm")
+	Ep2TownSolids.put_back()
+	var t: GoldTownChamber = load("res://src/episode2/chamber/gold_town.tscn").instantiate()
+	add_child(t)
+	t.set_physics_process(false)
+	t.setup(0, [], 0)
+	t.step(DT)
+	var law: Ep2TownLaw = t.get_town_law()
+	var goods: Node3D = law.goods
+	var names: Dictionary = {}
+	var t0: int = Time.get_ticks_usec()
+	for thing in goods.things: names[str((thing["mi"] as Node).name).rstrip("0123456789_")] = true
+	_check("the town's bottles, lamps, jars and furniture can be hit", goods.things.size() > 60 and names.has("Twn_BackBar_geo") and names.has("Twn_Chandelier_geo") and names.has("Twn_Chair_geo"), "%d things" % goods.things.size())
+	var of := func(what: String, falls: bool = false) -> Dictionary:
+		for thing in goods.things:
+			if str((thing["mi"] as Node).name).begins_with(what) and not thing["down"] and (not falls or int(thing["hp"]) > 0): return thing
+		return {}
+	var aim := func(thing: Dictionary, made: Array) -> Array:      # [eye, dir, piece] with that piece in the open
+		var pieces: Array = goods.PIECES.of(thing["mesh"])["pieces"]
+		for i in pieces.size():
+			if thing["gone"].has(i) or not pieces[i]["name"] in made: continue
+			var at: Vector3 = (thing["mi"] as Node3D).global_transform * (pieces[i]["box"] as AABB).get_center()
+			for a in 12:
+				var dir := Vector3(sin(TAU * a / 12.0), -0.15, cos(TAU * a / 12.0)).normalized()
+				var eye: Vector3 = at - dir * 1.6
+				var hit: Dictionary = goods.trace(eye, dir, 3.0)
+				if not hit.is_empty() and is_same(hit["thing"], thing) and int(hit["piece"]) == i: return [eye, dir, i, at]
+		return []
+	# a bottle behind the bar
+	var bar: Dictionary = of.call("Twn_BackBar")
+	var shot: Array = aim.call(bar, ["Bottle"])
+	var hit: Dictionary = goods.trace(shot[0], shot[1], 3.0) if not shot.is_empty() else {}
+	t0 = Time.get_ticks_usec()
+	var heard: Dictionary = goods.strike(hit, shot[1], "round", t.attempt_fx_root(), 0.0)
+	var ms: float = float(Time.get_ticks_usec() - t0) / 1000.0
+	_check("a bottle on the back bar shatters, and only that one", heard.get("glass", false) and bar["gone"].has(shot[2]) and bar["gone"].size() < 9 and (bar["mi"] as Node3D).visible, "%d pieces, %.1f ms" % [bar["gone"].size(), ms])
+	var again: Dictionary = goods.trace(shot[0], shot[1], 3.0)
+	_check("...and the next round goes where it stood", again.is_empty() or int(again["piece"]) != int(shot[2]))
+	_check("...with what was in it on the floor", t.attempt_fx_root().find_children("Spilt*", "", true, false).size() == 1)
+	# a lamp
+	var lamp: Dictionary = of.call("Twn_HangLamp")
+	shot = aim.call(lamp, ["LampGlass", "Opal"])
+	var light: OmniLight3D = null
+	for node in t.find_children("*", "OmniLight3D", true, false):
+		if (node as Node3D).global_position.distance_to(shot[3]) < goods.LAMP_REACH: light = node
+	var bright: float = light.light_energy if light != null and light.visible else 0.0
+	for k in 3:
+		if not shot.is_empty(): goods.strike(goods.trace(shot[0], shot[1], 3.0), shot[1], "round", t.attempt_fx_root(), 0.0)
+		shot = aim.call(lamp, ["LampGlass"])
+	_check("a lamp that is shot goes out", light != null and bright > 0.5 and (not light.visible or light.light_energy < 0.05), "%.1f -> %.2f" % [bright, light.light_energy if light != null else -1.0])
+	# a chair
+	var chair: Dictionary = of.call("Twn_Chair_geo", true)
+	var mid: Vector3 = (chair["box"] as AABB).get_center()
+	var flat := Vector2(mid.x, mid.z)
+	goods._bodies = Callable()
+	var solid: bool = Ep2TownSolids.depth(flat) > 0.0
+	var blows: int = 0
+	var broke_first: int = 0
+	for k in 8:
+		if chair["down"]: break
+		shot = aim.call(chair, ["DarkWood", "GunWood", "Cane"])
+		if shot.is_empty(): break
+		goods.strike(goods.trace(shot[0], shot[1], 3.0), shot[1], "round", t.attempt_fx_root(), 0.0)
+		blows += 1
+		if blows == 1: broke_first = chair["gone"].size()
+	_check("a chair loses the piece that was hit, then comes apart", chair["down"] and blows == 3 and broke_first >= 1, "%d rounds, %d piece gone after one" % [blows, broke_first])
+	_check("...and nobody walks round it any more", solid and Ep2TownSolids.depth(flat) == 0.0)
+	var flying: int = goods.in_the_air()
+	for k in 60 * 6: goods.step(DT)
+	var low: float = INF
+	var high: float = -INF
+	for bit in goods._lying:
+		var b: AABB = (bit as MeshInstance3D).global_transform * (bit as MeshInstance3D).mesh.get_aabb()
+		var boards: float = Ep2GoldTown.ground_y(b.get_center())
+		low = minf(low, b.position.y - boards)
+		high = maxf(high, b.position.y - boards)
+	_check("its pieces fly and come to lie on the floor", flying > 4 and goods.in_the_air() == 0 and low > -0.03 and high < 0.08, "%d pieces, from %.3f to %.3f m" % [flying, low, high])
+	# through the law: the pick, the bill
+	var table: Dictionary = of.call("Twn_Table_geo", true)
+	shot = aim.call(table, ["DarkWood"])
+	var bill: int = law._bill_holes
+	t._melee = true
+	law.melee_swing(shot[0], shot[1], 3.0)
+	t._melee = false
+	_check("the pick works on it through the law, and it is billed", law._bill_holes > bill and int(table["left"]) == int(table["hp"]) - 2, str(law.last_shot.get("kind", "")))
+	var saved: int = goods.BROKEN.size()
+	t.free()
+	await get_tree().process_frame
+	var t2: GoldTownChamber = load("res://src/episode2/chamber/gold_town.tscn").instantiate()
+	add_child(t2)
+	t2.set_physics_process(false)
+	t2.setup(0, [], 0)
+	var downs: int = t2.get_town_law().goods.things.filter(func(x: Dictionary) -> bool: return x["down"]).size()
+	_check("built again, what was broken is still broken", saved >= 3 and downs == 1, "%d remembered, %d down" % [saved, downs])
+	goods = null
+	t2.get_town_law().goods.BROKEN.clear()
+	Ep2TownSolids.put_back()
+	t2.free()

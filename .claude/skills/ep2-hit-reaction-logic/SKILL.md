@@ -53,18 +53,17 @@ One call for any body: `Ep2BloodFx.wound(fx_root, body, at, dir, size, kind, rea
 | A horse in pain: head up, bolt, limp, head hanging | `actors/ep2_horse_pain.gd`; the keeper's `horse_shot` (town life, stable yard), `_bandit_horse_hurt` (trail), `_horse_bolts` (lake) |
 | A trunk's real bark on the line | `fx/ep2_trunk_strike.gd`, `Ep2RiverWood.bark_on_line`; the mark is `IMPACTS.chip` |
 | A pane broken from the point it was struck | `Ep2TownGlass.shatter` (`BROKEN` keeps every blow, so a reload breaks it the same way) |
+| Which way a bear falls | `Ep2BearKit.fall_by(bear, dir)` before the "dead" pose; `head_lies`; the clip is built in `actors/ep2_bear_front_fall.gd` |
+| His own horse's wounds, each where it was hit | `Ep2HorseWound.spot_of(hit)` -> `armory.wound_horse(spot)` -> `wear(..., spots)`; Logan's rounds `Ep2HorsePatch._plan` |
+| Bottles, lamps, mirrors, tins, furniture in town | `chamber/ep2_town_goods.gd` (what breaks and how: `COLLAPSES`, `STANDS`, `GLASS`, `LOOSE`, by mesh and material name), pieces `fx/ep2_break_mesh.gd` |
 | A rider on a moving horse | `actors/ep2_rider_seat.gd` |
 
-Gate `tests/ep2_struck_bodies_test.tscn` (`-- rider|horse|body|bear|tree|window`); pictures `tools/ep2_shots/struck_bodies_shot.tscn`.
+Gate `tests/ep2_struck_bodies_test.tscn` (`-- rider|horse|body|bear|bearfall|horsewound|tree|window|goods`); pictures `tools/ep2_shots/struck_bodies_shot.tscn`.
 
 ## Open items (not built yet)
 
-- A bear killed from behind still goes over backwards (his fall clip is the only one).
-- The player's own horse also wears the fixed patches of `Ep2HorseWound`, which Logan bandages.
-
+- The hideout, Logan's cabin and the auction hall have no `ep2_town_goods`: their props do not break.
 - The back-lot miners (`ep2_back_lot_miners.gd`) are not in `Ep2TownLaw.trace`: they stop and look at a shot, but a round passes through.
-- Interior props (saloon bottles, lamps, chairs, crates) have no hit volume in `Ep2TownLaw.trace`, so neither a round nor a swing
-  breaks them. Add them as trace kinds with a break response before saying "everything it strikes" is done.
 - Logan's Lake does not mark its terrain yet (shore heights vary: use the room's own height query).
 
 ## Evidence
