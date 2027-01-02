@@ -267,7 +267,8 @@ func _rejoin() -> void:
 	_arrived = true
 	film_played = true
 	_player_pos = from_house(REJOIN_AT)
-	_look_yaw = ROAD_YAW - 0.9
+	var to_them: Vector3 = from_house(_elite.partners.MEN.rich.spot) - _player_pos
+	_look_yaw = atan2(to_them.x, to_them.z)
 	_look_pitch = 0.0
 	_hitched = true
 	_mounted = true
