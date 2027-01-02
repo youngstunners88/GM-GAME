@@ -433,8 +433,8 @@ func speech(text: String, seconds: float, voiced: bool) -> void:
 
 
 ## Lil Blunt got hurt: a hot red-orange flash that fades over half a second.
-func hurt() -> void:
-	_hurt_t = 0.55
+func hurt(seconds: float = 0.55) -> void:
+	_hurt_t = maxf(_hurt_t, seconds)
 
 
 ## Where the hit came from: an arc on a ring round the crosshair, centred on the source's bearing (up = ahead, left = his left).

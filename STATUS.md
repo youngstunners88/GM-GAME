@@ -1,11 +1,18 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-02 Hammer's machine guns hurt, and the golden coat takes the worst of it** (ready, ships on the next train with the coat; not founder-verified). Picture: `docs/founder-feedback/2027-01-02_hammer_chase/player_view.jpg`.
+  - **With the coat on, a bullet costs a twentieth of a heart;** without it a whole heart, as before. The same on the lake trail, the ridge and the river. Claws, arrows and bites cost what they always did.
+  - **His hearts show on the ride** and the last one empties bit by bit.
+  - **Both Tommy men turn in the saddle and fire bursts of nine at him.** A ride costs about two thirds of a heart (13 and 14 hits in the two tested rides). Nobody fires before he has the coat, and a royal carriage in between stops the round.
+  - **He cannot die on this ride:** if his hearts ever ran out without a bud to save him, the coat holds him on the last sliver until the train.
+  - **Not checked:** a browser, a phone, or by ear.
+
 - **2027-01-02 The whole ride after Jack Hammer** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-02_hammer_chase/`.
   - **All three of your men are in it:** the black suit with the Winchester rides at you from the station and goes by, the river veterans come at you, turn and ride along or come up from behind, and the golden Tommy man rides next to you.
   - **A gang wagon** comes in from the open range and runs beside you: driver with reins, a shotgun-seat man with a Winchester and a man with a Sharps inside. Two horses, wheels that turn by the ground they cover.
   - **Quiet past the cemetery:** the guns stop, then the last shots and the arrival at the station.
   - **Repaired on the way:** Hammer's guards had stiff legs, so they looked as if they stood in the saddle; they sit now, in this ride only. Riders no longer go through the royal carriages, the cemetery sign or the kerb stones. The order on screen stays "After Jack Hammer!".
-  - **Not in this step:** their shots do not hurt yet; that comes with the golden coat. Your own shots still pass through the riders.
+  - **Not done:** your own shots still pass through the riders.
   - **Cost:** 4 to 14 percent more draw calls and 9 to 31 percent more triangles than the same view without the new men. No new model, texture or purchase. **Not checked:** a browser, a phone, or by ear.
 
 - **2027-01-02 Hammer's mounted pursuit** (source `07ec9d3f2`, locally verified, awaiting train). Remounting at the auction rail crossfades to the existing Deep Mining 3 forest quad track. Two black-hatted Tommy riders and a Borchardt outlaw close on horseback, pass on the flanks and drop back before the coaches. The hall guards, Logan's Lake and the station route are unchanged.

@@ -1284,7 +1284,7 @@ func react_to_hit(cause: String, from: Vector3 = Vector3.INF) -> void:
 	if bool(r["spoil"]) and _vm != null and _vm.gun is Ep2Bow and (_vm.gun as Ep2Bow).drawing:
 		_vm.gun.cancel_reload()                # the draw is spoiled; the arrow stays on the string
 	if _hud != null:
-		_hud.hurt()
+		_hud.hurt(0.2 if cause == "coat" else 0.55)
 
 
 ## Whole hearts a bullet takes now. Under the golden coat it only wears the heart he is on, which goes when it is worn through.
