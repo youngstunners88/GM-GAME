@@ -53,8 +53,9 @@ const HITCH_RUN_IN := 2.8                           # how far out from the rail 
 const HITCH_GROUND := Rect2(-26.0, -46.0, 52.0, 42.0)   # house x/z searched for the horse's walk
 const DISMOUNT_S := PORCH_S - 26.0                 # level with the hitching rail: he gets down and walks the last stretch
 const MOUNTED_SPEED := 7.0
-## Mounting up to go after the gang ends the episode, this long after he is in the saddle.
-const CHASE_END_S := 2.5
+## Mounting up goes after the gang: the horse rides on by itself past the cemetery and down the carriage road to GoldMine Station,
+## and the episode ends when he reaches the train there. This is only the safety cap on that ride (the lap is about 30 s).
+const CHASE_END_S := 75.0
 const CHASE_LEAD := 7.0                            # metres up the gang's track the horse steers for
 const CHASE_RIDE_SPEED := 10.5                     # at a gallop after the gang: faster than their pace when he presses
 const REMOUNT_REACH := 3.2
@@ -250,6 +251,9 @@ func _build_cemetery() -> void:
 	ground.transform = porch_transform()
 	_visuals.add_child(ground)
 	await Ep2Cemetery.build(ground)
+	await Ep2TrainStation.build_road(ground)
+	if _house != null and _house.built:
+		await _house.build_station_now()
 
 
 ## Off this road's own ground: on the cemetery's track, or in its yard.
@@ -1369,9 +1373,25 @@ func _ride_after_gang(delta: float) -> void:
 	_look_pitch = lerpf(_look_pitch, 0.0, clampf(delta * 3.0, 0.0, 1.0))
 	var gap: float = INF
 	for c in gang.carriages:
+		if c.gone:
+			continue                                   # a carriage already parked at the station does not hold him back: he rides round it
 		gap = minf(gap, _player_pos.distance_to((c.rig as Node3D).global_position))
 	var pace: float = CHASE_RIDE_SPEED * smoothstep(0.0, 0.8, _chase_t) * smoothstep(6.0, 12.0, gap)
-	var next: Vector3 = _collide(_player_pos + Vector3(sin(_look_yaw), 0.0, cos(_look_yaw)) * pace * delta)
+	var step: Vector3 = Vector3(sin(_look_yaw), 0.0, cos(_look_yaw)) * pace * delta
+	var next: Vector3 = _collide(_player_pos + step)
+	var moved: float = Vector2(next.x - _player_pos.x, next.z - _player_pos.z).length()
+	if moved < step.length() * 0.6 and step.length() > 0.0005:
+		# something in the way (the hall's east landing, a post): lean round it on whichever side is open, never stop dead
+		var best: Vector3 = next
+		var best_d: float = moved
+		for turn: float in [0.35, -0.35, 0.65, -0.65, 0.95, -0.95, 1.3, -1.3]:
+			var side: Vector3 = Vector3(sin(_look_yaw + turn), 0.0, cos(_look_yaw + turn)) * step.length()
+			var cand: Vector3 = _collide(_player_pos + side)
+			var cd: float = Vector2(cand.x - _player_pos.x, cand.z - _player_pos.z).length()
+			if cd > best_d + 0.002:
+				best = cand
+				best_d = cd
+		next = best
 	_player_pos.x = next.x
 	_player_pos.z = next.z
 	eye_height = MOUNTED_EYE + 0.05 * sin(_chase_t * 19.0)
