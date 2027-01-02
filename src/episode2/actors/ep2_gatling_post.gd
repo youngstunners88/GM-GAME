@@ -20,6 +20,9 @@ const PITCH_MIN := -0.12
 const PITCH_MAX := 0.36
 const AIM_SENS := 0.0030
 const RANGE_M := 160.0
+## A single aimed round tears a wider hole than a Gatling round, so one shot reads from the stand, and it wears the paper like several.
+const HAND_GUN_HOLE := 3.5
+const HAND_GUN_WEAR := 6
 const PLATE_RADIUS := 0.27
 const PLATE_CENTRE := Vector3(0.0, -0.48, 0.0)       # the plate's centre below its swing pivot (Range_Swing)
 const BALE_TARGET := Vector3(0.0, 0.85, 0.0)         # the paper target on the bale (Range_Bale-local)
@@ -162,6 +165,16 @@ func add_billboard(world_pos: Vector3, face_toward: Vector3, size: Vector2, tex:
 	var target: Dictionary = builder.build(self, world_pos, face_toward, size, tex)
 	targets.append(target)
 	return targets.size() - 1
+
+
+## A round from a hand gun: holes the billboard when it is the first thing met, short of `before` metres.
+func gunshot(eye: Vector3, dir: Vector3, before: float) -> bool:
+	var hit: Dictionary = _trace(eye, dir.normalized())
+	var i: int = int(hit.get("index", -1))
+	if i < 0 or str(targets[i]["kind"]) != "billboard" or eye.distance_to(hit["point"]) >= before:
+		return false
+	_hit_target(i, hit["point"], HAND_GUN_HOLE, HAND_GUN_WEAR)
+	return true
 
 
 func _face_z(n: Node3D, toward: Vector3) -> void:
@@ -408,7 +421,7 @@ func _trace(o: Vector3, d: Vector3) -> Dictionary:
 	return out
 
 
-func _hit_target(i: int, point: Vector3) -> void:
+func _hit_target(i: int, point: Vector3, hole_scale: float = 1.0, wear: int = 1) -> void:
 	var t: Dictionary = targets[i]
 	t["hits"] = int(t["hits"]) + 1
 	if str(t["kind"]) == "plate":
@@ -423,9 +436,11 @@ func _hit_target(i: int, point: Vector3) -> void:
 		var n: Node3D = t["node"]
 		hole.position = n.to_local(point) + Vector3(0, 0, 0.006)
 		hole.rotation.z = _rng.randf_range(-PI, PI)
+		hole.scale = Vector3.ONE * hole_scale
 		hole.visible = true
-		t["damage_state"] = "shredded" if int(t["hits"]) >= 90 else ("holed" if int(t["hits"]) >= 25 else "clean")
-		(t["material"] as ShaderMaterial).set_shader_parameter("damage", clampf((float(t["hits"]) - 89.0) / 180.0, 0.0, 0.45))
+		t["wear"] = int(t.get("wear", 0)) + wear
+		t["damage_state"] = "shredded" if int(t["wear"]) >= 90 else ("holed" if int(t["wear"]) >= 25 else "clean")
+		(t["material"] as ShaderMaterial).set_shader_parameter("damage", clampf((float(t["wear"]) - 89.0) / 180.0, 0.0, 0.45))
 		_puff(point)
 		billboard_hit.emit(i)
 	else:
