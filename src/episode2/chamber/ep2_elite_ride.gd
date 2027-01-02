@@ -1,90 +1,221 @@
 extends Node3D
-## In the house frame. They join from the far side of the hall, run up the
-## flanks in waves and lose ground before the parked coaches.
+## Hammer's mounted gang on the station road, in the house frame. Two men gallop out from the station at Lil Blunt and one of them wheels
+## round in front of him to ride with him, three elite run up the flanks, a river veteran comes through from behind, the gang's wagon cuts in off the range.
+## Beats follow how far up the road he is, never a clock.
 const Gait := preload("res://src/episode2/actors/ep2_horse_gait.gd")
 const Seat := preload("res://src/episode2/actors/ep2_rider_seat.gd")
 const MEN := ["hammer_tommy_gold", "hammer_tommy_a", "hammer_outlaw"]
 const LANES := [2.2, -2.4, 4.1]
+const SIGN_S := Vector2(146.0, 172.0)         # the cemetery's sign stands on the right here:
+const SIGN_LANES := Vector2(-7.7, -3.9)        # whoever would ride between these lanes goes round its far side
+const KERB_FROM := 160.0                       # from here on kerb stones line the road's left edge,
+const KERB_LANE := 3.6                         # so nobody on that side rides wider than this
+const Wagon := preload("res://src/episode2/chamber/ep2_gang_wagon.gd")
+const RideGun := preload("res://src/episode2/actors/ep2_ride_gun.gd")
+const MESHY := {"Spine": "Spine02", "Spine1": "Spine01", "Spine2": "Spine", "Neck": "neck"}
+## "meet" rides at him from the station, "rejoin" does and then turns to ride with him, "pass" comes through from behind.
+const CREW := [
+	{"id": "BlackSuit", "model": "hammer_tommy_b", "coat": -1, "gun": Ep2ArmoryState.WIN, "horse": "black", "lane": 6.1, "part": "meet", "from": 12.0},
+	{"id": "RiverRider", "model": "hammer_outlaw", "coat": 2, "gun": Ep2ArmoryState.BUFF, "horse": "palomino", "lane": -8.8, "part": "rejoin", "from": 24.0},
+	{"id": "RiverVeteran", "model": "hammer_outlaw", "coat": 0, "gun": Ep2ArmoryState.WIN, "horse": "brown", "lane": -7.2, "part": "pass", "from": 0.0},
+]
+## What to trim off each guard scan [deeper than z, from y, to y], his cloth's shade, and the height it starts at (gold boots stay gold).
+const GUARD_CUT := {
+	"hammer_tommy_gold": [0.115, 0.0, 1.35, Color(0.45, 0.42, 0.39), 0.36],
+	"hammer_tommy_a": [0.09, 1.09, 9.0, Color(0.32, 0.36, 0.45), 0.0],
+	"hammer_tommy_b": [0.09, 1.09, 9.0, Color(0.40, 0.42, 0.48), 0.0],
+	"elite_outlaw": [9.0, 0.0, 0.0, Color(0.28, 0.23, 0.22), 0.0],
+}
+const BLACK_FELT := Color(0.055, 0.05, 0.045)
+const MEET_SPEED := 12.0
+const MEET_AT := 8.0                          # Lil Blunt's metres up the road when they come out: they meet him clear of the hall
+const WHEEL_R := 3.2                          # the turn one of them makes in front of Lil Blunt, how far ahead it starts, and its pace
+const WHEEL_AHEAD := 24.0
+const WHEEL_SPEED := 6.0
+const PASS_AT := 80.0                         # Lil Blunt's metres up the road when the veteran comes through
+const QUIET := Vector2(158.0, 184.0)          # the cemetery: the gang's guns are silent and the right-hand side is clear
+const LAST_SHOT := 206.0
+const SHOT_GAPS := [1.5, 0.9, 1.9, 1.1, 2.3]  # seconds between one man's shot and the next man's
+const SHOTS := {"win": "res://src/assets/sounds/ep2_winchester_shot_1.wav", "sharps": "res://src/assets/sounds/ep2_winchester_shot_2.wav",
+	"tommy": "res://src/episode2/extras/audio/town/gatling_shot_a.wav", "borchardt": "res://src/assets/sounds/ep2_revolver_blast_1.wav"}
 var riders: Array[Dictionary] = []
+var crew: Array[Dictionary] = []              # CREW on their horses
+var wagon: Wagon
+var coaches: Array = []                       # the gang's royal carriages, already on the road: everybody rides round them
+var shots: Array = []                         # gate-readable: [who, his metres up the road, heard]
+var _slice := Ep2Slice.new()
+var _ready_to_ride: bool = false
+var _eye := Vector3.ZERO                      # Lil Blunt's chest, house frame
+var _gap: float = 1.0
+var _turn: int = 0
+var _burst: Array = []                        # [shooter, rounds left, seconds to the next]
+var _flash: Array = []                        # [node, seconds left]
+var _voices: Array[AudioStreamPlayer3D] = []
 var track: Curve3D
 var joined := -1.0
 
 
-func build(route: Curve3D) -> void:
-	track = route
+## Carry on getting the gang ready, out of sight, for up to `budget_ms`. True once they all are.
+func prepare(route: Curve3D, budget_ms: float) -> bool:
+	if not _ready_to_ride:
+		track = route
+		_ready_to_ride = _slice.advance(_build_all, budget_ms)
+	return _ready_to_ride
+
+
+func _build_all() -> void:
 	for i in MEN.size():
-		var path: String = Ep2AuctionHouse.PEOPLE + MEN[i] + ".glb"
+		var made: Dictionary = await _mount(MEN[i], ["black", "brown", "palomino"][i], i)
+		if made.is_empty():
+			continue
 		var weapon := "borchardt" if i == 2 else "tommy"
 		var prop: String = Ep2ArmoryRacks.SOURCES[weapon]
-		if not Ep2Extras.has(path) or not Ep2Extras.has(prop):
+		if not Ep2Extras.has(prop):
+			(made.pair as Node).free()
 			continue
-		var pair := Node3D.new()
-		pair.name = MEN[i]
-		add_child(pair)
-		var horse := Node3D.new()
-		pair.add_child(horse)
-		var model := (load(LogansLakeChamber.HORSE_MODEL) as PackedScene).instantiate() as Node3D
-		horse.add_child(model)
-		model.rotation.y = -PI * 0.5
-		Ep2HorseCoat.apply(horse, ["black", "brown", "palomino"][i])
-		Ep2HorseTack.put_on(horse)
-		var anim := model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
-		for clip in anim.get_animation_list():
-			anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-		Gait.install(anim)
-		var man := Ep2TownFolk.new()
-		pair.add_child(man)
-		if not man.setup(path, 1.84) or not man.has_clips():
-			pair.free()
-			continue
-		_dress(man, i)
-		# The Tommy skeletons end at the ankle. Supply unweighted direction
-		# markers on these instances only for the stirrup solver.
-		var skel := man.model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
-		for side in ["Left", "Right"]:
-			var foot := skel.find_bone(side + "Foot")
-			if foot >= 0 and skel.find_bone(side + "ToeBase") < 0:
-				var toe := skel.get_bone_count()
-				skel.add_bone(side + "ToeBase")
-				skel.set_bone_parent(toe, foot)
-				var dir := (pair.global_basis.inverse() * skel.global_basis * skel.get_bone_global_rest(foot).basis).inverse() * Vector3(0, -0.05, 0.16)
-				skel.set_bone_rest(toe, Transform3D(Basis.IDENTITY, dir))
-				skel.reset_bone_pose(toe)
-		var seat := Seat.seat_on(man, horse) as Seat
-		if seat == null:
-			pair.free()
-			continue
-		seat.rig.begin()
-		var axes := seat.rig._to.basis.inverse()
-		var ap := man.anim_player()
-		if not Ep2RanchPose.install_ride(ap, seat.rig.skel, (axes * Vector3.BACK).normalized(), (axes * Vector3.UP).normalized(), seat.rig.unit):
-			pair.free()
-			continue
-		man.hold_clip(Ep2RanchPose.RIDE)
-		ap.seek(0.0, true)
-		man.position = Vector3(0, 1.58, -0.15) - seat.rig.at("Hips")
+		await Ep2Slice.warm(prop)
 		var gun := (load(prop) as PackedScene).instantiate() as Node3D
 		gun.name = weapon
-		pair.add_child(gun)
-		seat.modification_processed.connect(_carry.bind(seat, gun, i, _hat(pair) if i == 1 else null))
-		var start := track.get_closest_offset(Vector3(21, 0, 45)) - i * 3.0
-		pair.position = _point(start, LANES[i])
-		pair.visible = false
-		riders.append({"pair": pair, "seat": seat, "anim": anim, "i": i, "s": start, "speed": 0.0, "gun": gun})
+		made.pair.add_child(gun)
+		made.seat.modification_processed.connect(_carry.bind(made.seat, gun, i, made.hat))
+		made.merge({"i": i, "gun": gun, "lane": LANES[i], "s": track.get_closest_offset(Vector3(21, 0, 45)) - i * 3.0, "sound": weapon,
+			"tip": Vector3(-0.40, 0.13, 0.0) if i != 2 else Vector3(-0.19, 0.10, 0.0)})
+		made.pair.position = _point(made.s, LANES[i])
+		made.pair.visible = false
+		riders.append(made)
+	for spec in CREW:
+		if Ep2Slice.due(): await Ep2Slice.next()
+		var made: Dictionary = await _mount(spec.model, spec.horse, -1)
+		if made.is_empty():
+			continue
+		made.pair.name = spec.id
+		if int(spec.coat) >= 0:
+			Ep2HammerLoadout.wear_coat(made.man, int(spec.coat))
+		var arm: SkeletonModifier3D = RideGun.give(made.man, spec.gun, MESHY)
+		if arm == null:
+			(made.pair as Node).free()
+			continue
+		if made.hat != null:
+			made.seat.modification_processed.connect(_wear.bind(made.seat, made.hat, spec.model))
+		var out: bool = spec.part != "pass"
+		made.merge({"spec": spec, "arm": arm, "lane": float(spec.lane) - (4.0 if spec.part == "rejoin" else 0.0), "way": -1.0 if out else 1.0, "state": "wait", "turned": 0.0,
+			"s": track.get_baked_length() - 30.0 - float(spec.from) if out else 0.0, "sound": "sharps" if spec.gun == Ep2ArmoryState.BUFF else "win"})
+		_place(made, 0.0)
+		made.pair.visible = false
+		crew.append(made)
+	if Ep2Slice.due(): await Ep2Slice.next()
+	wagon = Wagon.new()
+	wagon.name = "GangWagon"
+	wagon.visible = false
+	add_child(wagon)
+	await wagon.build(track, _point, _dress_for_wagon)
+	_build_effects()
+
+
+## A man of the gang on his saddled horse. Empty when a piece of him is not in the build.
+func _mount(model_name: String, coat: String, i: int) -> Dictionary:
+	var path: String = Ep2AuctionHouse.PEOPLE + model_name + ".glb"
+	if not Ep2Extras.has(path):
+		return {}
+	await Ep2Slice.warm(path)
+	var pair := Node3D.new()
+	pair.name = model_name
+	pair.visible = false
+	add_child(pair)
+	var horse := Node3D.new()
+	pair.add_child(horse)
+	var model := (load(LogansLakeChamber.HORSE_MODEL) as PackedScene).instantiate() as Node3D
+	horse.add_child(model)
+	model.rotation.y = -PI * 0.5
+	Ep2HorseCoat.apply(horse, coat)
+	if Ep2Slice.due(): await Ep2Slice.next()
+	Ep2HorseTack.put_on(horse)
+	var anim := model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	for clip in anim.get_animation_list():
+		anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	Gait.install(anim)
+	if Ep2Slice.due(): await Ep2Slice.next()
+	var man := Ep2TownFolk.new()
+	pair.add_child(man)
+	if not man.setup(path, 1.84) or not man.has_clips():
+		pair.free()
+		return {}
+	await _dress(man, "elite_outlaw" if i >= 0 and model_name == "hammer_outlaw" else model_name)
+	if Ep2Slice.due(): await Ep2Slice.next()
+	_toes(man, pair)
+	var seat := Seat.seat_on(man, horse) as Seat
+	if seat == null:
+		pair.free()
+		return {}
+	seat.rig.begin()
+	var axes := seat.rig._to.basis.inverse()
+	var ap := man.anim_player()
+	if not Ep2RanchPose.install_ride(ap, seat.rig.skel, (axes * Vector3.BACK).normalized(), (axes * Vector3.UP).normalized(), seat.rig.unit):
+		pair.free()
+		return {}
+	man.hold_clip(Ep2RanchPose.RIDE)
+	ap.seek(0.0, true)
+	man.position = Vector3(0, 1.58, -0.15) - seat.rig.at("Hips")
+	return {"pair": pair, "man": man, "seat": seat, "anim": anim, "speed": 0.0, "hat": _hat(pair) if HAT_AT.has(model_name) else null}
+
+
+## The guard skeletons end at the ankle. Supply unweighted direction
+## markers on these instances only for the stirrup solver.
+func _toes(man: Ep2TownFolk, pair: Node3D) -> void:
+	var skel := man.model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	for side in ["Left", "Right"]:
+		var foot := skel.find_bone(side + "Foot")
+		if foot >= 0 and skel.find_bone(side + "ToeBase") < 0:
+			var toe := skel.get_bone_count()
+			skel.add_bone(side + "ToeBase")
+			skel.set_bone_parent(toe, foot)
+			var dir := (pair.global_basis.inverse() * skel.global_basis * skel.get_bone_global_rest(foot).basis).inverse() * Vector3(0, -0.05, 0.16)
+			skel.set_bone_rest(toe, Transform3D(Basis.IDENTITY, dir))
+			skel.reset_bone_pose(toe)
+
+
+func _dress_for_wagon(man: Ep2TownFolk, model_name: String, on: Node3D) -> void:
+	await _dress(man, model_name)
+	_toes(man, on)
+	if HAT_AT.has(model_name):
+		var rig: Ep2ContactRig = Ep2ContactRig.of(man)
+		if rig == null:
+			rig = Ep2ContactRig.of(man, MESHY)
+		if rig != null:
+			rig.skel.skeleton_updated.connect(_set_hat.bind(rig, _hat(on), model_name))
+
+
+## Everyone whose place is in sight from the start stands or rides there now.
+func begin() -> void:
+	for r in crew:
+		r.pair.visible = float(r.way) < 0.0
+	if wagon != null:
+		wagon.visible = true
 
 
 ## Right wrist follows the saddle modifier. The left hand stays on the reins.
 func _carry(seat: Seat, gun: Node3D, i: int, hat: Node3D) -> void:
 	if hat != null:
-		# The guard scan's crown is 17 cm behind the generic head joint.
-		var skel := seat.rig.skel
-		var head := skel.find_bone("Head")
-		var follow := seat.rig._to * skel.get_bone_global_pose(head) * skel.get_bone_global_rest(head).affine_inverse()
-		hat.transform = Transform3D(follow.basis.orthonormalized(), follow * Vector3(-0.006, 1.745, -0.174))
+		_set_hat(seat.rig, hat, MEN[i])
 	var lift := 0.92 + 0.32 * sin(joined * 2.0 + i)
 	gun.basis = Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.BACK, -lift)
 	var grip := Vector3(0.07, 0.08, 0) if i == 2 else Vector3(0.15, 0.105, 0)
 	gun.position = seat.rig.at("RightHand") + Vector3(-0.04, 0.02, 0.055) - gun.basis * grip
+
+
+## Where each bare-headed guard scan's crown is in bind space: behind the generic head joint.
+const HAT_AT := {"hammer_tommy_a": Vector3(-0.006, 1.745, -0.174), "hammer_tommy_b": Vector3(-0.03, 1.745, -0.10)}
+
+
+func _wear(seat: Seat, hat: Node3D, model_name: String) -> void:
+	_set_hat(seat.rig, hat, model_name)
+
+
+func _set_hat(rig: Ep2ContactRig, hat: Node3D, model_name: String) -> void:
+	rig.begin()
+	var head: int = rig.skel.find_bone("Head")
+	var follow := rig._to * rig.skel.get_bone_global_pose(head) * rig.skel.get_bone_global_rest(head).affine_inverse()
+	hat.transform = Transform3D(follow.basis.orthonormalized(), follow * (HAT_AT[model_name] as Vector3))
 
 
 func _point(s: float, lane: float) -> Vector3:
@@ -94,10 +225,16 @@ func _point(s: float, lane: float) -> Vector3:
 
 
 func advance(here: Vector3, dt: float) -> void:
+	var player_s := track.get_closest_offset(here * Vector3(1, 0, 1))
+	_eye = Vector3(here.x, 2.1, here.z)
+	for r in crew:
+		_ride_crew(r, player_s, dt)
+	if wagon != null:
+		wagon.advance(player_s, dt)
+	_tick_shots(player_s, dt)
 	if joined < 0.0 and here.z < 51.0:
 		return
 	joined = maxf(joined, 0.0) + dt
-	var player_s := track.get_closest_offset(here * Vector3(1, 0, 1))
 	for r in riders:
 		var i: int = r.i
 		var pair: Node3D = r.pair
@@ -106,7 +243,8 @@ func advance(here: Vector3, dt: float) -> void:
 		var speed := clampf((target - r.s) * 1.6 + 10.0, 0.0, 15.0)
 		r.speed = move_toward(r.speed, speed, dt * 9.0)
 		r.s += r.speed * dt
-		var next := _point(r.s, LANES[i])
+		r.lane = move_toward(r.lane, _room(r.s, LANES[i]), dt * 2.4)
+		var next := _point(r.s, r.lane)
 		var move := next - pair.position
 		if move.length_squared() > 0.000001:
 			pair.rotation.y = atan2(move.x, move.z)
@@ -116,26 +254,248 @@ func advance(here: Vector3, dt: float) -> void:
 		r.seat.run = smoothstep(2.0, 8.0, r.speed)
 
 
+func _ride_crew(r: Dictionary, player_s: float, dt: float) -> void:
+	if r.state == "done":
+		return
+	var goal: float = 0.0
+	match r.state:
+		"wait":
+			if r.spec.part == "pass":
+				if player_s < PASS_AT:
+					return
+				r.s = player_s - 11.0
+				r.speed = 11.0
+				r.state = "with"
+				r.pair.visible = true
+			elif player_s >= MEET_AT:
+				r.state = "out"
+		"out":
+			goal = MEET_SPEED
+			if r.spec.part == "rejoin" and r.s < player_s + WHEEL_AHEAD:
+				r.state = "wheel"
+				r.turned = r.speed * dt / WHEEL_R
+			elif r.s < player_s:
+				r.state = "away"
+		"away":
+			goal = MEET_SPEED
+			if r.s < player_s - 30.0:
+				_retire(r)
+				return
+		"wheel":
+			goal = WHEEL_SPEED
+			r.turned += r.speed * dt / WHEEL_R
+			if r.turned >= PI:
+				r.s += (r.turned - PI) * WHEEL_R - r.speed * dt
+				r.turned = 0.0
+				r.way = 1.0
+				r.lane -= 2.0 * WHEEL_R * signf(r.lane)
+				r.state = "with"
+		"with":
+			var lead: float = (12.0 if r.spec.part == "pass" else 14.5) + 1.4 * sin(player_s * 0.09 + r.lane)
+			if player_s > QUIET.x - 8.0:
+				lead = -16.0
+				if r.s < player_s - 10.0:
+					_retire(r)
+					return
+			goal = clampf(10.5 + (player_s + lead - r.s) * 1.1, 4.0, 15.5)
+			r.lane = move_toward(r.lane, _room(r.s, float(r.spec.lane), 2.0 if r.spec.part == "pass" else 3.6), dt * 1.2)
+	r.speed = move_toward(r.speed, goal, dt * 7.0)
+	if r.state != "wheel":
+		r.s += r.way * r.speed * dt
+	_place(r, dt)
+
+
+func _retire(r: Dictionary) -> void:
+	r.state = "done"
+	r.pair.visible = false
+	r.anim.stop(true)
+
+
+## The lane nearest his own that leaves room for a royal carriage beside or just ahead of him. `wide` keeps files of men apart round the sign.
+func _room(s: float, lane: float, wide: float = 0.0) -> float:
+	for c in coaches:
+		if c.gone:
+			continue
+		var at: Vector3 = (c.rig as Node3D).position
+		var cs: float = track.get_closest_offset(at)
+		if s > cs + 14.0 or s < cs - 15.0:
+			continue
+		var on: Vector3 = track.sample_baked(cs)
+		var ahead: Vector3 = (track.sample_baked(cs + 1.5) - on).normalized()
+		var beside: float = (at - on).dot(Vector3(ahead.z, 0, -ahead.x))
+		var need: float = float((c.spec["half"] as Vector2).x) + 1.25
+		if absf(lane - beside) < need:
+			lane = beside + need * (1.0 if lane > 0.0 else -1.0)
+	if s > SIGN_S.x and s < SIGN_S.y and lane < SIGN_LANES.y:
+		lane = minf(lane, SIGN_LANES.x - wide)
+	return minf(lane, KERB_LANE) if s > KERB_FROM else lane
+
+
+## On the road where `r` is now; half way round his turn he is between the lane he left and the one he comes back in.
+func _place(r: Dictionary, dt: float) -> void:
+	var s: float = r.s
+	var lane: float = r.lane
+	if r.state == "wheel":
+		s -= WHEEL_R * sin(r.turned)
+		lane -= signf(r.lane) * WHEEL_R * (1.0 - cos(r.turned))
+	var next := _point(s, lane)
+	var move: Vector3 = next - r.pair.position
+	if dt <= 0.0:
+		move = (_point(s + r.way, lane) - next)
+	if move.length_squared() > 0.000001:
+		r.pair.rotation.y = atan2(move.x, move.z)
+	r.pair.position = next
+	Gait.drive(r.anim, r.speed)
+	r.seat.run = smoothstep(2.0, 8.0, r.speed)
+
+
+## One man at a time: he levels, fires, comes back to the carry, then somebody else. Nobody fires while the cemetery goes by.
+func _tick_shots(player_s: float, dt: float) -> void:
+	for f in _flash:
+		f[1] -= dt
+		(f[0] as Node3D).visible = f[1] > 0.0
+	for r in crew:
+		r.arm.target = (r.pair as Node3D).transform.affine_inverse() * _eye
+		r.arm.step(dt)
+	if wagon != null and wagon.rig != null:
+		for arm in wagon.arms:
+			if arm != null:
+				arm.target = (wagon.rig as Node3D).transform.affine_inverse() * _eye
+	if not _burst.is_empty():
+		_burst[2] -= dt
+		if _burst[2] <= 0.0:
+			_fire(_burst[0], player_s)
+			_burst[1] -= 1
+			_burst[2] = 0.11
+			if _burst[1] <= 0:
+				if _burst[0].arm != null:
+					_burst[0].arm.want = 0.0
+				_burst.clear()
+		return
+	_gap -= dt
+	if _gap > 0.0 or player_s > LAST_SHOT or (player_s > QUIET.x - 8.0 and player_s < QUIET.y):
+		return
+	var who: Dictionary = _next_shooter()
+	if who.is_empty():
+		return
+	_gap = SHOT_GAPS[shots.size() % SHOT_GAPS.size()]
+	_burst = [who, 4 if who.sound == "tommy" else 1, 0.55 if who.arm != null else 0.15]
+	if who.arm != null:
+		who.arm.want = 1.0
+
+
+func _next_shooter() -> Dictionary:
+	var all: Array = []
+	for r in crew:
+		all.append({"name": r.spec.id, "space": r.pair, "arm": r.arm, "sound": r.sound, "on": r.pair.visible and r.speed > 5.0, "ahead": true})
+	if wagon != null and wagon.rig != null:
+		for i in wagon.arms.size():
+			if wagon.arms[i] != null:
+				all.append({"name": "Wagon%d" % i, "space": wagon.rig, "arm": wagon.arms[i], "on": wagon.speed > 5.0,
+					"sound": "sharps" if Wagon.MEN[i][2] == Ep2ArmoryState.BUFF else "win"})
+	for r in riders:
+		all.append({"name": r.pair.name, "space": r.pair, "arm": null, "sound": r.sound, "on": r.pair.visible and r.speed > 5.0, "rider": r})
+	for k in all.size():
+		var c: Dictionary = all[(_turn + k) % all.size()]
+		var far: float = (c.space as Node3D).position.distance_to(_eye * Vector3(1, 0, 1))
+		if c.on and far < (55.0 if c.has("ahead") else 30.0) and far > 3.5 and (c.arm == null or c.arm.can_aim()):
+			_turn = (_turn + k + 1) % all.size()
+			return c
+	return {}
+
+
+func _fire(c: Dictionary, player_s: float) -> void:
+	var at: Vector3 = c.arm.muzzle() if c.arm != null else (c.rider.gun as Node3D).transform * (c.rider.tip as Vector3)
+	if c.arm != null:
+		c.arm.kick = 1.0
+	at = (c.space as Node3D).transform * at
+	for f in _flash:
+		(f[0] as Node3D).position = at
+		f[1] = 0.06
+		(f[0] as Node3D).visible = true
+	var heard: bool = false
+	if not _voices.is_empty():
+		var v: AudioStreamPlayer3D = _voices[shots.size() % _voices.size()]
+		v.stream = load(SHOTS[c.sound]) if Ep2Extras.has(SHOTS[c.sound]) else null
+		v.pitch_scale = 0.82 if c.sound == "sharps" else 1.0
+		v.position = at
+		heard = v.stream != null
+		if heard and v.is_inside_tree():
+			v.play()
+	shots.append([c.name, player_s, heard])
+
+
+func _build_effects() -> void:
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.78, 0.42)
+	light.light_energy = 3.0
+	light.omni_range = 5.0
+	var ball := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.09
+	mesh.height = 0.18
+	mesh.radial_segments = 8
+	mesh.rings = 4
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = Color(1.0, 0.84, 0.5)
+	mesh.material = glow
+	ball.mesh = mesh
+	ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for n in [light, ball]:
+		n.visible = false
+		add_child(n)
+		_flash.append([n, 0.0])
+	for i in 3:
+		var v := AudioStreamPlayer3D.new()
+		v.bus = "SFX"
+		v.unit_size = 9.0
+		v.max_distance = 140.0
+		v.volume_db = -7.0
+		add_child(v)
+		_voices.append(v)
+
+
 ## Guard scans have a gun baked across their chests. Trim its projecting
 ## geometry in bind space on private surfaces, before the riding pose.
-func _dress(man: Ep2TownFolk, i: int) -> void:
+func _dress(man: Ep2TownFolk, model_name: String) -> void:
+	if not GUARD_CUT.has(model_name):
+		return
+	var cut: Array = GUARD_CUT[model_name]
+
 	for mi in man.model.find_children("*", "MeshInstance3D", true, false):
 		var source: Mesh = mi.mesh
 		if source == null or source.get_aabb().size.y < 1.4:
 			continue
 		var arrays := source.surface_get_arrays(0)
 		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var legs: Dictionary = _leg_binds(man, mi) if weights.size() == vertices.size() * 4 and model_name != "elite_outlaw" else {}
 		var colors := PackedColorArray()
 		var keep := PackedByteArray()
-		for v in vertices:
-			var trim := (i == 0 and v.z > 0.115 and v.y < 1.35) or (i == 1 and v.z > 0.09 and v.y > 1.09)
-			keep.append(0 if trim else 1)
+		for k in vertices.size():
+			if k % 512 == 0 and Ep2Slice.due(): await Ep2Slice.next()
+			var v: Vector3 = vertices[k]
+			keep.append(0 if v.z > float(cut[0]) and v.y > float(cut[1]) and v.y < float(cut[2]) else 1)
 			var shade := Color.WHITE
-			if v.y > 1.665 and i != 1:
-				shade = Color(0.055, 0.05, 0.045)
-			elif v.y < 1.47:
-				shade = [Color(0.45, 0.42, 0.39), Color(0.32, 0.36, 0.45), Color(0.28, 0.23, 0.22)][i]
+			if v.y < 1.47 and v.y > float(cut[4]):
+				shade = cut[3]
+			elif v.y > 1.665 and model_name == "elite_outlaw":
+				shade = BLACK_FELT
 			colors.append(shade)
+			if legs.is_empty() or v.y > 0.95:
+				continue
+			var pinned: float = 0.0
+			for n in 4:
+				if bones[k * 4 + n] == int(legs.Hips):
+					pinned += weights[k * 4 + n]
+			if pinned < 0.5:
+				continue
+			var leg: Array = _leg_weights(v)
+			for n in 4:
+				bones[k * 4 + n] = int(legs[leg[n][0]])
+				weights[k * 4 + n] = leg[n][1]
 		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 		var clean := PackedInt32Array()
 		for j in range(0, indices.size(), 3):
@@ -145,12 +505,40 @@ func _dress(man: Ep2TownFolk, i: int) -> void:
 				clean.append(indices[j+2])
 		arrays[Mesh.ARRAY_INDEX] = clean
 		arrays[Mesh.ARRAY_COLOR] = colors
+		arrays[Mesh.ARRAY_BONES] = bones
+		arrays[Mesh.ARRAY_WEIGHTS] = weights
 		var body := ArrayMesh.new()
 		body.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		var mat := source.surface_get_material(0).duplicate() as BaseMaterial3D
 		mat.vertex_color_use_as_albedo = true
 		body.surface_set_material(0, mat)
 		mi.mesh = body
+
+
+## The standing guards' legs are all pinned to the hips. In the saddle each thigh, shin and boot has to go with its own bone.
+## Bone name -> its place in the mesh's skin.
+func _leg_binds(man: Ep2TownFolk, mi: MeshInstance3D) -> Dictionary:
+	var skel := man.model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var out: Dictionary = {}
+	for i in (mi.skin.get_bind_count() if mi.skin != null else 0):
+		var bone: int = mi.skin.get_bind_bone(i)
+		var bone_name: String = String(mi.skin.get_bind_name(i)) if bone < 0 else skel.get_bone_name(bone)
+		if bone_name in ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot"]:
+			out[bone_name] = i
+	return out if out.size() == 7 else {}
+
+
+## Four [bone, share] for a point of a standing man's legs: hip joint at 0.91 m, knee at 0.51, ankle at 0.09. The skirt of his coat
+## spreads over both thighs.
+static func _leg_weights(v: Vector3) -> Array:
+	var hips: float = smoothstep(0.80, 0.95, v.y)
+	if v.y > 0.62:
+		var left: float = smoothstep(-0.05, 0.05, v.x)
+		return [["Hips", hips], ["LeftUpLeg", (1.0 - hips) * left], ["RightUpLeg", (1.0 - hips) * (1.0 - left)], ["Hips", 0.0]]
+	var side: String = "Left" if v.x > 0.0 else "Right"
+	var thigh: float = smoothstep(0.44, 0.58, v.y)
+	var boot: float = 1.0 - smoothstep(0.06, 0.15, v.y)
+	return [[side + "UpLeg", thigh], [side + "Leg", (1.0 - thigh) * (1.0 - boot)], [side + "Foot", (1.0 - thigh) * boot], ["Hips", 0.0]]
 
 
 func _hat(pair: Node3D) -> Node3D:
