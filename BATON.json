@@ -17,7 +17,8 @@
           "claude/hammer-chase-variety-20270102",
           "c8ffa77355f95d2015dbc25cdabd86ebdbec2e90"
         ]
-      ]
+      ],
+      "retried": true
     },
     "landed": {
       "sha": "c24d55e0f503a63dcfc0aabe5f3665aa5ad2f4fc",
