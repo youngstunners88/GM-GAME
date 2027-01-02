@@ -11,7 +11,155 @@ const POOL_WET: Color = Color(0.44, 0.009, 0.013, 0.90)
 const POOL_DRY: Color = Color(0.26, 0.005, 0.008, 0.96)
 const DRY_SECONDS: float = 20.0
 
+const BODY := preload("res://src/episode2/fx/ep2_body_strike.gd")
+const IMPACT := preload("res://src/episode2/actors/ep2_impact_pose.gd")
+## kind -> [bend it gives the trunk (radians), the wound's width and height against a round's stain].
+const BLOWS: Dictionary = {
+	"round": [0.46, Vector2(1.0, 1.0)],
+	"heavy": [0.68, Vector2(1.35, 1.35)],
+	"arrow": [0.28, Vector2(0.75, 0.75)],
+	"axe": [0.80, Vector2(1.05, 1.55)],
+}
+const STAIN := 0.15                           # metres across at size 1
+const LIMB_STAIN := 0.10                      # the widest a stain is on a limb, so it stays on the skin
+const MAX_WOUNDS := 8                         # stains one body wears
+
 static var _splat: ImageTexture = null
+
+
+## One blow landing on a body: blood leaves the skin where it was struck, the wound stays there and moves with that bone, and the body
+## gives way along `dir`. `at` may be anywhere on the line. Returns {"point", "normal", "bone", "skel"}, or {} for a rigid figure.
+static func wound(fx: Node3D, body: Node3D, at: Vector3, dir: Vector3, size: float = 1.0, kind: String = "round", react: bool = true) -> Dictionary:
+	var blow: Array = BLOWS.get(kind, BLOWS["round"])
+	var line: Vector3 = dir.normalized() if dir.length_squared() > 1e-8 else Vector3.FORWARD
+	var hit: Dictionary = BODY.find(body, at, line)
+	var folk: Ep2TownFolk = _folk_of(body)
+	if folk != null:
+		folk.struck(line)
+	if hit.is_empty():
+		spurt(fx, at, (-line + Vector3.UP * 0.3), size)
+		if is_instance_valid(body):
+			stain(body, at, -line, size)
+		if react and folk != null and not folk.dead:
+			folk.reel()
+		return {}
+	var point: Vector3 = hit["point"]
+	var normal: Vector3 = hit["normal"]
+	var skel: Skeleton3D = hit["skel"]
+	spurt(fx, point + normal * 0.01, normal * 0.8 - line * 0.4 + Vector3.UP * 0.15, size)
+	var worn: Array = skel.get_meta("wounds", []).filter(func(w: Variant) -> bool: return is_instance_valid(w))
+	var trunk: bool = IMPACT._is(skel, int(hit["bone"]), IMPACT.TRUNK) or IMPACT._is(skel, int(hit["bone"]), IMPACT.ROOTS)
+	var across: float = STAIN * maxf(size, 0.1)
+	var shape: Vector2 = (blow[1] as Vector2) * (across if trunk else minf(across, LIMB_STAIN))
+	var mark: Node3D = _wound_mark(skel, int(hit["bone"]), point, normal, shape, kind == "axe")
+	worn.append(mark)
+	_spatter(mark, body, hit, line, shape.y)
+	while worn.size() > MAX_WOUNDS:
+		(worn.pop_front() as Node).queue_free()
+	skel.set_meta("wounds", worn)
+	if react:
+		IMPACT.strike(skel, int(hit["bone"]), point, line, float(blow[0]))
+	return hit
+
+
+const SPATTER := 5                            # small spots round a wound
+
+## Spots of blood round the wound, each on the skin where it landed.
+static func _spatter(hold: Node3D, body: Node3D, hit: Dictionary, line: Vector3, reach: float) -> void:
+	var across: Vector3 = line.cross(Vector3.UP if absf(line.y) < 0.9 else Vector3.RIGHT).normalized()
+	var up: Vector3 = across.cross(line)
+	for k in SPATTER:
+		var a: float = randf() * TAU
+		var off: Vector3 = (across * cos(a) + up * sin(a)) * reach * randf_range(0.55, 1.15)
+		var spot: Dictionary = BODY.find(body, (hit["point"] as Vector3) + off, line)
+		if spot.is_empty() or int(spot["bone"]) != int(hit["bone"]) or (spot["point"] as Vector3).distance_to(hit["point"]) > reach * 1.6:
+			continue
+		var mark := MeshInstance3D.new()
+		mark.name = "BloodSpot"
+		var quad := QuadMesh.new()
+		quad.size = Vector2(1.0, randf_range(1.0, 1.7)) * reach * randf_range(0.10, 0.26)
+		mark.mesh = quad
+		mark.material_override = _wound_material(STAIN_WET, k % WOUND_SHAPES)
+		mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		hold.add_child(mark)
+		mark.transform = _bone_world(hit["skel"], int(hit["bone"])).affine_inverse() \
+			* Transform3D(_quad_basis(spot["normal"]), (spot["point"] as Vector3) + (spot["normal"] as Vector3) * 0.005)
+
+
+const WOUND_SHAPES := 4
+static var _wound_tex: Array = []
+
+static func _wound_material(color: Color, shape: int) -> StandardMaterial3D:
+	while _wound_tex.size() < WOUND_SHAPES:
+		_wound_tex.append(_wound_texture(_wound_tex.size()))
+	var mat: StandardMaterial3D = _splat_material(color, 0.25)
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	mat.metallic_specular = 0.6
+	mat.albedo_texture = _wound_tex[shape]
+	return mat
+
+
+## A soaked patch: thick in the middle, its edge broken by noise, with two or three runs going down from it.
+static func _wound_texture(shape: int) -> ImageTexture:
+	var n: int = 96
+	var img := Image.create(n, n, true, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = 311 + shape * 37
+	noise.frequency = 0.035
+	noise.fractal_octaves = 3
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77 + shape
+	var runs: Array = []
+	for i in 2 + shape % 2:
+		runs.append([rng.randf_range(-0.30, 0.30), rng.randf_range(0.45, 0.92), rng.randf_range(0.035, 0.065)])
+	for y in n:
+		for x in n:
+			var p := Vector2((x + 0.5) / n * 2.0 - 1.0, (y + 0.5) / n * 2.0 - 1.0)
+			var c: Vector2 = p + Vector2(0.0, 0.18)
+			var body: float = 0.50 + 0.42 * noise.get_noise_2d(x, y) - c.length()
+			var wet: float = clampf(body * 7.0, 0.0, 1.0)
+			for r in runs:
+				var along: float = clampf((p.y + 0.15) / (float(r[1]) + 0.15), 0.0, 1.0)
+				if p.y > -0.15 and p.y < float(r[1]):
+					var wide: float = float(r[2]) * (1.25 - 0.75 * along) + 0.012 * noise.get_noise_2d(x * 3.0, y)
+					wet = maxf(wet, clampf((wide - absf(p.x - float(r[0]) - 0.03 * sin(p.y * 7.0))) * 40.0, 0.0, 1.0))
+				var drop: float = p.distance_to(Vector2(float(r[0]) + 0.03 * sin(float(r[1]) * 7.0), float(r[1])))
+				wet = maxf(wet, clampf((float(r[2]) * 0.8 - drop) * 30.0, 0.0, 1.0))
+			var dark: float = lerpf(1.0, 0.55, clampf(body * 2.2, 0.0, 1.0)) + 0.18 * noise.get_noise_2d(x * 2.0 + 90.0, y * 2.0)
+			img.set_pixel(x, y, Color(dark, dark, dark, wet * 0.95))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+static func _folk_of(body: Node) -> Ep2TownFolk:
+	while body != null and not body is Ep2TownFolk:
+		body = body.get_parent()
+	return body as Ep2TownFolk
+
+
+## The stain and, in the middle of it, the hole of a round or the cut of the axe, fixed to the struck bone.
+static func _wound_mark(skel: Skeleton3D, bone: int, at: Vector3, n: Vector3, shape: Vector2, cut: bool) -> Node3D:
+	var hold := BoneAttachment3D.new()
+	hold.name = "StruckWound"
+	skel.add_child(hold)
+	hold.bone_name = skel.get_bone_name(bone)
+	var into: Transform3D = _bone_world(skel, bone).affine_inverse()
+	for layer in 2:
+		var mark := MeshInstance3D.new()
+		mark.name = "BloodStain" if layer == 0 else "WoundHole"
+		var quad := QuadMesh.new()
+		quad.size = shape if layer == 0 else (Vector2(shape.x * 0.22, shape.y * 0.72) if cut else Vector2.ONE * shape.x * 0.24)
+		mark.mesh = quad
+		mark.material_override = _wound_material(STAIN_WET, randi() % WOUND_SHAPES) if layer == 0 else _splat_material(Color(0.07, 0.004, 0.006, 0.96), 0.30)
+		mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		hold.add_child(mark)
+		mark.transform = into * Transform3D(_quad_basis(n) * Basis(Vector3.BACK, 0.45 if cut and layer == 1 else 0.0), at + n * 0.006)
+		if layer == 1:
+			mark.material_override.render_priority = 1
+			mark.translate_object_local(Vector3(0.0, 0.0, 0.002))
+		elif mark.is_inside_tree():
+			mark.create_tween().tween_property(mark.material_override, "albedo_color", STAIN_DRY, DRY_SECONDS)
+	return hold
 
 
 ## A one-shot spurt of small dark-red droplets and a faint mist. The root frees itself

@@ -98,6 +98,7 @@ static func wear_his(horse: Node3D, armory: Ep2ArmoryState) -> void:
 		blood = Ep2HorseWound.of(horse)
 	if blood != null:
 		blood.wear(armory.horse_wounds, armory.horse_dressed)
+	(load("res://src/episode2/actors/ep2_horse_pain.gd") as GDScript).lame(horse, armory.horse_wounds)
 
 
 static func coat_of(horse: Node) -> String:

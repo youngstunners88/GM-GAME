@@ -2496,7 +2496,7 @@ func _bull_fire_at(br: Ep2BearBrain, hit_chance: float = 0.55) -> bool:
 		var past: Vector3 = target + wide * 0.9 + line * 9.0
 		past.y = 0.02
 		_tracer(muzzle, past)
-		_mark_floor(muzzle, (past - muzzle).normalized(), SHOT_REACH)
+		_mark_floor(muzzle, (past - muzzle).normalized(), SHOT_REACH, "round")
 	_noise(_bull.position, SHOT_HEARING, "bull_shot")
 	return true
 
@@ -2513,7 +2513,7 @@ func _tick_bull_rounds(delta: float) -> void:
 			continue
 		var wound: Vector3 = shot[2]
 		var at: Vector3 = _bear_chest(br) + wound
-		_bear_blood(br, at, -wound.normalized(), wound.normalized())
+		_bear_blood(br, at, -wound.normalized())
 		_sfx3d("ep2_bear_hit", at, 0.0, float(br.p.get("pitch", 1.0)), BEAR_CRY_R)
 		if br.take_hit(_bull.position, "bull"):
 			_claim_kill(br)
@@ -2574,19 +2574,14 @@ func _tracer(from: Vector3, to: Vector3) -> void:
 	_flashes.append([n, BULL_TRACER_S])
 
 
-func _bear_blood(br: Ep2BearBrain, at: Vector3, shot_dir: Vector3, normal: Vector3 = Vector3.ZERO) -> void:
+## The blow lands on the bear: blood and the wound where it struck him, and his body gives way along it.
+func _bear_blood(br: Ep2BearBrain, at: Vector3, shot_dir: Vector3, kind: String = "round") -> void:
 	if br == null or br.actor == null or _visuals == null:
 		return
 	var d: Vector3 = shot_dir.normalized() if shot_dir.length_squared() > 0.000001 else Vector3.FORWARD
-	var n: Vector3 = normal if normal.length_squared() > 0.000001 else -d
 	var size: float = clampf(br.actor.height_m / 1.8, 0.9, 1.6)
-	BLOOD_FX.spurt(attempt_fx_root(), at, d, size)
-	var stains: int = int(br.get_meta("blood_stains", 0))
-	if stains >= 4:
-		return
-	br.set_meta("blood_stains", stains + 1)
-	var body: Node3D = br.actor.model if br.actor.model != null else br.actor
-	BLOOD_FX.stain(body, at, n.normalized(), size)
+	BLOOD_FX.wound(attempt_fx_root(), br.actor, at, d, size, kind)
+	br.struck(d, kind)
 
 
 func _tick_flashes(delta: float) -> void:
@@ -2911,8 +2906,7 @@ func _on_player_shot() -> void:
 	if hit != null:
 		var was_alive: bool = not hit.is_dead()
 		var wound: Vector3 = hit_info["point"]
-		var wound_normal: Vector3 = hit_info["normal"]
-		_bear_blood(hit, wound, dir, wound_normal)
+		_bear_blood(hit, wound, dir, _blow_kind())
 		var killed: bool = hit.take_hit(eye, "player")
 		if was_alive:
 			_bear_hit_tally(killed)
@@ -2925,10 +2919,36 @@ func _on_player_shot() -> void:
 
 
 ## The forest floor (y = 0) where the line meets it, unless a trunk takes the round first.
-func _mark_floor(eye: Vector3, dir: Vector3, reach: float) -> void:
+func _mark_floor(eye: Vector3, dir: Vector3, reach: float, kind: String = "") -> void:
 	var p: Variant = IMPACTS.ground_point(eye, dir, 0.0, reach)
+	if _mark_trunk(eye, dir, reach if p == null else eye.distance_to(p), kind):
+		return
 	if p != null and not _ray_tree_blocked(eye, dir, eye.distance_to(p), 0.0, 0.0):
 		_impact_ground(eye, dir, reach, "dirt")
+
+
+## The first trunk, log or rock on the line within `reach` takes the blow where it meets it. False when nothing stood there.
+func _mark_trunk(eye: Vector3, dir: Vector3, reach: float, kind: String = "") -> bool:
+	var best: Dictionary = {}
+	for mmi in _plantings:
+		if not is_instance_valid(mmi) or str(_plantings[mmi][0]) != "Trunk":
+			continue
+		var node: MultiMeshInstance3D = mmi
+		var hit: Dictionary = TRUNKS.on_line(node.multimesh.mesh, _plantings[mmi][1], node.global_transform, eye, dir, float(best.get("t", reach)))
+		if not hit.is_empty():
+			best = hit
+	var solid: float = shot_line.first_solid(eye, dir, float(best.get("t", reach)))
+	if solid < INF:
+		var at: Vector3 = eye + dir * solid
+		if shot_line.first_label(eye, dir, reach) == "Snag":
+			_chip_timber({"point": at, "normal": -dir}, dir, kind)
+		else:
+			IMPACTS.hit(attempt_fx_root(), at, -dir, "stone", 1.7 if kind == "axe" or _melee else 1.0)
+		return true
+	if best.is_empty():
+		return false
+	_chip_timber(best, dir, kind)
+	return true
 
 
 ## A landed pickaxe swing: the bear in front of him within the pick's reach takes it like a round (the same wound, blood, tally and brain reaction),
@@ -2952,7 +2972,7 @@ func _on_pickaxe_hit() -> void:
 		_mark_floor(eye, dir, shot_reach(170.0))     # a swing at the ground gouges it
 		return
 	var was_alive: bool = not hit.is_dead()
-	_bear_blood(hit, hit_info["point"], dir, hit_info["normal"])
+	_bear_blood(hit, hit_info["point"], _swing_force(dir), "axe")
 	var killed: bool = hit.take_pick_hit(eye, "player")
 	if was_alive:
 		_bear_hit_tally(killed)
@@ -3204,8 +3224,7 @@ func _tick_player_arrows(delta: float) -> void:
 		if hit != null:
 			var was_alive: bool = not hit.is_dead()
 			var wound: Vector3 = hit_info["point"]
-			var wound_normal: Vector3 = hit_info["normal"]
-			_bear_blood(hit, wound, travel.normalized(), wound_normal)
+			_bear_blood(hit, wound, travel.normalized(), "arrow")
 			var killed: bool = hit.take_hit(before, "player")
 			if was_alive:
 				_bear_hit_tally(killed)

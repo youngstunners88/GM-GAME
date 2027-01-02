@@ -649,6 +649,50 @@ func _checkpoint_restore() -> void:
 	Ep2Stride.rest_fully()
 
 
+## What the weapon in his hands does to a body (Ep2BloodFx.BLOWS).
+func _blow_kind() -> String:
+	if _melee:
+		return "axe"
+	return "heavy" if armory != null and armory.equipped == Ep2ArmoryState.BUFF else "round"
+
+
+## The way the pick drives what it strikes: into it along `dir`, and along the cut he is making (down, across, or back across).
+func _swing_force(dir: Vector3) -> Vector3:
+	if _vm == null or dir.length_squared() < 1e-8:
+		return dir
+	var ahead: Vector3 = dir.normalized()
+	var right: Vector3 = ahead.cross(Vector3.UP).normalized()
+	var cut: Vector2 = Ep2Viewmodel.swing_way(_vm.pick_combo)
+	return (ahead * 0.75 + right * cut.x + right.cross(ahead) * cut.y * 0.45).normalized()
+
+
+## The weapon in his hands strikes timber at `point`: it is chipped there. `hit` is Ep2TrunkStrike's or a ray's {"point", "normal", "bend"}.
+func _chip_timber(hit: Dictionary, dir: Vector3, kind: String = "") -> void:
+	if kind == "":
+		kind = _blow_kind()
+	IMPACTS.chip(attempt_fx_root(), hit["point"], hit["normal"], kind, _swing_force(dir) if kind == "axe" else Vector3.ZERO, float(hit.get("bend", 0.0)))
+	if _wood_sound == null and ResourceLoader.exists(WOOD_SOUND):
+		_wood_sound = load(WOOD_SOUND)
+	if _wood_sound == null or not is_inside_tree():
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.stream = _wood_sound
+	p.bus = "SFX"
+	p.unit_size = 9.0
+	p.max_distance = 80.0
+	p.volume_db = -3.0 if kind == "axe" else -6.0
+	p.pitch_scale = randf_range(0.82, 0.98) if kind == "axe" else randf_range(0.98, 1.15)
+	attempt_fx_root().add_child(p)
+	p.global_position = hit["point"]
+	p.finished.connect(p.queue_free)
+	p.play()
+
+
+const WOOD_SOUND := "res://src/episode2/extras/audio/town/wood_splinter.wav"
+const TRUNKS := preload("res://src/episode2/fx/ep2_trunk_strike.gd")
+var _wood_sound: AudioStream = null
+
+
 func _impact_ground(eye: Vector3, dir: Vector3, reach: float, surface: String, floor_y: float = 0.0) -> bool:
 	var p: Variant = IMPACTS.ground_point(eye, dir, floor_y, reach)
 	if p == null:

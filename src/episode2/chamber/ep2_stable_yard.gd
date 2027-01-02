@@ -587,6 +587,9 @@ func _on_horse_died(_at: Vector3, index: int) -> void:
 	_dead_horses[horse.get_instance_id()] = true
 	horse.set_meta("law_dead", true)
 	GameManager.note_dead_horse("yard:" + horse.name)
+	var pain: Node = PAIN.of(horse)
+	if pain != null:
+		pain.drop()
 	if index < _horse_anims.size():
 		(_horse_anims[index] as AnimationPlayer).speed_scale = 0.0
 	# Dude's seat is worked out from this same horse, so he comes off before it starts to go over.
@@ -598,6 +601,31 @@ func _on_horse_died(_at: Vector3, index: int) -> void:
 	if index == _drink_horse:
 		_drink_left = 0.0
 		_drink_next = _time + 22.0
+
+
+const PAIN := preload("res://src/episode2/actors/ep2_horse_pain.gd")
+
+## Shot and still on its feet: it runs from `from` inside what the town's ground lets it, unless somebody has it in hand.
+func horse_shot(horse: Node3D, pain: Node, from: Vector3, open: Callable) -> void:
+	var i: int = horses.find(horse)
+	if i < 0 or pain == null or not _horse_alive(i):
+		return
+	_sfx3d("horse_whinny", horse.position + Vector3(0, 1.5, 0), -1.0, 60.0)
+	var held: bool = (i == 0 and _ride_state != "") or i == _rail_horse or (work != null and work.has(i))
+	if not held:
+		if i == _drink_horse:
+			_drink_left = 0.0
+		pain.bolt(from, open, 16.0, 5.0)
+
+
+## True while `horse` is running from a shot, or has run and stands where it stopped.
+func _bolted(horse: Node3D) -> bool:
+	var pain: Node = PAIN.of(horse)
+	return pain != null and pain.flight != 0
+
+
+func rows_of(horse: Node3D) -> Array:
+	return _solids.filter(func(e: Array) -> bool: return e[0] == horse).map(func(e: Array) -> Array: return e[1])
 
 
 func _remove_solid(node: Node3D) -> void:
@@ -1284,7 +1312,7 @@ func _tick_walking_horse() -> void:
 		if horse.name != WALKING_HORSE: continue
 		if _dead_horses.has(horse.get_instance_id()): return
 		var walker: int = horses.find(horse)
-		if walker == _rail_horse or _leads.has(walker) or walker == _chosen_horse: return     # led to the rail: it stands there now
+		if walker == _rail_horse or _leads.has(walker) or walker == _chosen_horse or _bolted(horse): return     # led to the rail: it stands there now
 		# up the lane, about, down the lane, about
 		var leg: float = 4.0 / WALKER_SPEED + WALKER_TURN
 		var t: float = fposmod(_time, leg * 2.0)
@@ -1317,7 +1345,7 @@ func _tick_drink(delta: float, quiet: bool) -> void:
 
 
 func _can_drink(i: int) -> bool:
-	return _horse_alive(i) and i != _rail_horse and not is_taken(i) and not _leads.has(i)
+	return _horse_alive(i) and i != _rail_horse and not is_taken(i) and not _leads.has(i) and not _bolted(horses[i])
 
 
 ## Head down while it is this horse's turn, up when it is over, mounted or shot; each swallow rings the water.

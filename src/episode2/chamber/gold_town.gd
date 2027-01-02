@@ -3966,9 +3966,7 @@ func _on_player_shot() -> void:
 			outward = -dir
 		outward = outward.normalized()
 		var wound: Vector3 = axis_hit + outward * 0.18
-		BLOOD_FX.spurt(_visuals, wound, dir)
-		var body: Node3D = _opp.model if _opp.model != null else _opp
-		BLOOD_FX.stain(body, wound, outward)
+		BLOOD_FX.wound(_visuals, _opp, wound, dir, 1.0, _blow_kind())
 		_opp.corpse_pool = false                  # the draw pours its own pool (_opp_pool)
 		_opp.fall_dead()
 		_opp.hold_clip("Fall")                    # B7: his arms fly up as he goes over; the Borchardt leaves his hand
