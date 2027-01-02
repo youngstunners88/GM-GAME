@@ -48,6 +48,7 @@ var _surface_environment: Environment = null
 var _surface_sun: DirectionalLight3D = null
 var _mine_environment: Environment = null
 var _surface_daylight := false
+var _vista: Node3D = null
 var _vista_trees: Array = []
 var _trees_cast: bool = true
 const LEVER_POS := Vector3(-1.42, 1.15, 0.35)
@@ -623,6 +624,7 @@ func _surface_outside() -> void:
 	vista.name = "SurfaceWoods"
 	vista.position = SURFACE_OFFSET
 	_visuals.add_child(vista)
+	_vista = vista
 	_vista_trees = vista.find_children("*", "MultiMeshInstance3D", true, false).filter(
 		func(t: Node) -> bool: return (t as MultiMeshInstance3D).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
 	_surface_environment = source._env_node.environment
@@ -660,9 +662,14 @@ func _tree_shadows(cast: bool) -> void:
 		(tree as MultiMeshInstance3D).cast_shadow = mode
 
 
+## Below this height the shaft's walls hide the whole wood from every place in the cage, so it is not drawn.
+const WOOD_SEEN_Y := 10.0
+
 func _surface_light() -> void:
 	if _surface_environment == null:
 		return
+	if _vista != null:
+		_vista.visible = _cage_y >= WOOD_SEEN_Y or is_prebuilding()
 	var k: float = smoothstep(TOP_Y - SURFACE_BLEND_M, TOP_Y - 0.25, _cage_y)
 	_tree_shadows(k >= SURFACE_TAKEN or is_prebuilding())
 	_sun.shadow_enabled = k < SURFACE_TAKEN
