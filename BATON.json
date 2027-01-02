@@ -17,7 +17,8 @@
           "claude/station-cemetery-20270102",
           "a734a38d8d00847d551349d74980de4286ff1ab7"
         ]
-      ]
+      ],
+      "retried": true
     },
     "landed": {
       "sha": "4b057b99965ec37c36d57a51783c8d58c7c7c021",
