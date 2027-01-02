@@ -1710,13 +1710,6 @@
       "state": "working",
       "at": 1798858885.8975804
     },
-    "claude/gifted-keller-3mh1ra": {
-      "brief": "Task: the big Jack Hammer billboard in the Armory Gatling yard must take visible damage from Lil Blunt's rifles/long guns, not only the Gatling (founder 2027-01-02). Context: Ep2GatlingPost billboard kind, wanted_billboard.gd; rifle shots never reach it. Constraints: same holes/damage states, shared counters, no change to Gatling. Done: test fires each rifle through the player path and sees holes; one picture.",
-      "holder": "acct-9e9d83",
-      "session": "abb40e01-e486-58cf-8f1e-c3cc56c33cfd",
-      "state": "working",
-      "at": 1798858949.539721
-    },
     "claude/youthful-wright-3014ev": {
       "brief": "Task: (1) replace the clay-looking forest bird (Ep2Wildlife: a capsule and two quads) with a realistic, feathered, jointed bird with believable flight, and sweep Episode 2 for other creatures still made of primitives; (2) tree/prop shadows that vanish and then appear fully as he walks up, after the woods, above all on the walk to Dude. Context: founder note 2027-01-02. src/episode2/chamber/ep2_wildlife.gd, ep2_stable_yard.gd (_build_trees), gold_town.gd _step_light, Ep2GoldTown.apply_desert_grade, woods_quad.gd _sun. Constraints: streamed pack budget, web renderer gl_compatibility non-threaded, before/after captures, shadow cost measured. Done: a gate that fails on the old game for birds and for shadows, captures seen, ship.py ready.",
       "holder": "acct-9e9d83",
