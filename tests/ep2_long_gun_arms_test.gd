@@ -4,7 +4,7 @@ extends Node
 ## Run: godot --headless --path . res://tests/ep2_long_gun_arms_test.tscn -> "EP2_LONG_GUN_ARMS: ALL PASS"
 const ARMS := {Ep2ArmoryState.WIN: 1, Ep2ArmoryState.SHOT: 1, Ep2ArmoryState.MP18: 1, Ep2ArmoryState.TOMMY: 2}
 ## The bracer's inside radius on each arm, measured on the scan (model metres).
-const BRACER := {Ep2ArmoryState.WIN: [0.091], Ep2ArmoryState.SHOT: [0.082], Ep2ArmoryState.MP18: [0.068], Ep2ArmoryState.TOMMY: [0.065, 0.047]}
+const BRACER := {Ep2ArmoryState.WIN: [0.091], Ep2ArmoryState.SHOT: [0.082], Ep2ArmoryState.MP18: [0.068], Ep2ArmoryState.TOMMY: [0.065, 0.057]}
 const WIDEST := 21.0 / 9.0
 var failures: int = 0
 var checks: int = 0

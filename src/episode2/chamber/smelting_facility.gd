@@ -2464,6 +2464,8 @@ func _enter_fps() -> void:
 		_build_muzzle_flash()
 		_rifle_sight_height()                 # measure the sights BEFORE the hands are added (they must not count)
 		Ep2ViewHands.attach(_rifle_node)
+		_rifle_node.scale = Vector3.ONE * VM_SCALE * Ep2Viewmodel.reach(_rifle_node)
+		_rifle_node.position = VM_HIP_POS * Ep2Viewmodel.reach(_rifle_node)
 	if _fps_hud == null:
 		_fps_hud = CanvasLayer.new()
 		_fps_hud.layer = 12
@@ -2666,9 +2668,9 @@ func _animate_fps(delta: float) -> void:
 		rot.z += -0.55
 		rot.x += 0.28
 		pos += Vector3(-0.05, -0.05 - 0.02 * tap, 0.04)
-	var piv: Vector3 = Vector3(_rifle_node.get_meta("arm_pivot", Vector3.ZERO)) * _rifle_node.scale.x
+	var piv: Vector3 = Vector3(_rifle_node.get_meta("arm_pivot", Vector3.ZERO)) * VM_SCALE
 	pos += Basis.from_euler(rot_hold) * piv - Basis.from_euler(rot) * piv
-	_rifle_node.position = pos
+	_rifle_node.position = pos * Ep2Viewmodel.reach(_rifle_node)
 	_rifle_node.rotation = rot
 
 

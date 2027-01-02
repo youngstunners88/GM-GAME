@@ -485,8 +485,8 @@ const SCAN_ARMS := {
 		"along": Vector3(0.56, -0.74, -0.37), "size": 0.57}],
 	Ep2ArmoryState.TOMMY: [{"cuff": Vector3(0.011, -0.110, 0.082), "cuff_r": 0.041, "mouth": Vector3(0.091, -0.193, 0.064), "mouth_r": 0.058,
 		"along": Vector3(0.714, -0.681, -0.162), "size": 0.58, "bracer": Vector3(0.091, -0.193, 0.064), "bracer_size": 0.58, "left": true},
-		{"cuff": Vector3(-0.078, -0.094, -0.217), "cuff_r": 0.033, "mouth": Vector3(-0.080, -0.107, -0.282), "mouth_r": 0.040,
-		"along": Vector3(-0.016, -0.218, -0.976), "size": 0.46, "bracer": Vector3(-0.081, -0.115, -0.317), "bracer_size": 0.48, "left": false}],
+		{"cuff": Vector3(-0.084, -0.095, -0.233), "cuff_r": 0.040, "mouth": Vector3(-0.087, -0.111, -0.311), "mouth_r": 0.048,
+		"along": Vector3(-0.016, -0.218, -0.976), "size": 0.556, "bracer": Vector3(-0.088, -0.120, -0.354), "bracer_size": 0.58, "left": false}],
 	Ep2ArmoryState.PICK: [{"cuff": Vector3(0.261, 0.177, -0.036), "cuff_r": 0.050, "mouth": Vector3(0.343, 0.141, -0.046), "mouth_r": 0.058,
 		"along": Vector3(0.85, -0.51, -0.14), "size": 0.57}],
 }

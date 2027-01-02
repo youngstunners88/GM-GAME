@@ -1,6 +1,7 @@
 extends Node
 ## His hold on the guns, measured in centimetres of his own hand. The Borchardt: first finger inside the trigger guard, palm on the wood, web of
 ## the hand under the frame, the wood showing below his little finger, nothing of another gun in the fist, front sight at the crosshair.
+## Every gun: each bracer and forearm is as big, in metres before his eye, as the ones he holds the Borchardt with.
 ## Run: godot --headless --path . res://tests/ep2_held_grip_test.tscn -> "EP2_HELD_GRIP: ALL PASS"
 ## Measured on borchardt_c93.glb, in its own frame: the trigger's face, the middle of the guard's opening, the wood's centre line, the underside
 ## of the frame behind the grip, the butt and the front sight's tip.
@@ -13,6 +14,7 @@ const BUTT := Vector3(0.0, -0.165, -0.006)
 const FRONT_SIGHT := Vector3(0.0, 0.0234, 0.212)
 ## The underside of his little finger, in the glove's own frame.
 const LITTLE_FINGER := Vector3(-0.09, 0.150, 0.03)
+const SAME_SIZE := 0.05
 var failures: int = 0
 var checks: int = 0
 
@@ -27,6 +29,7 @@ func check(label: String, ok: bool, detail: String = "") -> void:
 func _ready() -> void:
 	if Ep2ArmoryGunView.meshy(Ep2ArmoryState.BORCH) and Ep2Extras.has(Ep2Extras.GUN_HAND):
 		_borchardt()
+		_one_size()
 	else:
 		check("the Borchardt and his glove are in the pack", false)
 	print("EP2_HELD_GRIP: ALL PASS (%d checks)" % checks if failures == 0 else "EP2_HELD_GRIP: %d FAIL of %d checks" % [failures, checks])
@@ -79,3 +82,76 @@ func _borchardt() -> void:
 	var seen: Vector3 = Basis(Vector3.UP, PI) * (gun.global_transform * FRONT_SIGHT - eye) * Ep2Viewmodel.VM_SCALE - Vector3(0.0, Ep2Viewmodel.VM_ADS_SIGHT_DROP, 0.0)
 	var off := Vector2(rad_to_deg(atan2(seen.x, -seen.z)), rad_to_deg(atan2(seen.y, -seen.z)))
 	check("aimed, the front sight stands just under the crosshair", absf(off.x) < 0.2 and off.y < 0.0 and off.y > -4.0, "%s degrees" % off)
+
+
+## Each glove as Ep2Viewmodel draws it, at the hip.
+func _one_size() -> void:
+	var cam := Camera3D.new()
+	add_child(cam)
+	var vm := Ep2Viewmodel.new()
+	add_child(vm)
+	var state := Ep2ArmoryState.post_hideout()
+	vm.bind_armory(state)
+	vm.attach(cam)
+	var his: float = 0.0
+	for id: String in [Ep2ArmoryState.BORCH, Ep2ArmoryState.REM, Ep2ArmoryState.BUFF, Ep2ArmoryState.WIN, Ep2ArmoryState.SHOT, Ep2ArmoryState.MP18, Ep2ArmoryState.TOMMY]:
+		state.acquire(id)
+		state.select(id)
+		for i in 60:
+			vm.step(1.0 / 60.0, false, false, 0.0)
+		for wrist: Dictionary in _wrists(vm.rifle, id):
+			var wide: float = _bracer_radius(wrist) * 200.0
+			if his == 0.0:
+				his = wide
+				print("  the Borchardt's bracer is %.1f cm wide" % wide)
+				continue
+			check("%s: the %s bracer is the Borchardt's size" % [id, wrist["side"]], absf(wide / his - 1.0) <= SAME_SIZE, "%.1f cm wide, %.2f of it" % [wide, wide / his])
+			if wrist.has("arm"):
+				var arm: float = wrist["arm"] / Ep2Viewmodel.VM_SCALE
+				check("%s: the %s forearm is his own thickness" % [id, wrist["side"]], arm >= 0.90 and arm <= 1.05, "%.2f of it" % arm)
+	vm.queue_free()
+	cam.queue_free()
+
+
+## Where each bracer is, in his camera: its mouth, the way it opens, its size against his glove's, and the meshes it is part of.
+func _wrists(view: Node3D, id: String) -> Array:
+	var out: Array = []
+	if not Ep2LilBluntArms.SCAN_ARMS.has(id):
+		for node: String in ["Hands/GunHand", "Hands/GunHandLeft", "FounderRevolver"]:
+			var hand: Node3D = view.get_node_or_null(node)
+			if hand != null:
+				var left: bool = node.ends_with("Left")
+				out.append({"side": "left" if left else "right", "at": hand.global_transform * Ep2LilBluntArms.mouth(left), "size": hand.global_basis.get_scale().x,
+					"along": (hand.global_basis * Ep2ArmoryGunView._side(Ep2LilBluntArms.MOUTH_OUT, left)).normalized(), "of": [hand]})
+		return out
+	var model: Node3D = view.get_node_or_null("Gun") if view.has_node("Gun") else view.get_node("Hands/HandsModel")
+	var bands: Array = view.find_children("Bracer*", "MeshInstance3D", true, false)
+	for i in Ep2LilBluntArms.SCAN_ARMS[id].size():
+		var spec: Dictionary = Ep2LilBluntArms.SCAN_ARMS[id][i]
+		var scale: float = model.global_basis.get_scale().x
+		out.append({"side": "left" if i == 0 else "right", "at": model.global_transform * Vector3(spec.get("bracer", spec["mouth"])), "size": scale * float(spec["size"]),
+			"along": (model.global_basis * Vector3(spec["along"])).normalized(), "arm": scale * float(spec["size"]), "of": [bands[i]] if bands.size() > i else [model]})
+	return out
+
+
+## Half the bracer's width: the farthest leather from the arm's middle, the middle value of sixteen directions round it.
+func _bracer_radius(wrist: Dictionary) -> float:
+	var along: Vector3 = wrist["along"]
+	var x: Vector3 = along.cross(Vector3(0.3, 1.0, 0.0)).normalized()
+	var y: Vector3 = along.cross(x)
+	var far := PackedFloat32Array()
+	far.resize(16)
+	for root: Node3D in wrist["of"]:
+		for n in root.find_children("*", "MeshInstance3D", true, false) + ([root] if root is MeshInstance3D else []):
+			var mi: MeshInstance3D = n
+			if mi.mesh == null or not mi.visible or mi.name.begins_with("ForearmSkin"):
+				continue
+			for v in mi.mesh.get_faces():
+				var p: Vector3 = (mi.global_transform * v - Vector3(wrist["at"])) / float(wrist["size"])
+				var t: float = p.dot(along)
+				var r: float = (p - along * t).length()
+				if t > -0.16 and t < 0.02 and r < 0.22:
+					var k: int = posmod(int(floor(atan2(p.dot(x), p.dot(y)) / TAU * 16.0)), 16)
+					far[k] = maxf(far[k], r)
+	far.sort()
+	return (far[7] + far[8]) * 0.5 * float(wrist["size"])

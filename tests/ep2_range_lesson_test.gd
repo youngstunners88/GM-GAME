@@ -60,8 +60,8 @@ func _arm_stays_put() -> void:
 	vm.fire()
 	for i in 60:
 		vm.step(1.0 / 60.0, false, false, 0.0)
-		worst = maxf(worst, (vm.rifle.transform * piv - rest).length())
-	# only the straight kick-back (8.5 cm toward the shoulder) may move the arm; no swing from the roll / muzzle lift
+		worst = maxf(worst, (vm.rifle.transform * piv - rest).length() / Ep2Viewmodel.reach(vm.rifle))
+	# only the straight kick-back (8.5 cm toward the shoulder, before the view's reach) may move the arm; no swing from the roll / muzzle lift
 	_check("the arm stays tucked through the kick and lever roll (forearm end moves <= 9 cm, kick-back only)", worst <= 0.09, "%.3f m" % worst)
 	vm.queue_free()
 	cam.queue_free()

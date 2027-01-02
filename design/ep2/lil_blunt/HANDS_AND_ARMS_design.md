@@ -50,6 +50,8 @@ His bow pictures show dark brown gloves; this decision outranks them. The olive 
    **Weapons whose own scan includes the hands** (Winchester 1886, Winchester 1887, MP18, Thompson, the pickaxe) keep their scanned grip, and
    their gloves wear this glove's leather: `tools/ep2_forge/olive_gloves.py` finds the glove, measures the leather on `lil_blunt_gun_hand.glb`
    and gives the glove that colour, roughness and metal (surface `LilBluntGlove`, which no gilding or polishing pass may touch).
+   **One size:** the view of such a gun carries `reach` (`Ep2ArmoryGunView.MESHY_ANCHORS`, `Ep2ViewHands.FOUNDER_REACH`): it is drawn that much
+   larger about his eye, so its gloves are his size and the aim does not move. Gate: `tests/ep2_held_grip_test.tscn`.
    Never pick a glove colour by eye. A replaced model goes through the tool again. Gate: `tests/ep2_olive_gloves_test.tscn` (every weapon).
 2. **No sleeves.** Past the bracer he is bare forearm. Never `sleeve_mesh` / `ForearmCloth` / `FOREARM_CLOTH` / the build's `SleeveCloth` on
    his arms. (They are legacy: the rifle/Sharps `sleeve: true` hands and the bow still use them — see "Known violators".)

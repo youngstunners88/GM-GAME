@@ -13,6 +13,8 @@ const AIM_TIP := 0.026
 const FRONT_SIGHT := Vector3(0.0, 0.334, 0.58)      # model frame
 static var founder_drop: float = 0.17        # model sits a little lower than the forge sight line so the stock comb never blocks the view in ADS
 static var founder_z_shift: float = -0.03
+## Drawn this many times larger about his eye, so the scan's gloves are the size of his own.
+const FOUNDER_REACH := 1.30
 const HANDS_GLB := "res://src/episode2/assets/fp_hands.glb"
 const GREEN := Color(0.30, 0.62, 0.17)
 const GREEN_DARK := Color(0.18, 0.42, 0.10)
@@ -46,6 +48,7 @@ static func attach(rifle: Node3D) -> Node3D:
 		var shift: Vector3 = Basis.from_euler(Vector3(0.0, PI, 0.0)) * (fm.position + FRONT_SIGHT) - Basis.from_euler(aim) * (fm.position + FRONT_SIGHT)
 		rifle.set_meta("ads_cam", fm.position + founder_ads_cam + Vector3(-shift.x, -shift.y, shift.z))
 		rifle.set_meta("ads_rotation", aim)
+		rifle.set_meta("reach", FOUNDER_REACH)
 		rifle.set_meta("ads_depth", founder_ads_depth)      # the longer stock needs the camera pulled behind the butt
 		return root
 	# Next: the Blender-built model (tools/blender/build_fp_hands.py): knitted green mittens, studded bracers.

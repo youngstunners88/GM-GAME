@@ -90,7 +90,7 @@ func _aimed() -> void:
 			gun = n
 	var to_cam: Transform3D = cam.global_transform.affine_inverse() * gun.global_transform
 	check("1886: no part of it is cut by the near plane", _cut(gun, to_cam, cam.near) == 0, "%d triangles cut" % _cut(gun, to_cam, cam.near))
-	_paint("1886", gun, to_cam, Rect2i(440, 340, 180, 200), 10, 5.0)
+	_paint("1886", gun, to_cam, Rect2i(440, 340, 180, 200), 10, 5.0, Ep2Viewmodel.reach(vm.rifle))
 	var sight: Vector3 = to_cam * Vector3(0.0, 0.334, 0.58)
 	var px: Vector2 = Vector2(sight.x, -sight.y) / -sight.z / _half() * float(VIEW.y) * 0.5
 	check("1886: the front sight is on the crosshair", absf(px.x) <= 4.0 and px.y > 0.0 and px.y <= 20.0, "%.1f right, %.1f below, of 540 lines" % [px.x, px.y])
@@ -120,7 +120,7 @@ func _shotgun(vm: Ep2Viewmodel, cam: Camera3D) -> void:
 	var gun := vm.rifle.get_node("Gun").find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var to_cam: Transform3D = cam.global_transform.affine_inverse() * gun.global_transform
 	check("1887: no part of it is cut by the near plane", _cut(gun, to_cam, cam.near) == 0, "%d triangles cut" % _cut(gun, to_cam, cam.near))
-	_paint("1887", gun, to_cam, Rect2i(461, 349, 36, 20), 2, 1.5)
+	_paint("1887", gun, to_cam, Rect2i(461, 349, 36, 20), 2, 1.5, Ep2Viewmodel.reach(vm.rifle))
 	var sight: Vector3 = to_cam * SIGHT_1887
 	var px: Vector2 = Vector2(sight.x, -sight.y) / -sight.z / _half() * float(VIEW.y) * 0.5
 	check("1887: the front sight is on the crosshair", absf(px.x) <= 4.0 and px.y > 0.0 and px.y <= 20.0, "%.1f right, %.1f below, of 540 lines" % [px.x, px.y])
@@ -157,7 +157,7 @@ func _cut(gun: MeshInstance3D, to_cam: Transform3D, near: float) -> int:
 
 
 ## The paint his eye meets on the steel inside `area` of the picture (960 x 540), one sight line every `step` pixels.
-func _paint(gun_name: String, gun: MeshInstance3D, to_cam: Transform3D, area: Rect2i, step: int, most: float) -> void:
+func _paint(gun_name: String, gun: MeshInstance3D, to_cam: Transform3D, area: Rect2i, step: int, most: float, reach: float) -> void:
 	var mat := gun.mesh.surface_get_material(0) as BaseMaterial3D
 	var img: Image = mat.albedo_texture.get_image()
 	if img.is_compressed():
@@ -170,7 +170,7 @@ func _paint(gun_name: String, gun: MeshInstance3D, to_cam: Transform3D, area: Re
 	var near_tris: Array[int] = []
 	for t in range(0, idx.size(), 3):
 		var c: Vector3 = (v[idx[t]] + v[idx[t + 1]] + v[idx[t + 2]]) / 3.0
-		if c.z < 0.0 and c.z > -0.35 * RAY_SCALE and absf(c.x) < 0.1 * RAY_SCALE:
+		if c.z < 0.0 and c.z > -0.35 * RAY_SCALE * reach and absf(c.x) < 0.1 * RAY_SCALE * reach:
 			near_tris.append(t)
 	var rays := 0
 	var black := 0

@@ -149,7 +149,10 @@ func attach_step(cam: Camera3D, i: int) -> void:
 		return
 	match i:
 		0: _attach_rifle(cam)
-		1: Ep2ViewHands.attach(rifle)
+		1:
+			Ep2ViewHands.attach(rifle)
+			rifle.scale = Vector3.ONE * VM_SCALE * reach(rifle)
+			rifle.position = hip_pos * reach(rifle)
 		2: _attach_flash(cam)
 		3: _add_view(cam, Ep2ArmoryState.REM, Ep2RemingtonView.make_founder())
 		4:
@@ -169,6 +172,11 @@ func _add_view(cam: Camera3D, id: String, view: Node3D, size: float = 1.0) -> vo
 	view.scale = Vector3.ONE * VM_SCALE * size
 	view.visible = false
 	_pending_views[id] = view
+
+
+## How many times larger about his eye a view is drawn, so that the gloves in its scan are his real size: the picture he aims by is the same.
+static func reach(view: Node3D) -> float:
+	return float(view.get_meta("reach", 1.0))
 
 
 func _attach_rifle(cam: Camera3D) -> void:
@@ -212,7 +220,7 @@ func _ensure_armory_gun(id: String) -> void:
 		return
 	var view: Node3D = Ep2ArmoryGunView.make(id)
 	camera.add_child(view)
-	view.scale = Vector3.ONE * VM_SCALE * float(view.get_meta("vm_scale", 1.0))
+	view.scale = Vector3.ONE * VM_SCALE * float(view.get_meta("vm_scale", 1.0)) * reach(view)
 	view.visible = false
 	_weapon_views[id] = view
 	_apply_world_shadows_to(view)
@@ -313,6 +321,8 @@ var _key_light: OmniLight3D = null
 var _key_max: float = 0.0
 ## Where the key light stands in camera space: left of the gun, about as far from the glove as from the receiver, so both get the same light.
 const KEY_AT := Vector3(-0.5, -0.1, 0.2)
+## The front glove at the hip on a view of reach 1: with a longer reach the key moves out with it and stays as near to it.
+const KEY_GLOVE := Vector3(0.0, -0.29, -0.64)
 ## The view direction, off the sun, that the sun lights best (glove and receiver together): there the key is off.
 const KEY_REST := -PI * 2.0 / 3.0
 var _sun_toward_yaw: float = NAN
@@ -350,7 +360,7 @@ func _update_key_light() -> void:
 	var f: Vector3 = -camera.global_transform.basis.z
 	var yaw: float = atan2(f.x, f.z)
 	var s: float = sqrt(clampf(cos(yaw - (_sun_toward_yaw + KEY_REST)), 0.0, 1.0)) if not is_nan(_sun_toward_yaw) else 0.5
-	_key_light.position = KEY_AT
+	_key_light.position = KEY_AT + (KEY_GLOVE * (reach(rifle) - 1.0) if rifle != null and not put_away else Vector3.ZERO)
 	_key_light.light_energy = (_key_max * (1.0 - s) + 0.1) * (lerpf(1.0, BARE_KEY, clampf(_vm_low, 0.0, 1.0)) if put_away else 1.0)
 
 
@@ -529,11 +539,12 @@ func step(delta: float, moving: bool, sprinting: bool, walk_phase: float) -> voi
 	var sprint: float = 1.0 if (sprinting and moving and ads < 0.1) else 0.0
 	var pos: Vector3 = (hip_pos + Vector3(rifle.get_meta("hip_offset", Vector3.ZERO))).lerp(VM_LOW_POS, _vm_low).lerp(VM_SPRINT_POS, sprint * (1.0 - _vm_low))
 	var rot: Vector3 = Vector3(rifle.get_meta("hip_rotation", VM_HIP_ROT)).lerp(VM_LOW_ROT, _vm_low).lerp(VM_SPRINT_ROT, sprint * (1.0 - _vm_low))
+	var size: float = rifle.scale.x / reach(rifle)
 	# aimed: centred with the sight line on the screen centre
 	var ads_pos := Vector3(0.0, -(VM_ADS_SIGHT_DROP + _rifle_sight_height() * VM_SCALE), float(rifle.get_meta("ads_depth", VM_ADS_DEPTH)))
 	if rifle.has_meta("ads_cam"):
 		var ec: Vector3 = rifle.get_meta("ads_cam")
-		ads_pos = Vector3(-ec.x * rifle.scale.x, -ec.y * rifle.scale.x - VM_ADS_SIGHT_DROP, ec.z * rifle.scale.x)
+		ads_pos = Vector3(-ec.x * size, -ec.y * size - VM_ADS_SIGHT_DROP, ec.z * size)
 	if rifle.has_meta("ads_pos"):
 		ads_pos = Vector3(rifle.get_meta("ads_pos"))
 	pos = pos.lerp(ads_pos, ads_k)
@@ -570,9 +581,9 @@ func step(delta: float, moving: bool, sprinting: bool, walk_phase: float) -> voi
 		rot.z += float(rifle.get_meta("reload_roll", -0.55))
 		rot.x += 0.28
 		pos += Vector3(-0.05, -0.05 - 0.02 * tap, 0.04)
-	var piv: Vector3 = Vector3(rifle.get_meta("arm_pivot", Vector3.ZERO)) * rifle.scale.x
+	var piv: Vector3 = Vector3(rifle.get_meta("arm_pivot", Vector3.ZERO)) * size
 	pos += Basis.from_euler(rot_hold) * piv - Basis.from_euler(rot) * piv
-	rifle.position = pos
+	rifle.position = pos * reach(rifle)
 	rifle.rotation = rot
 	if rifle.has_meta("fb"):
 		Ep2BowView.solve_arms(rifle)                                   # H11: both arms from the bow's hands to his shoulders, this frame
@@ -823,7 +834,7 @@ func _sync_weapon() -> void:
 			(view as Node3D).visible = false
 		_active_id = armory.equipped
 		rifle = _weapon_views[_active_id]
-		rifle.position = hip_pos + Vector3(rifle.get_meta("hip_offset", Vector3.ZERO))
+		rifle.position = (hip_pos + Vector3(rifle.get_meta("hip_offset", Vector3.ZERO))) * reach(rifle)
 		rifle.rotation = rifle.get_meta("hip_rotation", VM_HIP_ROT)  # correct carry even if rendering precedes the next physics tick
 		if _active_id == Ep2ArmoryState.PICK:
 			_muzzle_flash = null

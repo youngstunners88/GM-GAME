@@ -1,6 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
-- 2026-12-28 (newest): **The Borchardt sits in his hand as in your picture** (changed, waiting for the playtest; ready, ships on the next train). Before / after beside your picture: `docs/captures/held-weapons/borchardt_grip_before_after.jpg`.
+- 2026-12-28 (newest): **His gloves are one size on every gun** (built, not ready: still to be merged with master and re-tested). Before / after: `docs/captures/held-weapons/one_glove_size_before_after.jpg`.
+  - **Fault, measured in metres before his eye against the Borchardt's bracer:** Winchester 1886 0.77 of it, 1887 0.69, MP18 0.57, Thompson 0.58 (left) and 0.48 (right).
+  - **Fix:** those four guns are drawn larger about his eye (1.30, 1.44, 1.75 and 1.72 times), like the Sharps on 12-23, so where he aims and what he sees at the hip stay the same. The Thompson's right glove was smaller than its left one; it is now the same.
+  - **Now:** every bracer is within 1% of the Borchardt's (20.9 to 21.3 cm). `ep2_held_grip_test` checks it on all seven guns.
+- 2026-12-28: **The Borchardt sits in his hand as in your picture** (changed, waiting for the playtest; ready, ships on the next train). Before / after beside your picture: `docs/captures/held-weapons/borchardt_grip_before_after.jpg`.
   - **Fault:** the gun stood above his fist, his first finger went under the trigger guard, and a green block (left from the Remington's grip) filled his hand where the wood belongs.
   - **Fix:** the pistol is drawn 1.3 times larger, the wrist is a little lower, the green block and the spare finger are out. The finger is through the guard, the frame rests on the web of the hand, the wood shows below the little finger. Same gun model (Q-G3 is still yours).
   - **Numbers:** first finger to trigger 3.0 cm (was 9.0), palm to wood 1.9 cm (was 6.5). New `ep2_held_grip_test`; the previous code fails 6 of its 7 checks.
