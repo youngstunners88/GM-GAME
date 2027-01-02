@@ -461,9 +461,9 @@ jobs:
           timeout 240 "$GODOT_BIN" --headless res://tests/ep2_farmer_trip_test.tscn > farmer-trip-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc farmer-trip-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' farmer-trip-tests.log | head -40; tail -12 farmer-trip-tests.log; exit 1; }
           grep -qF 'EP2_FARMER_TRIP: 46 checks, 0 failed' farmer-trip-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_FARMER' farmer-trip-tests.log | head -30; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' farmer-trip-tests.log; then exit 1; fi
-          # GM27 09: whoever he kills is fetched by one undertaker's cart, buried past the auction house, and his blood stays; saves resume
+          # GM27 09: whoever he kills is fetched by one undertaker's cart, buried out on the road to GoldMine Station, and his blood stays; saves resume
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_burials_test.tscn > burials-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc burials-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' burials-tests.log | head -30; tail -8 burials-tests.log; exit 1; }
-          grep -qF 'EP2_BURIALS: 61 checks, 0 FAIL' burials-tests.log || { echo "GATE_MISSING burials-tests.log: EP2_BURIALS: 61 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|checks,' burials-tests.log | head -30; exit 1; }
+          grep -qF 'EP2_BURIALS: 65 checks, 0 FAIL' burials-tests.log || { echo "GATE_MISSING burials-tests.log: EP2_BURIALS: 65 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|checks,' burials-tests.log | head -30; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error' burials-tests.log; then exit 1; fi
           timeout 90 "$GODOT_BIN" --headless res://tests/ep2_lake_theme_test.tscn > lake-theme-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc lake-theme-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' lake-theme-tests.log | head -40; tail -12 lake-theme-tests.log; exit 1; }
           grep -q 'EP2_LAKE_THEME: 8 checks, 0 failed' lake-theme-tests.log || { echo "GATE_MISSING lake-theme-tests.log: EP2_LAKE_THEME: 8 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' lake-theme-tests.log | head -30; tail -8 lake-theme-tests.log; exit 1; }
@@ -791,7 +791,7 @@ jobs:
           # New Fixes C12 (founder-approved shot list 2026-12-02): the auction theft as a film; play resumes on its last frame (the side
           # door, the crew bursting out) and the in-engine getaway runs on from there.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_heist_film_test.tscn > heist-film-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc heist-film-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' heist-film-tests.log | head -40; tail -12 heist-film-tests.log; exit 1; }
-          grep -q 'EP2_HEIST_FILM: 56 checks, 0 failed' heist-film-tests.log || { echo "GATE_MISSING heist-film-tests.log: EP2_HEIST_FILM: 56 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' heist-film-tests.log | head -30; tail -8 heist-film-tests.log; exit 1; }
+          grep -q 'EP2_HEIST_FILM: 57 checks, 0 failed' heist-film-tests.log || { echo "GATE_MISSING heist-film-tests.log: EP2_HEIST_FILM: 57 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' heist-film-tests.log | head -30; tail -8 heist-film-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' heist-film-tests.log; then exit 1; fi
           # New Fixes C5 (founder 2026-11-29): Inferno's quad round the Reserve and every building, over his bridge (river + railway).
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_quad_route_test.tscn > quad-route-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc quad-route-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' quad-route-tests.log | head -40; tail -12 quad-route-tests.log; exit 1; }

@@ -33,9 +33,13 @@ const KEEP_OFF := 30.0                   # they first come round the church when
 const TOWN_WAY: Array = [Vector2(-8.5, 1494.0), Vector2(-8.6, 1484.0), Vector2(-9.0, 1470.0), Vector2(-7.0, 1459.5), Vector2(-2.0, 1451.0),
 	Vector2(-1.4, 1441.0), Vector2(-1.2, 1420.0), Vector2(-0.6, 1403.0), Vector2(0.0, 1385.0), Vector2(0.0, 1340.0), Vector2(0.0, 1300.0),
 	Vector2(7.0, 1262.0), Vector2(9.0, 1236.0), Vector2(20.0, 1221.0), Vector2(60.0, 1208.0), Vector2(99.0, 1203.0), Vector2(138.0, 1203.6)]
-## Down the auction road, [metres from the fork, metres to the house's +x side]: round the claim office's ground, off before the gate.
+## Down the auction road, [metres from the fork, metres to the house's +x side]: round the claim office's ground, past the gate,
+## round the front of the hall and out along the carriage road to the station, then the cemetery spur's own track is joined on.
 const ROAD_WAY: Array = [Vector2(16.0, 0.0), Vector2(60.0, 0.0), Vector2(96.0, 0.0), Vector2(112.0, 8.0), Vector2(122.0, 12.5),
-	Vector2(144.0, 12.5), Vector2(154.0, 8.0), Vector2(170.0, 0.0), Vector2(230.0, 0.0), Vector2(284.0, 0.0)]
+	Vector2(144.0, 12.5), Vector2(154.0, 8.0), Vector2(170.0, 0.0), Vector2(230.0, 0.0), Vector2(284.0, 0.0), Vector2(335.0, 0.0),
+	Vector2(374.0, 0.0), Vector2(383.0, 3.0), Vector2(389.0, 9.0), Vector2(394.5, 14.4), Vector2(400.2, 16.2), Vector2(410.0, 17.2),
+	Vector2(421.0, 18.0), Vector2(430.0, 19.2), Vector2(440.0, 21.5), Vector2(456.0, 30.0), Vector2(475.0, 46.0), Vector2(499.0, 68.0),
+	Vector2(524.7, 91.2)]
 const LAY_OUT := Vector3(13.0, 0.0, 1464.0)        # where the depot's men lay out their own dead, in a row
 const SHEET := Color(0.66, 0.60, 0.48)
 

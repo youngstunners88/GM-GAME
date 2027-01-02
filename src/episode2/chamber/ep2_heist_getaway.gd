@@ -80,6 +80,7 @@ var released: bool = false
 var gone: bool = false                              # both carriages have reached the train
 var left_yard: bool = false                         # both carriages are out past the grounds
 var train: Node3D
+var _engine: Ep2GoldTrain = null                   # the gold train at the platform; re-dressed once the streamed model arrives
 var _idle: AudioStreamPlayer3D
 var events: Array = []                                 # gate-readable: [seconds, event]
 var min_clearance: float = INF                      # gate-readable: closest any standing person came to a moving carriage's side
@@ -112,36 +113,24 @@ func setup(owner_house: Node3D, rigs: Array) -> void:
 	carriages.sort_custom(func(a: Carriage, b: Carriage) -> bool: return a.kind == "visitor_royal_palace" and b.kind != a.kind)
 
 
-## The rail line, the platform and the train standing at it with steam up: visible from the porch so he knows where they run.
+## GoldMine Station (Ep2TrainStation: line, platform, depot, freight house, water tower, signal, telegraph, lamps) and the gold train
+## standing at it with steam up. Built early by the auction road so the station is on the grounds from the start; a second call is a no-op.
 func build_station() -> void:
 	if train != null:
+		if is_instance_valid(_engine):
+			_engine.dress()                           # the streamed model has arrived since: swap the spare out
 		return
 	train = Node3D.new()
 	train.name = "HeistTrain"
 	add_child(train)
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.22, 0.2, 0.2)
-	dark.roughness = 0.7
-	var bed := StandardMaterial3D.new()
-	bed.albedo_color = Color(0.36, 0.33, 0.30)
-	bed.roughness = 1.0
-	var length: float = RAIL_X.y - RAIL_X.x
-	var mid: float = (RAIL_X.x + RAIL_X.y) * 0.5
-	_box(train, Vector3(length, 0.36, 3.6), Vector3(mid, 0.18, RAIL_Z), bed)
-	for side in [-0.78, 0.78]:
-		_box(train, Vector3(length, 0.14, 0.14), Vector3(mid, 0.48, RAIL_Z + float(side)), dark)
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.40, 0.27, 0.16)
-	wood.roughness = 0.95
-	_box(train, Vector3(26.0, 0.55, 4.2), STATION + Vector3(0, 0.275, 0), wood)
-	_box(train, Vector3(6.0, 3.0, 3.0), STATION + Vector3(-8.0, 1.5, -3.6), wood)
-	_box(train, Vector3(6.6, 0.25, 3.6), STATION + Vector3(-8.0, 3.1, -3.6), dark)
+	await Ep2TrainStation.build(train)
 	await Ep2Slice.warm(Ep2GoldTrain.MODEL)
 	await Ep2GoldTrain.warm_paint()
 	var engine := Ep2GoldTrain.make()
 	engine.name = "Train"
 	engine.position = TRAIN_AT
 	train.add_child(engine)
+	_engine = engine
 	var steam: CPUParticles3D = Ep2GoldTrain.plume(Color(0.62, 0.60, 0.58), 60, 6.0, 1.1)
 	steam.name = "Steam"
 	steam.position = Ep2GoldTrain.FUNNEL
@@ -363,6 +352,8 @@ func split_wheels() -> void:
 
 
 func tick(delta: float, p: Vector3) -> void:
+	if _engine != null and not _engine.streamed:
+		_engine.dress()
 	if _idle != null and _idle.stream != null and not _idle.playing and _idle.is_inside_tree() and get_viewport() == get_tree().root:
 		_idle.play()
 	if not released or gone:

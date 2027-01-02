@@ -327,7 +327,7 @@ func _duel() -> void:
 
 # ---------------------------------------------------------------- the road and the place itself
 func _road() -> void:
-	print("-- the cemetery, past the auction house on the way to the train")
+	print("-- the cemetery, far past the auction hall on the way to the train station")
 	var road: AuctionRoadChamber = _enter("auction_road")
 	for i in 3:
 		await get_tree().process_frame
@@ -335,27 +335,32 @@ func _road() -> void:
 		if road.house().built: break
 		road.house().build_next()
 		await get_tree().process_frame
-	var porch: Vector3 = Ep2GoldTown.auction_porch()
 	var gate: Vector3 = Ep2Cemetery.in_town(Vector3.ZERO)
 	var l: Vector3 = Ep2Cemetery.GATE
 	var station: Vector3 = Ep2HeistGetaway.STATION
-	check("it lies well beyond the hall, toward the train's stop", l.z > 60.0 and l.length() > 100.0 and l.distance_to(station) < Vector3.ZERO.distance_to(station) * 0.65,
+	check("it lies well beyond the hall, toward the train's stop", l.z > 120.0 and l.length() > 150.0 and l.distance_to(station) < 90.0,
 		"%.0f m past the porch, %.0f m short of the stop" % [l.length(), l.distance_to(station)])
-	check("it is there to be seen from the road", road.find_child("Cemetery", true, false) != null and road.find_child("CemeteryTrack", true, false) != null)
-	# nothing it stands on
-	var least: Dictionary = {"town rails": INF, "train's line": INF, "gang's track": INF, "mesa": INF, "lamp post": INF, "hall": INF}
+	check("it is there to be seen from the road", road.find_child("Cemetery", true, false) != null and road.find_child("CemeteryTrack", true, false) != null
+		and road.find_child("StationRoadRibbon", true, false) != null)
+	check("the station stands with its train at the end of the carriage road", road.find_child("GoldMineStation", true, false) != null
+		and road.find_child("GoldMineStation", true, false).find_child("Depot", true, false) != null
+		and road.find_child("GoldMineStation", true, false).find_child("WaterTower", true, false) != null
+		and road.find_child("HeistTrain", true, false) != null and road.find_child("HeistTrain", true, false).find_child("Train", true, false) != null)
+	# nothing the yard stands on
+	var least: Dictionary = {"town railway": INF, "the station's line": INF, "carriage road": INF, "gang's track": INF, "mesa": INF, "lamp post": INF, "hall": INF}
 	var posts: Array[Vector3] = road.post_spots()
+	var house: Transform3D = Ep2Cemetery.house_xform()
 	var ground: Array = []
 	for x in [-13.0, 0.0, 13.0]:
 		for z in [0.0, 12.0, 25.5]:
 			ground.append(Ep2Cemetery.yard_xform() * Vector3(x, 0, z))
-	for p in Ep2Cemetery.track():
-		ground.append(p)
 	var mesas: Array = Ep2GoldTown.mesa_transforms(Ep2GoldTown.desert_meshes()[1].get_aabb())
+	var road_line: PackedVector3Array = Ep2TrainStation.road_line()
 	for p: Vector3 in ground:
-		var w: Vector3 = Ep2Cemetery.house_xform() * p
-		least["town rails"] = minf(least["town rails"], absf(w.z - Ep2GoldTown.TRACK_Z))
-		least["train's line"] = minf(least["train's line"], absf(p.z - Ep2HeistGetaway.RAIL_Z))
+		var w: Vector3 = house * p
+		least["town railway"] = minf(least["town railway"], Vector2(maxf(0.0, absf(w.x) - 400.0), w.z - Ep2GoldTown.TRACK_Z).length())
+		least["the station's line"] = minf(least["the station's line"], Vector2(maxf(0.0, absf(p.x - 15.0) - 155.0), p.z - Ep2TrainStation.RAIL_Z).length())
+		least["carriage road"] = minf(least["carriage road"], Ep2TrainStation._nearest_on(road_line, p).distance_to(p))
 		for m: Transform3D in mesas:
 			var half: Vector3 = (m * Ep2GoldTown.desert_meshes()[1].get_aabb()).size * 0.5
 			least["mesa"] = minf(least["mesa"], maxf(absf(w.x - m.origin.x) - half.x, absf(w.z - m.origin.z) - half.z))
@@ -366,8 +371,14 @@ func _road() -> void:
 			least["lamp post"] = minf(least["lamp post"], road.from_house(p).distance_to(o))
 		for r: Rect2 in road.house()._rects:
 			least["hall"] = minf(least["hall"], Vector2(p.x, p.z).distance_to(Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.z, r.position.y, r.end.y))))
-	check("clear of both railways, the gang's track, the mesas, the lamps and the hall", least["town rails"] > 8.0 and least["train's line"] > 60.0 and least["gang's track"] > 15.0
-		and least["mesa"] > 20.0 and least["lamp post"] > 2.4 and least["hall"] > 3.0, str(least))
+	check("clear of the railways, the carriage road, the gang's track, the mesas, the lamps and the hall", least["town railway"] > 100.0
+		and least["the station's line"] > 15.0 and least["carriage road"] > 10.0 and least["gang's track"] > 12.0
+		and least["mesa"] > 20.0 and least["lamp post"] > 10.0 and least["hall"] > 3.0, str(least))
+	# the spur meets the carriage road, and its track stays off the graves
+	var spur: PackedVector3Array = Ep2Cemetery.track()
+	var joins: float = Ep2TrainStation._nearest_on(road_line, spur[0]).distance_to(spur[0])
+	check("its spur leaves the carriage road", joins < 1.0 and joins == minf(joins, Ep2TrainStation._nearest_on(road_line, spur[spur.size() / 2]).distance_to(spur[spur.size() / 2])),
+		"%.2f m from the middle of the road at its first post" % joins)
 	# the cart's own way, from the church to the last plot
 	var walls: Array = []
 	var props: Array = []
@@ -386,13 +397,18 @@ func _road() -> void:
 	for i in range(3, int(Ep2BurialDetail.length()) - 3):
 		bend = maxf(bend, rad_to_deg(one.cart_at(i, false).basis.z.angle_to(one.cart_at(i + 1, false).basis.z)))
 	check("...and turns no corner sharper than a cart can", bend < 22.0, "%.1f deg in a metre" % bend)
-	# he rides there
+	check("...all the way round the hall and out to the spur", Ep2BurialDetail.length() > 700.0, "%.0f m" % Ep2BurialDetail.length())
+	# he rides there: down the road, past the porch, along the carriage road and up the spur
 	road._claim_done = true
 	road._spooked = true
 	road._player_pos = road.at(270.0)
 	var route: Array = [road.at(292.0)]
-	for p in Ep2Cemetery.track():
-		route.append(road.from_house(p))
+	for ri in range(0, road_line.size(), 5):
+		if road_line[ri].z > 141.0:
+			break
+		route.append(road.from_house(road_line[ri]))
+	for pi in range(0, spur.size(), 2):
+		route.append(road.from_house(spur[pi]))
 	var far: float = 0.0
 	var log_at: Dictionary = {}
 	var story: float = 0.0
@@ -407,21 +423,32 @@ func _road() -> void:
 			road._player_pos = next
 			story = maxf(story, road.story_s())
 			var h: Vector3 = road.to_house(next)
-			for row in [["leaves the road by the CEMETERY sign", h.z > -80.0], ["level with the hall's porch", h.z > 0.0], ["the gate", Ep2Cemetery.yard_xform().affine_inverse() * h == Vector3.INF or (Ep2Cemetery.yard_xform().affine_inverse() * h).z > 0.0]]:
+			var y: Vector3 = Ep2Cemetery.yard_xform().affine_inverse() * h
+			for row in [["past the hall's porch", h.z > 0.0], ["off the road onto the carriage road", h.x > 12.0 and h.z > 20.0], ["through the gate", y.z > 0.0]]:
 				if row[1] and not log_at.has(row[0]):
 					log_at[row[0]] = "%.0f m" % far
 	var inside: Vector3 = Ep2Cemetery.yard_xform().affine_inverse() * road.to_house(road._player_pos)
 	print("   the player's way from the road's 270 m post: ", log_at)
-	check("he can ride from the road through the gate", inside.z > 5.0 and absf(inside.x) < 1.0 and log_at.size() == 3, str(inside))
-	check("...and to the gate guards he has not come any nearer", story <= Ep2Cemetery.LEAVES_S + 1.0 and road.gate_talk == road.GateTalk.APPROACH, "%.0f m" % story)
-	for i in 200:
+	check("he can walk from the road, round the hall and across to the gate", inside.z > 5.0 and absf(inside.x) < 1.0 and log_at.size() == 3, str(inside))
+	check("...the carriage road carries him past the porch, far beyond the hall", story >= AuctionRoadChamber.ARRIVE_S and far > 300.0, "%.0f m, story s %.0f" % [far, story])
+	for i in 400:
 		road._player_pos = road._collide(road._player_pos + road._right * 0.3)
 	inside = Ep2Cemetery.yard_xform().affine_inverse() * road.to_house(road._player_pos)
 	check("the fence holds him in", absf(inside.x) < Ep2Cemetery.HALF_W and inside.z > 0.0 and inside.z < Ep2Cemetery.DEPTH, str(inside))
-	road._player_pos = road.from_house(Ep2Cemetery.track()[60])
-	for i in 300:
+	road._player_pos = road.from_house(Ep2Cemetery.track()[spur.size() / 2])
+	for i in 400:
 		road._player_pos = road._collide(road._player_pos + road._right * 0.3)
-	check("off the track the open country is shut to him as before", Ep2Cemetery.in_way(road.to_house(road._player_pos)))
+	var stray: Vector3 = road.to_house(road._player_pos) + Vector3(6.0, 0.0, 0.0)
+	var held: Vector3 = Ep2Cemetery.walk(stray)
+	check("off the track and the road the open country is shut to him", Ep2Cemetery.in_way(road.to_house(road._player_pos))
+		and held.distance_to(stray) > 1.0, "held %.1f m from open country" % held.distance_to(stray))
+	# the crypt cannot be walked into: from the walk in front of its door, heading in
+	var crypt_local := Vector3(Ep2Cemetery.CRYPT.position.x + Ep2Cemetery.CRYPT.size.x * 0.5, 0.0, Ep2Cemetery.CRYPT.position.y + Ep2Cemetery.CRYPT.size.y * 0.5)
+	var qa: Vector3 = Ep2Cemetery.yard_xform() * Vector3(crypt_local.x, 0.0, Ep2Cemetery.CRYPT.position.y - 1.0)
+	for i in 30:
+		qa = Ep2Cemetery.walk(qa + Ep2Cemetery.yard_xform().basis * Vector3(0.0, 0.0, 0.2))
+	var qay: Vector3 = Ep2Cemetery.yard_xform().affine_inverse() * qa
+	check("the crypt walls hold a walker out", not Ep2Cemetery.CRYPT.grow(-0.05).has_point(Vector2(qay.x, qay.z)), str(qay))
 	# the men of the road
 	road._player_pos = road.at(125.0)
 	var clerk: Ep2TownFolk = road._clerk
@@ -431,7 +458,7 @@ func _road() -> void:
 		check("the claim clerk, shot, lies in his blood and is sent for", dead.entry("road_" + str(clerk.name)).get("stage") == "down" and _pools(road).size() == 1, "%d" % _pools(road).size())
 		var e: Dictionary = dead.entry("road_" + str(clerk.name))
 		check("...from where he fell", (Ep2BurialDetail.frame_of(road) * (e.at as Vector3)).distance_to(Vector3(clerk.position.x, e.at.y, clerk.position.z)) < 0.6)
-		_run(func() -> bool: return dead.phase == "turn_far")
+		_run(func() -> bool: return dead.phase == "turn_far", 1400.0)
 		check("he is buried, and the clerk at the wagon is gone", dead.count("buried") == 1 and not clerk.visible and _pools(road).size() == 1)
 		var grave: Node3D = dead._frame.find_child("Grave_0", false, false)
 		check("...in this cemetery", grave != null and road.to_house(road._visuals.global_transform.affine_inverse() * grave.global_position).distance_to(Ep2Cemetery.yard_xform() * Ep2Cemetery.plot(0)) < 0.05)

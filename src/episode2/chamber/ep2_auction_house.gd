@@ -1575,6 +1575,15 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 		_life.call("tick", delta, p)
 
 
+## Put the rail stop and the gold train in the world ahead of the visit (the road builds it with the cemetery), without staging the hall.
+func build_station_now() -> void:
+	if aftermath == null:
+		aftermath = Ep2HeistAftermath.new()
+		add_child(aftermath)
+		aftermath.setup(self)
+	await aftermath.getaway.build_station()
+
+
 ## The heist film takes the screen the moment he steps in: behind its first frame the room becomes its last (Ep2HeistAftermath).
 ## `outside_men`: Hammer's men who stood outside as guards (the road's). `sliced`: stage_more() does the work a little a frame while
 ## the film plays, else it is done at once. False if the visit has already begun.
