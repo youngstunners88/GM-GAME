@@ -6,7 +6,11 @@ const COATS: Dictionary = {
 	"white": {"tint": Color(0.97, 0.96, 0.93), "gain": 2.7, "keep_hue": false},
 	"black": {"tint": Color(0.62, 0.62, 0.66), "gain": 0.34, "keep_hue": false},
 	"palomino": {"tint": Color(1.0, 0.82, 0.52), "gain": 2.3, "keep_hue": false},
+	"raven": {"tint": Color(0.62, 0.62, 0.66), "gain": 0.30, "keep_hue": false, "marked": true},
+	"fawn": {"tint": Color(0.95, 0.67, 0.42), "gain": 4.6, "keep_hue": false, "marked": true},
 }
+## Rich rides the black, Utah the light brown. Only these two are marked: white on the snout, golden hooves.
+const PARTNERS := {"rich": "raven", "utah": "fawn"}
 const YARD_ORDER: Array = ["brown", "white", "black", "palomino", "black", "white", "brown", "palomino"]
 
 const _SHADER := """
@@ -25,7 +29,35 @@ void fragment() {
 	ROUGHNESS = rough;
 }
 """
+## The same coat with its marks: `marks` red is white hair, green is gold.
+const MARKS := "res://src/episode2/extras/town/horse_marks.png"
+const _MARKED_SHADER := """
+shader_type spatial;
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D marks : filter_linear_mipmap, repeat_enable;
+uniform vec4 base_color : source_color = vec4(1.0);
+uniform vec4 tint : source_color = vec4(1.0);
+uniform float gain = 1.0;
+uniform float keep_hue = 1.0;
+uniform float rough = 0.85;
+uniform vec4 hair : source_color = vec4(0.93, 0.91, 0.87, 1.0);
+uniform vec4 gold : source_color = vec4(1.0, 0.74, 0.24, 1.0);
+void fragment() {
+	vec3 src = texture(albedo_tex, UV).rgb * base_color.rgb;
+	vec2 mark = texture(marks, UV).rg;
+	float lum = dot(src, vec3(0.299, 0.587, 0.114));
+	vec3 coat = mix(vec3(lum) * tint.rgb * gain, src * tint.rgb * gain, keep_hue);
+	coat = mix(coat, hair.rgb * clamp(0.62 + lum * 1.6, 0.0, 1.0), mark.r);
+	ALBEDO = mix(coat, gold.rgb * clamp(0.55 + lum * 1.3, 0.0, 1.0), mark.g);
+	METALLIC = mark.g;
+	ROUGHNESS = mix(rough, 0.24, mark.g);
+	// a polished edge that runs over the hoof as it turns
+	float glint = pow(clamp(dot(NORMAL, normalize(VIEW + vec3(0.25, 0.9, 0.0))), 0.0, 1.0), 18.0);
+	EMISSION = gold.rgb * mark.g * (0.05 + 0.75 * glint);
+}
+"""
 static var _shader: Shader = null
+static var _marked_shader: Shader = null
 ## The coat of the horse Lil Blunt rides, for a room built before he enters it. Ep2ArmoryState.horse_coat is the fact; `wear_his` applies it.
 static var ridden: String = "brown"
 ## A mesh that hangs on a horse and is not its coat (saddle, bridle, reins) carries this meta: no colour is laid on it.
@@ -58,6 +90,10 @@ static func apply(horse: Node, coat: String) -> int:
 	if _shader == null:
 		_shader = Shader.new()
 		_shader.code = _SHADER
+	var marked: bool = bool(spec.get("marked", false)) and Ep2Extras.has(MARKS)
+	if marked and _marked_shader == null:
+		_marked_shader = Shader.new()
+		_marked_shader.code = _MARKED_SHADER
 	var n: int = 0
 	for mi in horse.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node: MeshInstance3D = mi
@@ -68,7 +104,9 @@ static func apply(horse: Node, coat: String) -> int:
 			if src is ShaderMaterial and src.has_meta(SRC_META):
 				src = src.get_meta(SRC_META) as Material
 			var mat := ShaderMaterial.new()
-			mat.shader = _shader
+			mat.shader = _marked_shader if marked else _shader
+			if marked:
+				mat.set_shader_parameter("marks", load(MARKS))
 			mat.set_meta(SRC_META, src)
 			var base := Color(1, 1, 1, 1)
 			if src is BaseMaterial3D:
@@ -99,6 +137,18 @@ static func wear_his(horse: Node3D, armory: Ep2ArmoryState) -> void:
 	if blood != null:
 		blood.wear(armory.horse_wounds, armory.horse_dressed, armory.horse_spots)
 	(load("res://src/episode2/actors/ep2_horse_pain.gd") as GDScript).lame(horse, armory.horse_wounds)
+
+
+## Meshes of `root` that wear the white snout and the golden hooves.
+static func marked_meshes(root: Node) -> Array:
+	return root.find_children("*", "MeshInstance3D", true, false).filter(func(mi: MeshInstance3D) -> bool:
+		if mi.mesh == null:
+			return false
+		for s in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(s) as ShaderMaterial
+			if mat != null and mat.shader == _marked_shader and _marked_shader != null:
+				return true
+		return false)
 
 
 static func coat_of(horse: Node) -> String:

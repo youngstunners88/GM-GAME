@@ -70,6 +70,11 @@ func dressing() -> bool:
 	return part == Part.GIVING and _t > GUN_DOWN.x and _t < GUN_DOWN.y
 
 
+## Renegade is still coming with the coat's words, or saying them.
+func speaking() -> bool:
+	return part == Part.GIVING or (_line >= 0 and (_line < LINES.size() - 1 or _line_left > 0.0))
+
+
 func step(delta: float, room: AuctionRoadChamber) -> void:
 	var house: Ep2AuctionHouse = room.house()
 	if house == null or not house.built or house.renegade == null or not Ep2Extras.has(COSTUME):
@@ -240,10 +245,10 @@ func _scuff(coat: MeshInstance3D) -> void:
 
 ## His second line follows the first.
 func _talk(delta: float, room: AuctionRoadChamber) -> void:
-	if _line < 0 or _line >= LINES.size() - 1:
+	if _line < 0:
 		return
 	_line_left -= delta
-	if _line_left <= 0.0:
+	if _line_left <= 0.0 and _line < LINES.size() - 1:
 		_line += 1
 		_say(room)
 

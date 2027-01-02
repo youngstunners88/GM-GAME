@@ -293,7 +293,7 @@ func _visit(road: AuctionRoadChamber, st: Ep2ArmoryState, who: String) -> void:
 	while t < 20.0 and (on_at < 0.0 or t < on_at + 4.0):
 		if who != "slow" and mounted_at < 0.0:
 			_run(road, way, who == "backs away")
-		if who != "slow" and mounted_at < 0.0 and road._can_remount():
+		if who != "slow" and mounted_at < 0.0 and road.chase_open() and road._player_pos.distance_to(road._horse.position) < AuctionRoadChamber.REMOUNT_REACH:
 			road._remount()
 			mounted_at = t
 		var at: Vector3 = road._player_pos

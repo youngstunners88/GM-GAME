@@ -30,6 +30,7 @@ var s: float = 0.0
 var speed: float = 0.0
 var spun: float = 0.0
 var moving: bool = false
+var driven: bool = true
 var _join_s: float = 0.0                      # JOIN on its own way
 var _his_pace: float = 10.5
 var _his_s: float = -1.0
@@ -142,6 +143,15 @@ func _pose() -> void:
 		(w[0] as Node3D).rotation.x = spun / float(w[1])
 
 
+## The man in place `i` is shot off it. Without its driver the pair slows down and stands.
+func lose(i: int) -> void:
+	men[i] = null
+	arms[i] = null
+	if i == 0:
+		_driver = null
+		driven = false
+
+
 func advance(player_s: float, dt: float) -> void:
 	if rig == null:
 		return
@@ -156,6 +166,8 @@ func advance(player_s: float, dt: float) -> void:
 			# coming in: reach the road just ahead of him
 			goal = (_join_s - s) / maxf((JOIN - LEAD - player_s) / _his_pace, 0.5)
 		goal = minf(clampf(goal, 3.0, TOP), sqrt(maxf(0.0, 2.0 * BRAKE * left)))
+		if not driven:
+			goal = 0.0
 		speed = move_toward(speed, goal, dt * (ACCEL if goal > speed else BRAKE * 1.6))
 		var ds: float = minf(speed * dt, left)
 		s += ds

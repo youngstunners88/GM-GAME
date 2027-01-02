@@ -225,6 +225,10 @@ func _flow() -> void:
 	road._horse.position = road._player_pos + Vector3(1.0, 0, 0)
 	road._player_pos = road.from_house(Vector3(-6.5, 0, -14.0))
 	road._horse.position = road._player_pos + Vector3(1.0, 0, 0)
+	for i in 1800:
+		if road._can_remount():
+			break
+		road.step(DT)
 	check("outside, he can mount up at the rail", road._can_remount())
 	road.start_rig()
 	var squad = road._elite
@@ -255,7 +259,7 @@ func _flow() -> void:
 	while not ended[0] and ride_t < 75.0:
 		var was: Vector3 = road._player_pos
 		road.step(DT)
-		if ride_t > 1.0:
+		if ride_t > 1.0 and road.to_house(was).distance_to(Ep2HeistGetaway.STATION) > AuctionRoadChamber.PULL_UP.x + 1.0:
 			slowest = minf(slowest, Vector2(road._player_pos.x - was.x, road._player_pos.z - was.z).length() / DT)
 		ride_t += DT
 		frame += 1
@@ -292,6 +296,7 @@ func _flow() -> void:
 	check("...the hall's bullet holes", house.find_child("BulletHoles", true, false) == null)
 	check("...and the cowering: the people are back where they were", not house._folk.any(func(f): return is_instance_valid(f) and f.has_meta("cowering")))
 	check("...and the royal carriages are parked out front again", getaway.carriages.all(func(c): return (c.rig as Node3D).visible and not c.moving))
+	road.armory.partners_joined = false
 	road._on_setup()
 	check("retry removes the pursuit", road._elite == null and not is_instance_valid(squad) and AudioManager.current_bed_path() != WoodsQuadChamber.MUSIC)
 	road.queue_free()
