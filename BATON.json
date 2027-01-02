@@ -7,7 +7,13 @@
   "lease_until": 1798860758.2195184,
   "train": "claude/train-20270101-1521-657a0c01",
   "auto": {
-    "held": {},
+    "held": {
+      "claude/gm27-04": {
+        "mark": "1d850419044acf3b8990b20ed6721bd9dac0a3ba",
+        "why": "conflicts in .github/workflows/export-game.yml",
+        "master": "0bb15920b55fd4239debf66cd2eea0a4f14c63c8"
+      }
+    },
     "suspects": [],
     "train": null,
     "landed": {
