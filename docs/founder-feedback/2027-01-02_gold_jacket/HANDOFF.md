@@ -9,15 +9,9 @@
 - **He cannot ride off without the coat.** If he mounts first, `Ep2CoatHandover` keeps `_chase_t` at 0 (the horse stands, his view turns to
   Renegade) until the coat is his: 0 to 2.6 s in the test. `_elite` is advanced in that time as before. Please let nobody fire at him while
   `armory.gold_coat` is false.
-- Renegade no longer shouts after the film: `WOUND_LINE`, `AFTER_LINES`, their takes, lip tracks and his pointing are gone. "Drive!" stays.
+- Renegade no longer shouts after the film: `WOUND_LINE`, `AFTER_LINES`, their takes, lip tracks and his pointing are gone. Jack's shout is "Ride!".
 - He may stand near the hitching rail after the handover (about house x -3, z -14), on the left of the rider. He is a person: ride round him.
 - Renegade cannot be shot between the film and the handover (`Ep2AuctionHouse.coat_due`).
 
-## Lines to record (voice: renegade, `X0KF3ROqwE8cLCsWuhs6`)
-They wait in `assets/town-audio.json`, `lines_pending_second_account`. Until a take exists they are written on the screen; with a take they are
-spoken by themselves, no code to change. Move them to `lines`, then run `generate-town-audio.mjs --generate --speakers renegade` and the lip tool.
-
-| id | line |
-|---|---|
-| `auction_coat_1` | Take my coat. They'll turn those machine guns on you now. |
-| `auction_coat_2` | It won't stop it all. It'll keep you riding. |
+## Recorded lines
+`auction_coat_1`, `auction_coat_2` (renegade) and `auction_heist_ride` (jack_hammer, "Ride!") are in the voice bank with lip tracks.

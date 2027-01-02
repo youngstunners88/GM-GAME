@@ -62,7 +62,7 @@ description: The Jack Hammer heist film in the auction hall - it plays the momen
 - Routes (house-local) go forward up the hall's east side and away north-east; no U-turns (lamp posts, tents and the porch).
 - Each fused carriage mesh has its wheels split into pivots at release (`_split`), and they turn by distance / radius.
   The team walks the track ahead of the carriage, so it never cuts a corner. Hooves and dust while moving.
-- The palace leaves `LEAD_DELAY` (2.6 s) after the film ends, on Jack's "Drive!"; the coach follows `FOLLOW_GAP` behind.
+- The palace leaves `LEAD_DELAY` (2.6 s) after the film ends, on Jack's "Ride!"; the coach follows `FOLLOW_GAP` behind.
   Either one brakes for anyone standing on the track ahead, Lil Blunt included.
 - Phase goes `robbed` -> `after` when both are gone. Nobody sums the robbery up again.
 

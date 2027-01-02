@@ -281,18 +281,7 @@
    "source": "The voice of vo_cart_man, his line on the auction road"
   }
  },
- "lines_pending_second_account": [
-  {
-   "id": "auction_coat_1",
-   "speaker": "renegade",
-   "text": "Take my coat. They'll turn those machine guns on you now."
-  },
-  {
-   "id": "auction_coat_2",
-   "speaker": "renegade",
-   "text": "It won't stop it all. It'll keep you riding."
-  }
- ],
+ "lines_pending_second_account": [],
  "lines": [
   {
      "id": "river_lb_board_thanks",
@@ -2774,9 +2763,19 @@
    }
   },
   {
-   "id": "auction_heist_drive",
+   "id": "auction_heist_ride",
    "speaker": "jack_hammer",
-   "text": "Drive!"
+   "text": "Ride!"
+  },
+  {
+    "id": "auction_coat_1",
+    "speaker": "renegade",
+    "text": "Take my coat. They'll turn those machine guns on you now."
+  },
+  {
+    "id": "auction_coat_2",
+    "speaker": "renegade",
+    "text": "It won't stop it all. It'll keep you riding."
   },
   {
    "id": "yard_chase_digger_0_0",
