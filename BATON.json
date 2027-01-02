@@ -1719,13 +1719,6 @@
       "state": "working",
       "at": 1798858885.8975804
     },
-    "claude/youthful-wright-3014ev": {
-      "brief": "Task: (1) replace the clay-looking forest bird (Ep2Wildlife: a capsule and two quads) with a realistic, feathered, jointed bird with believable flight, and sweep Episode 2 for other creatures still made of primitives; (2) tree/prop shadows that vanish and then appear fully as he walks up, after the woods, above all on the walk to Dude. Context: founder note 2027-01-02. src/episode2/chamber/ep2_wildlife.gd, ep2_stable_yard.gd (_build_trees), gold_town.gd _step_light, Ep2GoldTown.apply_desert_grade, woods_quad.gd _sun. Constraints: streamed pack budget, web renderer gl_compatibility non-threaded, before/after captures, shadow cost measured. Done: a gate that fails on the old game for birds and for shadows, captures seen, ship.py ready.",
-      "holder": "acct-9e9d83",
-      "session": "e44d56fb-cf84-56e1-b1ba-2d946debe9f1",
-      "state": "working",
-      "at": 1798859600.3106873
-    },
     "claude/gifted-keller-3mh1ra": {
       "brief": "Task: the Gatling yard's round plates and hay-bale targets also react to Lil Blunt's hand guns (founder: Make plates react). Context: Ep2GatlingPost.gunshot() only takes the billboard. Constraints: bow excluded, walls/people still stop the shot, Gatling unchanged. Done: ep2_gatling_hits_test shoots every plate and a bale with a rifle.",
       "holder": "acct-9e9d83",
