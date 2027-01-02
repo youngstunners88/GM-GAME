@@ -27,7 +27,8 @@
       "sha": "c31c9d61a0c906b955a39c86804499a1515312cd",
       "branches": [
         "claude/gold-coat-bullets-20270102"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
