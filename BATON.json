@@ -5,11 +5,21 @@
   "session": "github-robot",
   "seen": 1798898136.4832726,
   "lease_until": 1798902636.4832726,
-  "train": "claude/train-20270102-1342-87889027",
+  "train": "claude/rich-utah-voices-20270102",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/rich-utah-voices-20270102",
+      "sha": "8f0b25fe9494e3d7429be78f40632cd55460493e",
+      "aboard": [
+        [
+          "claude/rich-utah-voices-20270102",
+          "8f0b25fe9494e3d7429be78f40632cd55460493e"
+        ]
+      ],
+      "own": true
+    },
     "landed": {
       "sha": "87889027566a0efab2ffaa2592d0d7786b27e75b",
       "branches": [
