@@ -76,7 +76,11 @@ func build(route: Curve3D) -> void:
 ## Right wrist follows the saddle modifier. The left hand stays on the reins.
 func _carry(seat: Seat, gun: Node3D, i: int, hat: Node3D) -> void:
 	if hat != null:
-		hat.position = seat.rig.at("Head") + Vector3(0, 0.15, 0)
+		# The guard scan's crown is 17 cm behind the generic head joint.
+		var skel := seat.rig.skel
+		var head := skel.find_bone("Head")
+		var follow := seat.rig._to * skel.get_bone_global_pose(head) * skel.get_bone_global_rest(head).affine_inverse()
+		hat.transform = Transform3D(follow.basis.orthonormalized(), follow * Vector3(-0.006, 1.745, -0.174))
 	var lift := 0.92 + 0.32 * sin(joined * 2.0 + i)
 	gun.basis = Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.BACK, -lift)
 	var grip := Vector3(0.07, 0.08, 0) if i == 2 else Vector3(0.15, 0.105, 0)

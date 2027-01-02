@@ -236,6 +236,11 @@ func _flow() -> void:
 	var bed := true
 	var frame := 0
 	var capture := OS.get_cmdline_user_args().has("capture")
+	var samples := {}
+	if capture:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://.farm"))
+		for r in squad.riders:
+			r.seat.modification_processed.connect(_measure_seat.bind(r, samples))
 	check("...and rides after them at a gallop", road.is_mounted() and not road.is_hitched() and road.walk_speed >= 10.0, str(road.walk_speed))
 	var ended: Array = [false]
 	road.chamber_cleared.connect(func(r: Dictionary) -> void: ended[0] = bool(r.get("end_session", false)) and bool(r.get("chase_begun", false)), CONNECT_ONE_SHOT)
@@ -264,6 +269,11 @@ func _flow() -> void:
 		var hp: Vector3 = road.to_house(road._player_pos)
 		near_cemetery = minf(near_cemetery, Vector2(hp.x - gate_house.x, hp.z - gate_house.z).length())
 		in_saddle = in_saddle and not road.is_hitched() and road.walk_speed >= 10.0 and road.eye_height >= AuctionRoadChamber.MOUNTED_EYE - 0.3
+	if capture:
+		for r in squad.riders:
+			var data: Dictionary = samples.get(r.i, {})
+			check("saddle contact through the gallop for " + str(r.pair.name),
+				data.get("frames", 0) > 15 and data.get("miss", INF) < 0.08, str(data))
 	check("quad bed stays through arrival", bed)
 	check("both Tommies and Borchardt gallop through player view", seen.size() == 3 and seen.values().count(&"tommy") == 2 and seen.values().has(&"borchardt"), str(seen))
 	check("...and he stays in the saddle, the horse under him", in_saddle and Vector2(road._horse.position.x - road._player_pos.x, road._horse.position.z - road._player_pos.z).length() < 1.5)
@@ -285,3 +295,14 @@ func _flow() -> void:
 	road._on_setup()
 	check("retry removes the pursuit", road._elite == null and not is_instance_valid(squad) and AudioManager.current_bed_path() != WoodsQuadChamber.MUSIC)
 	road.queue_free()
+
+
+func _measure_seat(r: Dictionary, samples: Dictionary) -> void:
+	if not r.pair.visible or r.speed < 5.0:
+		return
+	var back: Vector3 = r.seat.on_back() * r.seat.SEAT
+	var miss: float = r.seat.rig.at("Hips").distance_to(back)
+	var data: Dictionary = samples.get(r.i, {"frames": 0, "miss": 0.0})
+	data.frames += 1
+	data.miss = maxf(data.miss, miss)
+	samples[r.i] = data
