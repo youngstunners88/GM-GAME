@@ -14,7 +14,9 @@ var _listener: Node3D = null
 var _centre := Vector3.ZERO
 var _half := Vector2(60.0, 60.0)
 var _canopy_y: float = 32.0
-var _birds: Array = []                 # [node, wing_l, wing_r, velocity, target, flap_phase, speed]
+var _birds: Array[Ep2Raven] = []
+## Asked with (from, to) on the ground plane: the trunk in the way as Vector3(x, z, radius), or Vector3.ZERO when the way is clear.
+var trunk_in_way: Callable = Callable()
 var _ambience: AudioStreamPlayer = null
 var _gust: AudioStreamPlayer = null
 var _calls: Array = []                 # AudioStreamPlayer3D pool
@@ -25,8 +27,11 @@ var calls_played: int = 0
 var gusts_played: int = 0
 var flocks_flushed: int = 0
 var birds_shot: int = 0
-const HIT_RADIUS := 0.32                  # the body is 24 cm: a little generous, like every small target in the game
-var _fallen: Array = []                  # [node, wing_l, wing_r, velocity] - falling, then lying still
+const HIT_RADIUS := 0.32                  # body and inner wings: a little generous, like every small target in the game
+const TRUNK_TOP := 30.0                   # m: above this the birds are in the crowns, clear of the trunks
+const LOOK_AHEAD := 9.0
+const FLUSH_MIN := 30.0                   # m: a bird is only re-seated for a flush from this far off
+var _fallen: Array[Ep2Raven] = []
 
 
 func setup(listener: Node3D, centre: Vector3, half_extent: Vector2, canopy_y: float, play_ambience: bool = true) -> void:
@@ -35,12 +40,7 @@ func setup(listener: Node3D, centre: Vector3, half_extent: Vector2, canopy_y: fl
 	_centre = centre
 	_half = half_extent
 	_canopy_y = canopy_y
-	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_color = Color(0.09, 0.08, 0.07)
-	body_mat.roughness = 0.9
-	body_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	for i in BIRD_COUNT:
-		_birds.append(_make_bird(body_mat, _random_air_point(i % 3 == 0)))
+	_add_birds()
 	_ambience = _player(AMBIENCE, ambience_db, true)
 	_gust = _player(GUST, ambience_db + 2.0, false)
 	for i in 3:
@@ -75,35 +75,15 @@ func _player(path: String, db: float, loop: bool) -> AudioStreamPlayer:
 	return p
 
 
-func _make_bird(mat: Material, at: Vector3) -> Array:
-	var n := Node3D.new()
-	n.position = at
-	add_child(n)
-	var body := MeshInstance3D.new()
-	var bm := CapsuleMesh.new()
-	bm.radius = 0.05
-	bm.height = 0.24
-	bm.radial_segments = 6
-	bm.rings = 2
-	body.mesh = bm
-	body.material_override = mat
-	body.rotation = Vector3(PI * 0.5, 0.0, 0.0)
-	n.add_child(body)
-	var wings: Array = []
-	for sx in [-1.0, 1.0]:
-		var pivot := Node3D.new()
-		n.add_child(pivot)
-		var w := MeshInstance3D.new()
-		var qm := QuadMesh.new()
-		qm.size = Vector2(0.26, 0.11)
-		w.mesh = qm
-		w.material_override = mat
-		w.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
-		w.position = Vector3(0.13 * sx, 0.0, 0.0)
-		pivot.add_child(w)
-		wings.append(pivot)
-	var spd: float = _rng.randf_range(7.0, 11.0)
-	return [n, wings[0], wings[1], Vector3(0, 0, spd), _random_air_point(false), _rng.randf() * TAU, spd]
+## The flock, once the streamed pack with its model is in. Until then the wood has its sounds only.
+func _add_birds() -> void:
+	if not _birds.is_empty() or not _fallen.is_empty() or not Ep2Raven.ready_to_build():
+		return
+	for i in BIRD_COUNT:
+		var bird := Ep2Raven.build(_random_air_point(i % 3 == 0), _rng.randf_range(7.5, 10.5), _rng.randf() * TAU)
+		add_child(bird)
+		bird.goal = _random_air_point(false)
+		_birds.append(bird)
 
 
 func _random_air_point(low: bool) -> Vector3:
@@ -117,7 +97,7 @@ func _random_air_point(low: bool) -> Vector3:
 func ray_distance(eye: Vector3, dir: Vector3) -> float:
 	var best: float = -1.0
 	for b in _birds:
-		var t: float = _ray_sphere(eye, dir, (b[0] as Node3D).global_position, HIT_RADIUS)
+		var t: float = _ray_sphere(eye, dir, b.global_position, HIT_RADIUS)
 		if t >= 0.0 and (best < 0.0 or t < best):
 			best = t
 	return best
@@ -128,16 +108,18 @@ func shoot(eye: Vector3, dir: Vector3) -> bool:
 	var hit: int = -1
 	var best: float = INF
 	for i in _birds.size():
-		var t: float = _ray_sphere(eye, dir, (_birds[i][0] as Node3D).global_position, HIT_RADIUS)
+		var t: float = _ray_sphere(eye, dir, _birds[i].global_position, HIT_RADIUS)
 		if t >= 0.0 and t < best:
 			best = t
 			hit = i
-	scare((_birds[hit][0] as Node3D).global_position if hit >= 0 else eye + dir * 20.0)
+	scare(_birds[hit].global_position if hit >= 0 else eye + dir * 20.0)
 	if hit < 0:
 		return false
-	var b: Array = _birds[hit]
+	var bird: Ep2Raven = _birds[hit]
 	_birds.remove_at(hit)
-	_fallen.append([b[0], b[1], b[2], (b[3] as Vector3) * 0.25 + dir * 2.0])
+	_fallen.append(bird)
+	bird.fall(dir * 2.0)
+	Ep2VultureMesh.feather_puff(self, bird.global_position, 12)
 	birds_shot += 1
 	return true
 
@@ -145,12 +127,7 @@ func shoot(eye: Vector3, dir: Vector3) -> bool:
 ## A gunshot (or a near miss): every bird still flying bursts away from it and climbs, with the wing flutter.
 func scare(at: Vector3) -> void:
 	for b in _birds:
-		var n: Node3D = b[0]
-		var away: Vector3 = n.global_position - at
-		away.y = 0.0
-		away = away.normalized() if away.length() > 0.01 else Vector3(1, 0, 0)
-		b[3] = away * float(b[6]) * 1.3 + Vector3(0.0, 5.0, 0.0)
-		b[4] = n.position + away * 45.0 + Vector3(0.0, 12.0, 0.0)
+		b.startle(at)
 	if ResourceLoader.exists(FLUTTER) and not _calls.is_empty():
 		var p: AudioStreamPlayer3D = _calls[(calls_played + 2) % _calls.size()]
 		p.stream = load(FLUTTER)
@@ -172,49 +149,40 @@ static func _ray_sphere(o: Vector3, d: Vector3, c: Vector3, r: float) -> float:
 	return t if t >= 0.0 else -1.0
 
 
-func _step_fallen(delta: float) -> void:
-	for f in _fallen:
-		var n: Node3D = f[0]
-		if n.position.y <= 0.06:
-			continue                                  # on the forest floor: it stays there
-		var v: Vector3 = f[3]
-		v.y -= 9.8 * delta
-		v.x = move_toward(v.x, 0.0, delta * 1.5)
-		v.z = move_toward(v.z, 0.0, delta * 1.5)
-		f[3] = v
-		n.position += v * delta
-		n.rotation.z += delta * 6.0                   # it tumbles, wings limp
-		(f[1] as Node3D).rotation.z = 0.35
-		(f[2] as Node3D).rotation.z = -0.35
-		if n.position.y <= 0.06:
-			n.position.y = 0.06
-			n.rotation = Vector3(0.0, n.rotation.y, PI * 0.5)    # on its side among the needles
+func get_birds() -> Array[Ep2Raven]:
+	return _birds
+
+
+## The point to fly for: the goal, or a way round the trunk that stands before it.
+func _clear_way(b: Ep2Raven) -> Vector3:
+	if not trunk_in_way.is_valid() or b.position.y > TRUNK_TOP:
+		return b.goal
+	var along := Vector2(b.velocity.x, b.velocity.z).normalized()
+	var from := Vector2(b.position.x, b.position.z)
+	var trunk: Vector3 = trunk_in_way.call(from, from + along * LOOK_AHEAD)
+	if trunk == Vector3.ZERO:
+		return b.goal
+	var off: Vector2 = Vector2(trunk.x, trunk.y) - from
+	var side: float = -1.0 if along.cross(off) > 0.0 else 1.0      # pass it on the side the bird is already nearer to
+	var round_it: Vector2 = Vector2(trunk.x, trunk.y) + Vector2(-along.y, along.x) * side * (trunk.z + 1.6)
+	return Vector3(round_it.x, b.position.y, round_it.y)
 
 
 ## Advance the birds and the soundscape by `delta` seconds.
 func step(delta: float) -> void:
-	_step_fallen(delta)
+	_add_birds()
+	for f in _fallen:
+		f.step(delta)
 	if _listener != null and is_instance_valid(_listener):
 		var lp: Vector3 = _listener.global_position
 		_centre = Vector3(lp.x, 0.0, lp.z)            # the wood's life follows the player
 	for b in _birds:
-		var n: Node3D = b[0]
-		var to: Vector3 = (b[4] as Vector3) - n.position
-		if to.length() < 4.0 or n.position.distance_to(_centre) > maxf(_half.x, _half.y) * 1.6:
-			b[4] = _random_air_point(_rng.randf() < 0.25)    # one in four legs swoops down between the trunks
-			to = (b[4] as Vector3) - n.position
-		var want: Vector3 = to.normalized() * float(b[6])
-		var v: Vector3 = (b[3] as Vector3).lerp(want, clampf(delta * 0.9, 0.0, 1.0))
-		b[3] = v
-		n.position += v * delta
-		if v.length() > 0.1:
-			n.look_at(n.position + v, Vector3.UP)
-		# flap while climbing or slow, glide on the way down
-		var flap_rate: float = 14.0 if v.y > -0.6 else 3.0
-		b[5] = float(b[5]) + delta * flap_rate
-		var ang: float = sin(float(b[5])) * (0.9 if v.y > -0.6 else 0.15)
-		(b[1] as Node3D).rotation.z = ang
-		(b[2] as Node3D).rotation.z = -ang
+		if b.position.distance_to(b.goal) < 5.0 or b.position.distance_to(_centre) > maxf(_half.x, _half.y) * 1.6:
+			b.goal = _random_air_point(_rng.randf() < 0.25)    # one in four legs swoops down between the trunks
+		var leg: Vector3 = b.goal
+		b.goal = _clear_way(b)
+		b.step(delta)
+		b.goal = leg
 	_t_gust -= delta
 	if _t_gust <= 0.0:
 		_t_gust = _rng.randf_range(14.0, 30.0)
@@ -245,17 +213,36 @@ func _play_call() -> void:
 	calls_played += 1
 
 
-## A few birds burst out of a tree ahead of the player, climbing away, with the wing flutter.
+func _in_sight(at: Vector3) -> bool:
+	var eye := _listener as Camera3D
+	return eye != null and eye.is_inside_tree() and (at - eye.global_position).normalized().dot(-eye.global_basis.z) > 0.35
+
+
+## A few birds burst out of a tree near the player, climbing away, with the wing flutter.
 func _flush_flock() -> void:
 	if _birds.is_empty():
 		return
 	var a: float = _rng.randf() * TAU
+	for i in 6:                                       # they rise from where he is not looking, never out of thin air before him
+		if not _in_sight(_centre + Vector3(cos(a), 0.0, sin(a)) * 22.0):
+			break
+		a += TAU / 6.0
 	var origin: Vector3 = _centre + Vector3(cos(a) * 22.0, 9.0, sin(a) * 22.0)
-	for i in mini(3, _birds.size()):
-		var b: Array = _birds[i]
-		(b[0] as Node3D).position = origin + Vector3(_rng.randf_range(-1.5, 1.5), _rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.5, 1.5))
-		b[3] = Vector3(_rng.randf_range(-3, 3), 4.0, _rng.randf_range(-3, 3))
-		b[4] = origin + Vector3(cos(a + 1.0) * 40.0, _canopy_y + 6.0, sin(a + 1.0) * 40.0)
+	if _in_sight(origin):
+		return
+	var rising: int = 0
+	for b in _birds:
+		if rising >= 3:
+			break
+		if b.position.distance_to(_centre) < FLUSH_MIN or _in_sight(b.position):
+			continue
+		rising += 1
+		b.launch(origin + Vector3(_rng.randf_range(-1.5, 1.5), _rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.5, 1.5)),
+			Vector3(cos(a + 1.0), 0.3, sin(a + 1.0)) * b.cruise)
+		b.startle(origin)
+		b.goal = origin + Vector3(cos(a + 1.0) * 40.0, _canopy_y + 6.0, sin(a + 1.0) * 40.0)
+	if rising == 0:
+		return
 	if ResourceLoader.exists(FLUTTER) and not _calls.is_empty():
 		var p: AudioStreamPlayer3D = _calls[(calls_played + 1) % _calls.size()]
 		p.stream = load(FLUTTER)

@@ -335,6 +335,7 @@ func _build_steps() -> Array:
 	for k in n:
 		steps.append(Callable(self, "_spawn_batch").bind(k, 1))
 	steps.append(_step_bull)
+	steps.append(func(): await Ep2Slice.warm(Ep2Raven.MODEL))
 	steps.append(_build_wildlife)
 	steps.append(_prepare_engine)
 	# StableYard.step runs even at the mine exit. Build its distant garden one plant
@@ -472,9 +473,8 @@ func _apply_light() -> void:
 		_sun.rotation_degrees = Vector3(-14.0, 160.0, 0.0)          # low, from ahead of the player's walk (+z): backlight
 		_sun.light_color = Color(1.0, 0.82, 0.62)
 		_sun.light_energy = 2.0
-	_sun.shadow_enabled = true
-	_sun.directional_shadow_max_distance = 70.0
-	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	Ep2SunShadows.open_air(_sun, Ep2SunShadows.RANGE, Ep2SunShadows.WOODS_SHADE)
+	Ep2SunShadows.two_zones(_sun)
 
 
 func _build_trails() -> void:
@@ -1535,12 +1535,27 @@ func _prepare_stable_plant() -> void:
 		_stable_yard.prepare_patch_step()
 
 
+## The first trunk on the ground line from `a` to `b`, as Vector3(x, z, radius); ZERO when a bird can fly it.
+func _trunk_in_way(a: Vector2, b: Vector2) -> Vector3:
+	var ab: Vector2 = b - a
+	var best: float = INF
+	var out := Vector3.ZERO
+	for e in _trees_near(a.lerp(b, 0.5)):
+		var at: Vector2 = e[0]
+		var t: float = clampf((at - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
+		if t > 0.0 and t < best and at.distance_to(a + ab * t) < float(e[1]) + 0.75:
+			best = t
+			out = Vector3(at.x, at.y, float(e[1]))
+	return out
+
+
 func _build_wildlife() -> void:
 	if _wildlife != null:
 		return
 	_wildlife = Ep2Wildlife.new()
 	_wildlife.name = "Wildlife"
 	_visuals.add_child(_wildlife)
+	_wildlife.trunk_in_way = _trunk_in_way
 	_wildlife.setup(get_camera(), SPAWN, Vector2(45.0, 45.0), 34.0, false)
 
 
