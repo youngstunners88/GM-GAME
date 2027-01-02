@@ -1,8 +1,7 @@
 class_name Ep2AuctionEarly
 extends Node3D
-## The auction grounds as the lake trail sees them before the auction road opens: the road, its lamps and kerbs, the gate, the hall, smoke
-## and pennants, all where AuctionRoadChamber puts them. A timber bar closes the road at the claim office; the two claim men stand there
-## and send back anyone who comes before the river battle is won. Built in the trail's own build steps.
+## The auction grounds as the lake trail sees them until the road room is built, all where AuctionRoadChamber puts them. Before the river
+## battle is won a timber bar closes the road and the two claim men send him back; after it (`open_road`) the farmer's donkey cart stands there.
 
 const NAME := "AuctionEarly"
 const BAR_S := AuctionRoadChamber.CLAIM_S
@@ -23,6 +22,8 @@ const SHUT_LINE := "The auction road is barred. Come back after the river battle
 
 enum Talk { APPROACH, TALKING, TURNING, DONE }
 var talk: int = Talk.APPROACH
+var wagon: Ep2RoadCart                             # hidden until the road is open
+var is_open: bool = false
 var clerk: Ep2TownFolk
 var officer: Ep2TownFolk
 var said: Array = []                               # ids spoken, in order
@@ -46,7 +47,7 @@ func _notification(what: int) -> void:
 
 
 func steps() -> Array:
-	return [_begin, _road, _props, _markers, _gate, _hall, _shade, _bar, _men, _men, _drop_rig]
+	return [_begin, _road, _props, _markers, _gate, _hall, _shade, _bar, _claim_cart, _men, _men, _drop_rig]
 
 
 func _begin() -> void:
@@ -78,8 +79,30 @@ func _hall() -> void:
 	add_child(hall)
 
 
+func _claim_cart() -> void:
+	await _rig._build_wagon()
+	wagon = _rig._cart
+	wagon.visible = is_open
+
+
+## The river battle is won: the bar comes down for good and the man with the donkey stands at the claim office.
+func open_road() -> void:
+	if is_open:
+		return
+	is_open = true
+	talk = Talk.DONE
+	var bar: Node = get_node_or_null("RoadBar")
+	if bar != null:
+		bar.queue_free()
+		(bar as Node3D).visible = false
+	if is_instance_valid(wagon):
+		wagon.visible = true
+
+
 ## The bar across the road where the claim wagon stands later: two posts, a pole and the claim office's own board.
 func _bar() -> void:
+	if is_open:
+		return
 	var bar := Node3D.new()
 	bar.name = "RoadBar"
 	add_child(bar)
@@ -140,6 +163,10 @@ func step(delta: float, s: float, player: Vector3, hud: Object) -> void:
 		if not down.has(m.name) and here.distance_to(m.position) < 30.0:
 			m.face_point(here)
 		m.step(delta)
+	if is_open:
+		if is_instance_valid(wagon) and here.distance_to(wagon.position) < FOLK_NEAR:
+			wagon.advance_motion(delta, 0.0)
+		return
 	match talk:
 		Talk.APPROACH:
 			if s >= HAIL_S:

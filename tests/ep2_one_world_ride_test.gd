@@ -202,9 +202,20 @@ func _auction_too_early(s: Ep2SessionRoot, trail: LakeTrailChamber) -> void:
 	await _frame(s)
 	check("a claim man shot there drops and says no more", not early.call("holds_him") and (early.get("down") as Dictionary).size() == 1
 		and not AudioManager.is_voice_playing())
-	# the auction opens: the real road stands in the early one's place
+	check("before the river battle the timber bar closes the road and no donkey cart stands there", _shown(trail._visuals, "RoadBar")
+		and not _shown(trail._visuals, "ClaimWagon"))
+	# the river battle is won: with the road room not even begun, the bar is gone and the man with the donkey stands there
 	trail._place_at_distance(Ep2LakeRoad.FORK_S - 60.0)
-	trail.auction_fork_open = true
+	s.armory.mark_river_won()
+	trail.set_move_input(Vector2.ZERO)                  # even standing still
+	await _frame(s)
+	await _frame(s)
+	check("the river battle won opens the road at once, before its own room is built", trail.auction_fork_open and trail.get("early") != null)
+	check("...the timber bar is gone and the farmer's donkey cart stands at the claim office", not _shown(trail._visuals, "RoadBar")
+		and _shown(trail._visuals, "ClaimWagon"))
+	var saved := Ep2ArmoryState.new()
+	saved.restore(s.armory.snapshot())
+	check("...and a save keeps it, whichever room it is made in", saved.river_won and s._river_done())
 	var road: Node = load("res://src/episode2/chamber/auction_road.tscn").instantiate()
 	add_child(road)
 	road.set_physics_process(false)
@@ -223,6 +234,8 @@ func _auction_too_early(s: Ep2SessionRoot, trail: LakeTrailChamber) -> void:
 	trail._lane = trail._fork_side() * (LakeTrailChamber.FORK_TAKE + 0.5)
 	check("...and the fork takes him to the auction", trail.on_auction_fork())
 	road.queue_free()
+	s.armory.river_won = false
+	trail.river_done = false
 	trail.auction_fork_open = false
 	trail._lane = 0.0
 

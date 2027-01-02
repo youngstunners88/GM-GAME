@@ -2,7 +2,7 @@ extends Node
 ## The world as he sees it from the saddle, on the real session path: the dude preset, the horse bought, E at the rail, then the lake trail
 ## at each station of `at`, and the ride back north into the wood. Frames are saved every `step` degrees at each stop, with a FOREST line
 ## saying what of the wood is drawn there. resume=1 enters the trail directly, as Continue does. only=branch rides him down the auction
-## road before the auction is open, until the claim men stop him and turn him back.
+## road before the auction is open, until the claim men stop him and turn him back. only=open: the same road once the river battle is won.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" .godot-cache/Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility --fixed-fps 30 \
 ##       --resolution 640x360 --path . res://tools/ep2_shots/one_world_trail_shot.tscn -- out=.farm/one_world at=20,110,172,260 only=trail,woods
 const DT := 1.0 / 30.0
@@ -59,6 +59,8 @@ func _ready() -> void:
 			await _look_round(trail, "trail_%03d" % int(s))
 	if "branch" in _only:
 		await _ride_the_branch(trail)
+	if "open" in _only:
+		await _open_road(trail)
 	if "woods" in _only:
 		trail._in_departure_area = true
 		trail._player_pos = Vector3(15, 0, -70)
@@ -126,6 +128,27 @@ func _ride_the_branch(trail: LakeTrailChamber) -> void:
 			for j in 2: await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/branch_%s.png" % [_out, tag])
 			if shot.size() == 4: return
+
+
+## The river battle won and the road room not built: what stands at the claim office, from down the road and from the saddle in front of it.
+func _open_road(trail: LakeTrailChamber) -> void:
+	_s.armory.mark_river_won()
+	trail._place_at_distance(Ep2LakeRoad.FORK_S - 5.0)
+	trail._in_departure_area = false
+	await _frames(4)
+	trail._turn_off_to_auction()
+	for at in [30.0, Ep2AuctionEarly.STOP_S - 25.0, Ep2AuctionEarly.STOP_S - 4.0]:
+		trail._player_pos = Ep2AuctionEarly.to_trail(Vector2(at, 0.0))
+		trail._look_yaw = AuctionRoadChamber.ROAD_YAW
+		trail._travel_yaw = AuctionRoadChamber.ROAD_YAW
+		trail._look_pitch = -0.05
+		_dark = true
+		await _frames(6)
+		_dark = false
+		print("ONE_WORLD open at %.0f: on the branch %s, room %s" % [trail.branch_s(), trail._on_branch, _s.get_active().name])
+		RenderingServer.render_loop_enabled = true
+		for j in 3: await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/open_%03d.png" % [_out, int(at)])
 
 
 func _road_x(w: Node, z: float) -> float:

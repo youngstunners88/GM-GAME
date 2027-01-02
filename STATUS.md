@@ -1,5 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-02 The elevator ride and the road to the auction** (ready, ships on the next train; not founder-verified). Picture: `docs/founder-feedback/2027-01-02_lift_and_auction_road/after_river_donkey_cart.jpg`.
+  - **No roadblock after the river battle:** the timber bar goes the moment the battle is won and the man with the donkey cart stands there, even while the rest of the road is still loading. Before the battle the bar stays.
+  - **It stays open** after a saved game is loaded, in whichever room it was saved.
+  - **Ready sooner:** the road now loads while Logan is talking. Before, loading stopped completely until he was done.
+  - **Smoother elevator:** the whole forest outside was drawn all the way up although nobody could see it. It is now drawn only from 10 m up, just before the first leaf shows. The worst stall on the way up went from 5.5 to 0.9 seconds on our slow test machine, which has no graphics card.
+  - **Still heavier:** the last 1.5 m of the climb, where the forest's shadows come on.
+  - **Not checked:** a browser or a phone.
 - **2027-01-01 Your note on Logan, the shot horse and the fishing rod** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-01_logan_rod/`.
   - **Walking the horse:** Lil Blunt holds the reins in his hand and his gun is put away. The same gun comes back up when he lets go or the horse is mended.
   - **Logan's work:** he shows a flat hand, takes a cloth out of the satchel on his hip, wipes the neck, puts the cloth back, takes out a linen pad and roll, and bandages it. Then he steps across and does the same at the flank. It takes about 18 seconds.

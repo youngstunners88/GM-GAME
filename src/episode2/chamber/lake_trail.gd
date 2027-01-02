@@ -1380,7 +1380,7 @@ func _on_setup() -> void:
 		_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
 		_vm.match_scene(_env_node.environment)
 	var from_lake_end: bool = bool(handoff.get("lake_end", false))
-	river_done = bool(handoff.get("after_day88", false)) or from_lake_end
+	river_done = bool(handoff.get("after_day88", false)) or from_lake_end or armory.river_won
 	auction_fork_open = river_done
 	_lake_in_world = from_lake_end
 	if not from_lake_end:
@@ -1508,7 +1508,7 @@ func _move_branch(delta: float) -> void:
 		_speed = 0.0
 		if auction_fork_open and not _bar_told and _hud != null:
 			_bar_told = true
-			_hud.toast("THE CLAIM MEN ARE OPENING THE ROAD", 2.6)
+			_hud.toast("HOLD UP AT THE CLAIM CART", 2.6)
 	_player_pos = Ep2AuctionEarly.to_trail(held)
 	_player_yaw = _travel_yaw
 	_moving = _speed > 0.05
@@ -1680,6 +1680,8 @@ func hold_music() -> void:
 func _tick(delta: float) -> void:
 	_tick_fork()
 	if is_instance_valid(early):
+		if auction_fork_open:
+			early.open_road()
 		early.step(delta, -1.0 if auction_fork_open else branch_s(), _player_pos, _hud)   # nobody is sent back once the auction is open
 	_blend_lake_light()
 	_clear_lake_water()
@@ -2667,6 +2669,9 @@ func on_auction_fork() -> bool:
 var _fork_ask_t: float = 0.0
 var _fork_told: bool = false
 func _tick_fork() -> void:
+	if armory.river_won and not auction_fork_open:      # standing still or riding
+		river_done = true
+		auction_fork_open = true
 	_fork_ask_t -= 1.0 / 30.0
 	var gap: float = absf(_route_s - Ep2LakeRoad.FORK_S)
 	if auction_fork_open and gap < FORK_TELL and not _fork_told and _hud != null:
@@ -2678,7 +2683,7 @@ func _tick_fork() -> void:
 		_fork_ask_t = 1.0
 		prebuild_requested.emit("logans_lake")       # a loaded run riding on past the fork: the lake is the next room, not the road
 		return
-	if auction_fork_open and _fork_ask_t <= 0.0 and (_on_branch or _route_s < Ep2LakeRoad.FORK_S + (260.0 if _lake_still_parked() else LAKE_ASK_PAST - 20.0)):
+	if auction_fork_open and _fork_ask_t <= 0.0 and (_on_branch or _route_s < Ep2LakeRoad.FORK_S + (INF if _lake_still_parked() else LAKE_ASK_PAST - 20.0)):
 		_fork_ask_t = 1.0
 		_fork_prebuild_asked = true
 		prebuild_requested.emit("auction_road")
