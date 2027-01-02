@@ -24,7 +24,9 @@ func _ready() -> void:
 	if lake != null:
 		_horse_at_lake(lake)
 		await _shoot_ridge(session, lake)
+		_logan_mends(lake)
 	_saved_horse()
+	_back_out_of_town()
 	_retry()
 	print("EP2_CONTINUITY: %s" % ("ALL PASS" if _failures == 0 else "%d FAIL" % _failures), " (%d checks)" % _checks)
 	get_tree().quit(0 if _failures == 0 else 1)
@@ -183,6 +185,55 @@ func _shoot_ridge(session: Node, lake: LogansLakeChamber) -> void:
 func _lies(copy: Node3D, folk: Ep2TownFolk) -> bool:
 	var body: Node3D = copy.get_node_or_null(folk.get_path_to(folk.model))
 	return body != null and copy.transform.is_equal_approx(folk.transform) and body.transform.is_equal_approx(folk.model.transform) and folk.dead
+
+
+## Logan mends the horse taken from Hammer's man: the same horse walks off, in its own coat, and nothing said over it names an owner,
+## a he or a she, or a place it may not be going.
+func _logan_mends(lake: LogansLakeChamber) -> void:
+	var a: Ep2ArmoryState = lake.armory
+	var coat: String = a.horse_coat
+	GameManager.token_purse["btc"] = 1
+	lake._horse_state = "hurt"
+	lake._beat = lake.Beat.STAGE
+	lake._place_horse(Vector3(-5.6, 0, 7.0), 0.0)
+	lake._player_pos = Vector3(-6.6, 0, 8.6)
+	for i in 60 * 70:
+		if lake._can_offer_salve(): break
+		lake.step(DT)
+	_check("Logan takes on Hammer's horse", lake._can_offer_salve() and lake.start_rig())
+	var said: Array = []
+	for i in 60 * 45:
+		lake.step(DT)
+		if not said.has(lake._dialogue.text): said.append(lake._dialogue.text)
+		if lake.get_horse_state() != "patch": break
+	_check("...says his two lines over it", said.has(lake.SALVE_LINE) and said.has(lake.PATCHED_LINE), str(said))
+	_check("...heals it, and it is still Hammer's, in its own coat", a.horse_is_sound() and a.horse_from == Ep2ArmoryState.FROM_HAMMER
+		and a.horse_coat == coat and Ep2HorseCoat.coat_of(lake._horse) == coat, "%s %s" % [a.horse_from, a.horse_coat])
+	_check("...wearing his linen", lake.get_horse_patch().get_wound().has_pad("flank_l"))
+	for line: String in [lake.SALVE_LINE, lake.PATCHED_LINE, lake.SALVE_SHORT_LINE, lake.HORSE_SHOT_LINE]:
+		var words: PackedStringArray = line.to_lower().replace(".", " ").replace(",", " ").replace("'", " ").split(" ", false)
+		_check("fits any horse: " + line, not ["him", "his", "he", "her", "she", "girl", "boy", "auction", "hammer", "jack"].any(func(w: String) -> bool: return words.has(w))
+			and not line.contains("Dude's horse"))
+		var id: String = Ep2TownVoiceBank.id_for("logan", line.trim_prefix("LOGAN: "))
+		_check("...and is recorded as written", Ep2TownVoiceBank.stream(id) != null, id)
+
+
+## He rides Hammer's horse, mended, out of town again through Dude's yard: it does not become one of Dude's.
+func _back_out_of_town() -> void:
+	var a := Ep2ArmoryState.post_hideout()
+	a.take_horse("black", Ep2ArmoryState.FROM_HAMMER, 1)
+	a.patch_horse()
+	var c: LakeTrailChamber = load("res://src/episode2/chamber/lake_trail.tscn").instantiate()
+	c.handoff = {"horse_coat": "white", "horse": true}
+	add_child(c)
+	c.set_physics_process(false)
+	c.armory = a
+	c.setup(0, [], 0)
+	_check("out of town again it is still Hammer's black horse", a.horse_from == Ep2ArmoryState.FROM_HAMMER and a.horse_coat == "black"
+		and Ep2HorseCoat.coat_of(c.get_horse_node()) == "black", "%s %s %s" % [a.horse_from, a.horse_coat, Ep2HorseCoat.coat_of(c.get_horse_node())])
+	_check("...still in Logan's linen", a.horse_dressed == 1 and Ep2HorseWound.of(c.get_horse_node()).has_pad("neck_l"))
+	_check("...and nobody calls it Dude's", not Ep2WorldFacts.allows("trail_lb_start", Ep2WorldFacts.now(a, true)))
+	c.queue_free()
 
 
 func _saved_horse() -> void:

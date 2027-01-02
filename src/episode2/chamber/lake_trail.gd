@@ -1361,7 +1361,8 @@ func _on_setup() -> void:
 	_trail_music = true
 	_lake_music = false
 	Ep2DrawMusic.begin_trail(self)
-	if handoff.has("horse_coat") and not bool(handoff.get("lake_end", false)):     # straight from Dude's yard: that horse is his
+	# Straight from Dude's yard that horse is his, unless he already rides one he took from Hammer's men.
+	if handoff.has("horse_coat") and not bool(handoff.get("lake_end", false)) and (armory.horse_from != Ep2ArmoryState.FROM_HAMMER or armory.horse_is_down()):
 		armory.take_horse(str(handoff["horse_coat"]), Ep2ArmoryState.FROM_DUDE, armory.horse_wounds,
 			armory.horse_dressed if str(handoff["horse_coat"]) == armory.horse_coat else 0)
 	_armory_snapshot = armory.snapshot()
