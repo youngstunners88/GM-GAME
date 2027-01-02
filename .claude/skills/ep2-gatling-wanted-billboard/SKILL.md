@@ -44,8 +44,8 @@ Texture: the official `src/episode2/extras/town/posters/poster_jack_hammer.png` 
 5. Everything streamed: absent extras -> no billboard, nothing breaks (same guard as the Gatling itself).
 
 ## Hand guns hit it too
-Every firearm he carries (not the bow) holes the board: `gold_town.gd` `_on_player_shot()` calls `Ep2GatlingPost.gunshot()`,
-which takes the round only when the board is the first thing on the ray, short of any wall or body the town law hit.
+Every firearm he carries (not the bow) hits the board, plates and bales: `gold_town.gd` `_on_player_shot()` calls
+`Ep2GatlingPost.gunshot()`, which takes the round for the first target on the ray, short of any wall or body the town law hit.
 A hand-gun round draws a wider hole and wears the paper like `HAND_GUN_WEAR` Gatling rounds. A new long gun must fire
 through `_vm.fired`, or the board ignores it.
 
