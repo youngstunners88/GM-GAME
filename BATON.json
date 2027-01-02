@@ -14,7 +14,8 @@
       "sha": "4b057b99965ec37c36d57a51783c8d58c7c7c021",
       "branches": [
         "claude/quirky-shannon-e8qa1t"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
