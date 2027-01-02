@@ -278,6 +278,8 @@ var _rock_mesh: Mesh                         # the Tripo sandstone (Ep2Extras.RI
 var _rock_mat: StandardMaterial3D
 
 func _init() -> void:
+	_says = Ep2RiverSays.new()
+	_says.room = self
 	title_card = "DAY-88 RIVER"
 	viewmodel_exposure = 0.85
 	camera_min = Vector3(-300, -5, -420)

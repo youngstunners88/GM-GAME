@@ -34,7 +34,7 @@ var _kill_turn: int = 0
 
 
 static func voiced(id: String) -> bool:
-	return Ep2TownVoiceBank.stream(id) != null or ResourceLoader.exists("res://src/assets/sounds/voice/%s.mp3" % id)
+	return Ep2Speech.voiced(id) or ResourceLoader.exists("res://src/assets/sounds/voice/%s.mp3" % id)
 
 
 ## The next recorded line of a subject, "" when it has none.
