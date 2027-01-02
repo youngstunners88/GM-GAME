@@ -96,12 +96,15 @@ static func _dress_body(hero: Node3D) -> void:
 			_body_cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
 			_body_cloth.vertex_color_use_as_albedo = true
 			# lit from within and brightened as the rest of him is (RunnerView.self_light, brighten_hero)
-			_body_cloth.metallic = 0.25
-			_body_cloth.albedo_color = Color(1.45, 1.36, 1.15)
+			_body_cloth.metallic = 0.45
+			_body_cloth.roughness = 0.32
+			_body_cloth.normal_scale = 1.8
+			_body_cloth.albedo_color = Color(1.85, 1.62, 0.84)
 			_body_cloth.emission_enabled = true
-			_body_cloth.emission = Color.BLACK
+			_body_cloth.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+			_body_cloth.emission = Color(1.0, 0.80, 0.32)
 			_body_cloth.emission_texture = _body_cloth.albedo_texture
-			_body_cloth.emission_energy_multiplier = 0.3
+			_body_cloth.emission_energy_multiplier = 0.34
 		coat.material_override = _body_cloth
 		coat.skin = body.skin
 		coat.skeleton = body.skeleton
