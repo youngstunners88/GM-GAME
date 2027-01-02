@@ -77,8 +77,9 @@ const LEAD_BANK_X := -4.4                         # a led horse keeps to the ban
 const HURT_WAIT := Vector3(-6.2, 0, 24.0)         # where the shot horse stands on the shore path after the ridge
 const LEAD_OBJECTIVE := "Your horse is shot · walk it to Logan. He can patch it."
 const LEAD_WAIT_OBJECTIVE := "Logan is rowing in · walk the horse to his landing."
-const SALVE_LINE := "LOGAN: Hold him steady. Farrier salve on the cuts, legs are sound... There. He'll carry you to the auction."
-const SALVE_SHORT_LINE := "LOGAN: Salve's half a Bitcoin and you're short. Come back with a coin, or walk him up to Dude's."
+const SALVE_LINE := "LOGAN: Easy. Legs are sound."
+const PATCHED_LINE := "LOGAN: There."            # as he ties the last bandage
+const SALVE_SHORT_LINE := "LOGAN: Half a Bitcoin and you're short. Come back with a coin."
 const AUCTION_SIGN := Vector3(-3.0, 0, -9.0)      # beside the arrival path, clear of Logan's sightline and the trail mouth
 const AUCTION_REACH := 3.4
 const STOCK_ANGLES := [-0.42, -0.14, 0.12, 0.38]  # radians around the lake centre: the far (east) shore, opposite Logan's landing
@@ -2002,6 +2003,7 @@ func _tick_patch(delta: float) -> void:
 ## The last bandage is tied: every wound is healed there and then.
 func _on_horse_healed() -> void:
 	armory.patch_horse()
+	_say(PATCHED_LINE, 1.6)
 	_hud.toast("HORSE PATCHED UP · FULL HEALTH", 2.5)
 
 

@@ -1404,17 +1404,25 @@ const LINES: Dictionary = {
 	},
 	"logan_salve": {
 		"speaker": "logan",
-		"text": "Hold him steady. Farrier salve on the cuts, legs are sound... There. He'll carry you to the auction.",
-		"seconds": 6.905,
+		"text": "Easy. Legs are sound.",
+		"seconds": 2.117417,
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/audio/logan/logan_salve.ogg"
 	},
+	"logan_patched": {
+		"speaker": "logan",
+		"text": "There.",
+		"seconds": 0.560208,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/logan/logan_patched.ogg"
+	},
 	"logan_salve_short": {
 		"speaker": "logan",
-		"text": "Salve's half a Bitcoin and you're short. Come back with a coin, or walk him up to Dude's.",
-		"seconds": 5.705,
-		"start_seconds": 0,
+		"text": "Half a Bitcoin and you're short. Come back with a coin.",
+		"seconds": 3.366458,
+		"start_seconds": 0.038542,
 		"ready": true,
 		"path": "res://src/episode2/audio/logan/logan_salve_short.ogg"
 	},
@@ -4441,6 +4449,22 @@ const LINES: Dictionary = {
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/yard_lb_shove_2.ogg"
+	},
+	"jam_lb_yum_0": {
+		"speaker": "lil_blunt",
+		"text": "Mmm! Mmm-mmm! Oh man, that is GOOD jam! Woo-hoo!",
+		"seconds": 6.505,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/jam_lb_yum_0.ogg"
+	},
+	"jam_lb_yum_1": {
+		"speaker": "lil_blunt",
+		"text": "Mmm! Sweet peaches, that's delicious! Yeehaw!",
+		"seconds": 5.305063,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/jam_lb_yum_1.ogg"
 	},
 	"yard_lb_smoke": {
 		"speaker": "lil_blunt",

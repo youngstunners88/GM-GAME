@@ -1349,12 +1349,20 @@
   {
    "id": "logan_salve",
    "speaker": "logan",
-   "text": "Hold him steady. Farrier salve on the cuts, legs are sound... There. He'll carry you to the auction."
+   "text": "Easy. Legs are sound.",
+   "made_with": "cut from his own recorded lines: no key in this environment reaches his voice"
+  },
+  {
+   "id": "logan_patched",
+   "speaker": "logan",
+   "text": "There.",
+   "made_with": "cut from his own recorded lines: no key in this environment reaches his voice"
   },
   {
    "id": "logan_salve_short",
    "speaker": "logan",
-   "text": "Salve's half a Bitcoin and you're short. Come back with a coin, or walk him up to Dude's."
+   "text": "Half a Bitcoin and you're short. Come back with a coin.",
+   "made_with": "cut from his own recorded lines: no key in this environment reaches his voice"
   },
   {
    "id": "logan_horse_gone",
@@ -4323,6 +4331,8 @@
     "q": 1
    }
   },
+  { "id": "jam_lb_yum_0", "speaker": "lil_blunt", "text": "Mmm! Mmm-mmm! Oh man, that is GOOD jam! Woo-hoo!", "voice_settings": { "stability": 0.25, "style": 0.7 }, "encode": { "rate": 16000, "q": 1 } },
+  { "id": "jam_lb_yum_1", "speaker": "lil_blunt", "text": "Mmm! Sweet peaches, that's delicious! Yeehaw!", "voice_settings": { "stability": 0.25, "style": 0.7 }, "encode": { "rate": 16000, "q": 1 } },
   {
    "id": "yard_lb_smoke",
    "speaker": "lil_blunt",
@@ -4890,6 +4900,9 @@
   }
  ],
  "lines_pending_rerecord": [
+  {"id": "logan_horse_shot", "speaker": "logan", "text": "That horse is shot. It won't drink like that. I'll clean it up and bandage it for half a Bitcoin - or Dude swaps it for a whole one.", "note": "replaces the cut take once a key reaches Logan's voice"},
+  {"id": "logan_salve", "speaker": "logan", "text": "Easy now, hold it steady. Clean cloth, fresh linen. Neck first, then the flank. This horse'll be right as rain.", "note": "replaces the cut take once a key reaches Logan's voice"},
+  {"id": "logan_salve_short", "speaker": "logan", "text": "Patching's half a Bitcoin and you're short. Come back with a coin, or walk that horse up to Dude's.", "note": "replaces the cut take once a key reaches Logan's voice"},
   {
    "id": "town_rich_hotel_favour",
    "speaker": "rich",
