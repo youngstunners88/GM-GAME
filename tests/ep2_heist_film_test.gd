@@ -21,7 +21,7 @@ func check(label: String, ok: bool, detail: String = "") -> void:
 
 func _ready() -> void:
 	print("-- EP2 HEIST FILM")
-	if DisplayServer.get_name() == "headless":
+	if not OS.get_cmdline_user_args().has("capture"):
 		_file()
 	await _flow()
 	print("EP2_HEIST_FILM: %d checks, %d failed" % [checks, failures])
@@ -147,7 +147,12 @@ func _flow() -> void:
 	check("his first step through the doors is the film's cue", road.film_played)
 	var men: Array = road.hammer_men()
 	check("Hammer's men stand guard outside (they join the getaway)", men.size() >= 2, str(men.size()))
-	check("the film's world is staged when it starts", house.film_heist(men) and house.phase == "robbed", house.phase)
+	var playing: bool = road._film != null
+	if playing:
+		while house._staging != null:
+			road.step(DT)
+			await get_tree().process_frame
+	check("the film world is staged when it starts", (house.aftermath.staged if playing else house.film_heist(men)) and house.phase == "robbed", house.phase)
 	var after: Ep2HeistAftermath = house.aftermath
 	var facts: Dictionary = after.facts()
 	for k in Ep2HeistAftermath.FILM_FACTS:
@@ -166,7 +171,14 @@ func _flow() -> void:
 	check("the hall's people are still frightened: down and covering", people > 0 and cowering >= people * 0.9, "%d/%d" % [cowering, people])
 	road.draw_world(false)
 	check("the world behind the full-screen film is not drawn", get_viewport().disable_3d)
-	road._on_heist_film_done()
+	if playing:
+		var film = road._film
+		while road._film != null:
+			road.step(DT)
+			await get_tree().process_frame
+		check("decoder reached the end", film.finish_reason == "end", film.finish_reason)
+	else:
+		road._on_heist_film_done()
 	check("...and is drawn again the moment it ends", not get_viewport().disable_3d)
 	check("when the film ends he stands in front of the block with control back", road.has_player_control()
 		and road.to_house(road._player_pos).distance_to(Ep2HeistAftermath.RESUME_EYE * Vector3(1, 0, 1)) < 0.05)
@@ -271,5 +283,5 @@ func _flow() -> void:
 	check("...and the cowering: the people are back where they were", not house._folk.any(func(f): return is_instance_valid(f) and f.has_meta("cowering")))
 	check("...and the royal carriages are parked out front again", getaway.carriages.all(func(c): return (c.rig as Node3D).visible and not c.moving))
 	road._on_setup()
-	check("retry removes the pursuit", road._elite == null and not is_instance_valid(squad))
+	check("retry removes the pursuit", road._elite == null and not is_instance_valid(squad) and AudioManager.current_bed_path() != WoodsQuadChamber.MUSIC)
 	road.queue_free()
