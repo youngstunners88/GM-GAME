@@ -1,5 +1,13 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-02 The whole ride after Jack Hammer** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-02_hammer_chase/`.
+  - **All three of your men are in it:** the black suit with the Winchester rides at you from the station and goes by, the river veterans come at you, turn and ride along or come up from behind, and the golden Tommy man rides next to you.
+  - **A gang wagon** comes in from the open range and runs beside you: driver with reins, a shotgun-seat man with a Winchester and a man with a Sharps inside. Two horses, wheels that turn by the ground they cover.
+  - **Quiet past the cemetery:** the guns stop, then the last shots and the arrival at the station.
+  - **Repaired on the way:** Hammer's guards had stiff legs, so they looked as if they stood in the saddle; they sit now, in this ride only. Riders no longer go through the royal carriages, the cemetery sign or the kerb stones. The order on screen stays "After Jack Hammer!".
+  - **Not in this step:** their shots do not hurt yet; that comes with the golden coat. Your own shots still pass through the riders.
+  - **Cost:** 4 to 14 percent more draw calls and 9 to 31 percent more triangles than the same view without the new men. No new model, texture or purchase. **Not checked:** a browser, a phone, or by ear.
+
 - **2027-01-02 Hammer's mounted pursuit** (source `07ec9d3f2`, locally verified, awaiting train). Remounting at the auction rail crossfades to the existing Deep Mining 3 forest quad track. Two black-hatted Tommy riders and a Borchardt outlaw close on horseback, pass on the flanks and drop back before the coaches. The hall guards, Logan's Lake and the station route are unchanged.
   - The Godot 4.3 heist test passed 62 headless checks and 58 rendered checks. Run the same test scene with `-- capture` on a real renderer at normal clock speed to save the rider's view in `.farm/ride*.jpg`. The film decoded to its end. The horse rode 236.6 m in 24.3 s past the cemetery to the train. The three riders stayed within 4.62 cm of the moving seat points across 213 gallop samples.
   - The fresh web pack measured 185,964,416 bytes. Native testing used the existing test setup at the hitching rail. The renderer logged a surface override error at the film transition before remount and resource warnings at shutdown. No public gated playthrough claimed.

@@ -1222,8 +1222,8 @@ func _build_guards() -> void:
 ## engine as it always has).
 func _tick_film(delta: float) -> void:
 	_film_fade = maxf(0.0, _film_fade - delta)
-	if _film != null:
-		_house.stage_more(FILM_STAGE_MS)
+	if (_film == null or _house.stage_more(FILM_STAGE_MS)) and film_played and _chase_t < 0.0:
+		_ready_gang(FILM_STAGE_MS)
 	if _film != null or film_played or not _house.built or _house.phase != "":
 		return
 	var p: Vector3 = to_house(_player_pos)
@@ -1284,6 +1284,7 @@ func _on_heist_film_finished() -> void:
 	var f: Ep2VideoFilm = _film
 	if f != null and Ep2LookWarm.wanted():
 		_house.finish_staging()
+		_ready_gang(1.0e6)
 		_stand_before_block()
 		await get_tree().process_frame                 # the camera takes his new place
 		await _draw_hall_behind_film(f)
@@ -1352,6 +1353,18 @@ func chase_open() -> bool:
 		and _house.aftermath.getaway != null and _house.aftermath.getaway.released
 
 
+## Hammer's mounted gang is got ready a little a frame, behind the film and while he walks out to his horse.
+func _ready_gang(budget_ms: float) -> void:
+	if _house == null or _house.aftermath == null or not _house.aftermath.staged or _house.aftermath.getaway == null \
+			or _house.aftermath.getaway.carriages.is_empty():
+		return
+	if _elite == null:
+		_elite = EliteRide.new()
+		_house.add_child(_elite)
+	_elite.coaches = _house.aftermath.getaway.carriages
+	_elite.prepare(_elite.coaches[0].path, budget_ms)
+
+
 ## Back in the saddle at the hitching rail for the chase.
 func _remount() -> void:
 	if _chase_t >= 0.0:
@@ -1368,9 +1381,8 @@ func _remount() -> void:
 	_heist_song_on = false
 	_hall_score_on = false
 	Ep2SectionMusic.enter(self, WoodsQuadChamber.MUSIC, WoodsQuadChamber.QUAD_MUSIC_FADE)
-	_elite = EliteRide.new()
-	_house.add_child(_elite)
-	_elite.build(_house.aftermath.getaway.carriages[0].path)
+	_ready_gang(1.0e6)
+	_elite.begin()
 
 
 ## The horse sets off along the gang's track by itself, round the hall, and holds back from a carriage still in front of it.
@@ -1820,6 +1832,8 @@ func _on_door_asked(seconds: float) -> void:
 
 
 func _on_beat_entered(b: int) -> void:
+	if b == Beat.AFTER and _chase_t >= 0.0:
+		return                                        # already in the saddle after them
 	match b:
 		Beat.QUIET: _hud.objective = "Ride south-east to the auction grounds." if _mounted else "Walk south-east to the auction grounds."
 		Beat.CLAIM: _hud.objective = "A claim wagon blocks the road. Show the clerk your papers."
