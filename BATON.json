@@ -5,16 +5,26 @@
   "session": "github-robot",
   "seen": 1798880173.1174977,
   "lease_until": 1798884673.1174977,
-  "train": "claude/train-20270102-0932-09c23dc0",
+  "train": "claude/train-20270102-0949-c31c9d61",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20270102-0949-c31c9d61",
+      "sha": "c31c9d61a0c906b955a39c86804499a1515312cd",
+      "aboard": [
+        [
+          "claude/gold-coat-bullets-20270102",
+          "c5065f9ec2f643795f27049d6276dbabae4f6537"
+        ]
+      ]
+    },
     "landed": {
       "sha": "09c23dc0eec52f8607b5760737d3cfa0178969b9",
       "branches": [
         "claude/hammer-chase-variety-20270102"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
