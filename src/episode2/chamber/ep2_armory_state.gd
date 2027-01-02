@@ -122,6 +122,7 @@ var sniper_owned: bool = false
 var sniper_rounds: int = 0
 var river_gear: bool = false
 var trail_board_owned: bool = false          # Rich's trail board, bought from the ridge over the day-88 dock
+var trail_board_below: bool = false          # paid for, and still down on the dock: he has not hauled it up yet
 var trail_board_traded: bool = false         # sold on to Logan: it lies in his skiff
 var day88_outflow_started: bool = false
 ## The river battle is behind him, whichever room he is in or resumes in: the auction road is open.
@@ -406,13 +407,21 @@ func purchase_trail_board() -> bool:
 	if trail_board_owned or trail_board_traded or not GameManager.purse_spend_btc(Ep2TrailBoard.PRICE_BTC):
 		return false
 	trail_board_owned = true
+	trail_board_below = true
 	changed.emit()
 	return true
 
 
+## It stands on the ridge top: he can ride it.
+func land_trail_board() -> void:
+	if trail_board_below:
+		trail_board_below = false
+		changed.emit()
+
+
 ## Logan takes the board for what it cost: 2 BTC into the purse, and it is out of his things for good.
 func trade_trail_board() -> bool:
-	if not trail_board_owned:
+	if not trail_board_owned or trail_board_below:
 		return false
 	trail_board_owned = false
 	trail_board_traded = true
@@ -685,7 +694,7 @@ func snapshot() -> Dictionary:
 		"arrows": arrows, "corpses": corpses.duplicate(true), "switch_t": _switch_t,
 		"sniper": sniper_owned, "sniper_rounds": sniper_rounds, "river_gear": river_gear, "horse_wounds": horse_wounds, "horse_coat": horse_coat, "horse_from": horse_from, "btc_half_change": btc_half_change,
 		"company": {"deal": company_deal, "after_rich": company_after_rich, "revealed": company_revealed, "given": company_given.keys(), "heard": hotel_heard.duplicate()},
-		"trail_board": trail_board_owned, "trail_board_traded": trail_board_traded,
+		"trail_board": trail_board_owned, "trail_board_below": trail_board_below, "trail_board_traded": trail_board_traded,
 		"day88_outflow_started": river_gear and day88_outflow_started, "river_won": river_won, "gold_coat": gold_coat,
 		"confiscated": firearms_confiscated, "horse_dressed": horse_dressed, "horse_spots": horse_spots.duplicate(true), "horse_care_paid": horse_care_paid, "held": held.keys()}
 
@@ -755,6 +764,7 @@ func restore(data: Dictionary, earned_remington: bool = false) -> void:
 		sharps.locked = false
 		sharps.reload_locked = false
 	trail_board_owned = valid and bool(data.get("trail_board", false))
+	trail_board_below = trail_board_owned and bool(data.get("trail_board_below", false))       # a save without it: hauled up already
 	trail_board_traded = valid and bool(data.get("trail_board_traded", false)) and not trail_board_owned
 	river_gear = valid and bool(data.get("river_gear", false))
 	day88_outflow_started = river_gear and bool(data.get("day88_outflow_started", false))

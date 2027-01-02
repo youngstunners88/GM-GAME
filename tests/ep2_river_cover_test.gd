@@ -222,7 +222,7 @@ func _test_full_run() -> void:
 	var river_bears: int = 0
 	for b in _wave_bears(c):
 		if not bool(b["ridge"]): river_bears += 1
-	check("the bend is the densest gate (7 more swimmers, 2 archers)", river_bears == 14, str(river_bears))
+	check("the bend is denser than the launch pool (7 more swimmers, 2 archers)", river_bears == 14, str(river_bears))
 	_kill_river_bears(c)
 	_advance(c, 20.0)
 	check("the log jam across the bend holds the crate until it is shot through", c.pinned_obstacle() == 1 and c.get_gate() == 1)
@@ -235,8 +235,14 @@ func _test_full_run() -> void:
 	check("the crate reaches the dock approach: GATE 3/3 DOCK APPROACH", c.get_gate() == 2 and "GATE 3/3" in str(c.get_hud().objective))
 	check("Rich has come down to the dock to watch the last gate (founder 2026-11-15)", c.get_rich() != null and c.get_rich().visible and c.rich_state() != "")
 	check("...and Utah comes out WITH him: they wait for the last gate together (F10, founder 2026-12-06)", c.utah_visible())
-	_wave_out(c, 22)
-	_kill_river_bears(c)
+	var last_wave: int = 0
+	for i in 60:                                                 # the biggest gate: its bears wait their turn in the wood, so they fall as they come
+		_advance(c, 1.0)
+		for b in _wave_bears(c):
+			last_wave += 1 if not bool(b["ridge"]) and str(b["state"]) != "dead" else 0
+		_kill_river_bears(c)
+		if c._spawn_queue.is_empty() and c._river_bears_alive() == 0: break
+	check("the dock approach is the biggest gate (10 swimmers, 3 archers)", last_wave == 13, str(last_wave))
 	var dock_wait: int = 0
 	while c.hoist_state().is_empty() and dock_wait < 1800:
 		_break_block(c)

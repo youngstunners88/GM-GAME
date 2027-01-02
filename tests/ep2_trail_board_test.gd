@@ -1,6 +1,6 @@
 extends Node
-## Rich's trail board, from the sale to Logan's skiff. Rich sells it from the dock by calling up to the ridge top, only his rope brings it
-## up, and nothing leads down. Lil Blunt rides it without a leg in view and without one kick on the plank steps, faster feet downhill, both
+## Rich's trail board, from the sale to Logan's skiff. Rich sells it from the dock by calling up to the ridge top and ties it on; only Lil
+## Blunt's own pulls on the rope bring it up, and nothing leads down. Lil Blunt rides it without a leg in view and without one kick on the plank steps, faster feet downhill, both
 ## sounds running, every line recorded and said once, over the room change and down to the shore. There Logan, out on the water the whole
 ## time, speaks, and fishes the board aboard for exactly 2 BTC.
 ## Run: godot --headless --path . res://tests/ep2_trail_board_test.tscn -> "EP2_TRAIL_BOARD: N checks, 0 FAIL"
@@ -144,17 +144,81 @@ func _the_sale(c: RiverCoverChamber, st: Ep2ArmoryState) -> void:
 	var again := Ep2ArmoryState.new()
 	again.restore(st.snapshot())
 	check("it is saved with his things", again.trail_board_owned)
-	var unroped: int = 0
-	var hauler: bool = false
-	var was: Vector3 = c._ride.board.position
-	for i in 30 * 14:
-		c.step(DT)
-		if c._ride.board.position.distance_to(was) > 0.001 and not c._ride._rope[0].visible and c._ride.haul < 1.0:
-			unroped += 1
-		was = c._ride.board.position
-		hauler = hauler or c._rich_state == "haul"
-	check("only Rich's rope brings it up to the top", hauler and unroped == 0 and c._ride.haul >= 1.0 and was.distance_to(Ep2DockRide.TOP_SPOT) < 0.05)
+	check("...and that it waits on the dock", again.trail_board_below)
+	again.purchase_trail_board()
+	check("no second debit for a board already paid for", absf(GameManager.purse_btc_balance() - 0.5) < 0.001)
+	var old: Dictionary = st.snapshot()
+	old.erase("trail_board_below")
+	again.restore(old)
+	check("an old save with a board has it up on the ridge already", again.trail_board_owned and not again.trail_board_below)
+	_his_haul(c, st)
 	check("he thanks Rich for it", "river_lb_board_thanks" in heard)
+
+
+## Nothing but his own presses moves it: idle it hangs still, let go it stays, and it can be ridden only once it stands.
+func _his_haul(c: RiverCoverChamber, st: Ep2ArmoryState) -> void:
+	var r: Ep2DockRide = c._ride
+	var tied_by_rich: bool = false
+	for i in 30 * 12:
+		c.step(DT)
+		tied_by_rich = tied_by_rich or c._rich_state == "tie"
+	check("Rich ties it on, and with no press it does not leave the dock", tied_by_rich and r.tied and r.haul == 0.0
+		and r.board.position.distance_to(c._on_dock(Ep2DockRide.BOARD_SPOT)) < 0.02, "haul %.3f after 12 s" % r.haul)
+	check("the prompt and the objective ask for his hands", r.prompt().begins_with("HEAVE BOARD") and "heave" in c._hud.objective.to_lower(), r.prompt())
+	check("E takes the rope: both hands on it, the gun down", c.start_rig() and r.hauling() and c.holding_rope() and c._viewmodel_lowered())
+	var gun: Ep2Winchester = c.armory.active_gun()
+	var rounds: int = gun.rounds
+	var unroped: int = 0
+	var idle_move: float = 0.0
+	var gun_up: int = 0
+	var rope_off: float = 0.0
+	var was: Vector3 = r.board.position
+	for k in 3:
+		for i in 30:
+			c.step(DT)
+		c.start_rig()
+	for i in 30:
+		c.step(DT)
+	var partway: float = r.haul
+	for i in 30 * 4:
+		c.step(DT)
+		idle_move = maxf(idle_move, absf(r.haul - partway))
+	check("hands still on the rope and no press: it hangs there", partway > 0.2 and partway < 0.7 and idle_move < 0.0001, "%.2f of the way, moved %.4f in 4 s" % [partway, idle_move])
+	check("his other guns and the aim stay down", not c.select_weapon(Ep2ArmoryState.WIN))
+	c.set_aim(true)
+	c.set_aim(false)
+	check("raising the gun lets go of the rope", not r.hauling())
+	for i in 30 * 3:
+		c.step(DT)
+	check("let go, it stays where he left it", absf(r.haul - partway) < 0.0001 and r._rope[0].visible and r._rope[1].visible)
+	check("it cannot be ridden half way up", not r.at_board() and not c._ride.riding())
+	var saved := Ep2ArmoryState.new()
+	saved.restore(st.snapshot())
+	check("saved half way, it is still paid for and still below", saved.trail_board_owned and saved.trail_board_below and not saved.trade_trail_board())
+	var presses: int = 0
+	while r.haul < 1.0 and presses < 60:
+		c.shoot() if presses % 2 == 1 and r.hauling() else c.start_rig()
+		presses += 1
+		for i in 20:
+			c.step(DT)
+			if r.haul < 1.0 and r.board.position.distance_to(was) > 0.001 and not r._rope[0].visible:
+				unroped += 1
+			if r.haul < 1.0:
+				rope_off = maxf(rope_off, _ends_off(r._rope[0], Ep2DockRide.PULLEY, r.board.to_global(Ep2DockRide.HOOK)))
+			if r.hauling() and not c._vm.put_away:
+				gun_up += 1
+			was = r.board.position
+	check("his own pulls bring it up, always on the rope", r.haul >= 1.0 and unroped == 0 and rope_off < 0.02 and r.heaves == Ep2DockRide.HEAVES, "%d pulls, rope %.3f m off" % [r.heaves, rope_off])
+	check("not a round was fired with the rope in his hands", gun.rounds == rounds and gun_up == 0)
+	check("it stands on the ridge and he is not on it", r.board.position.distance_to(Ep2DockRide.TOP_SPOT) < 0.05 and not r.riding() and not st.trail_board_below)
+	for i in 45:
+		c.step(DT)
+
+
+## How far the line's ends are from where they belong.
+func _ends_off(line: MeshInstance3D, a: Vector3, b: Vector3) -> float:
+	var half: Vector3 = line.global_basis.y * 0.5
+	return maxf((line.global_position + half).distance_to(b), (line.global_position - half).distance_to(a))
 
 
 func _the_ridge(c: RiverCoverChamber, out: Dictionary) -> void:

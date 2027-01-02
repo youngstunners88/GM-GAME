@@ -334,6 +334,7 @@
     "ep2-cow-grazing": "user-invocable-only",
     "ep2-crypto-purse": "user-invocable-only",
     "ep2-design-verify": "user-invocable-only",
+    "ep2-dock-gunsmiths": "user-invocable-only",
     "ep2-doors-windows": "user-invocable-only",
     "ep2-doorway-route-presence": "user-invocable-only",
     "ep2-encounter-checkpoints": "user-invocable-only",
