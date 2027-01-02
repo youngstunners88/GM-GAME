@@ -20,7 +20,8 @@
       "sha": "0bb15920b55fd4239debf66cd2eea0a4f14c63c8",
       "branches": [
         "claude/gm27-05b"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
