@@ -1,9 +1,8 @@
 class_name Ep2DockFight
 extends Node
-## Rich and Utah fighting for the Shipment from the lower dock while it comes down the last stretch. Each has his own gun, his own turns
-## at standing, kneeling, loading and moving, and his own time. Most of their rounds only strike the water by the target: they drop
-## KILLS at most in one attempt and pay nobody. When the last gate is clear they walk back to where they wait and sling their guns.
-## The river room owns one: it arms each man as he is built, and asks `wants` / `step_man` while they wait on the dock.
+## Rich and Utah fight for the Shipment from the lower dock, each with his own gun, turns and time. Most rounds strike the water by the
+## target: together they drop KILLS at most in one attempt and nobody is paid. When the gate is clear they walk back and sling their guns.
+## The river room arms each man as he is built and asks `wants` / `step_man` while they wait on the dock.
 const KILLS := 3                             # bears and men the two of them drop in one attempt, together
 const WOUNDS := 4                            # bears they only wound
 const LOOK_EVERY := 0.25
