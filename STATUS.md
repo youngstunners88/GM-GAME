@@ -1,5 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-02 Jack Hammer says "Ride!"** (ready, ships on the next train; not founder-verified).
+  - **New word, new take:** "Ride!" in place of "Drive!", in his own voice and as low and rough as he talks in the hall. The old shout was much higher than the rest of his lines.
+  - **Renegade speaks the two coat lines** in the auctioneer's voice; before, they were only written on the screen. Mouth movements are in for all three.
+  - **Not checked:** by ear.
+
 - **2027-01-02 Hammer's machine guns hurt, and the golden coat takes the worst of it** (ready, ships on the next train with the coat; not founder-verified). Picture: `docs/founder-feedback/2027-01-02_hammer_chase/player_view.jpg`.
   - **With the coat on, a bullet costs a twentieth of a heart;** without it a whole heart, as before. The same on the lake trail, the ridge and the river. Claws, arrows and bites cost what they always did.
   - **His hearts show on the ride** and the last one empties bit by bit.

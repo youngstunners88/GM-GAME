@@ -4144,18 +4144,6 @@
     "seconds": 4.005,
     "start_seconds": 0
   },
-  "auction_heist_drive": {
-    "source_hash": "ba45602e26bbe443e6defd8c7726c8bc61725393027065cf8eb29d8b82dd7802",
-    "processing_version": 2,
-    "sha256": "f69f9a5058695c8e401e2dd93523408a92bce99ec63d0a25182ea11d87c971aa",
-    "bytes": 7889,
-    "text": "Drive!",
-    "speaker": "jack_hammer",
-    "voice_id": "N2lVS1w4EtoT3dr4eOWO",
-    "model_id": "eleven_v4",
-    "seconds": 1.058333,
-    "start_seconds": 0
-  },
   "town_darts_sold": {
     "source_hash": "bab80f3074521c73f94e129d19b86eb2524ff715b22c26be24519dc1d8648c84",
     "processing_version": 2,
@@ -7518,6 +7506,42 @@
     "voice_id": "HMGfKwZCRujgXyRDUW0b",
     "model_id": "eleven_v4",
     "seconds": 5.305063,
+    "start_seconds": 0
+  },
+  "auction_heist_ride": {
+    "source_hash": "66348c05b008f47fdd41ee14e7ccd18f7b1d3c8c9e94b082e7ba008e54643817",
+    "processing_version": 2,
+    "sha256": "70f89aed519e7f14366f8d0b20fb7a96b62b1c2296a441e1cae6048436674e8f",
+    "bytes": 8996,
+    "text": "Ride!",
+    "speaker": "jack_hammer",
+    "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+    "model_id": "eleven_v4",
+    "seconds": 1.230583,
+    "start_seconds": 0
+  },
+  "auction_coat_1": {
+    "source_hash": "3c5b218db0cc5812323c973ce6e8b0871ef7abc61bb767e5e832e49cc4533200",
+    "processing_version": 2,
+    "sha256": "a89ba190e2da64cc546ef8b503e521bec170b6fc49ed0a57e292059c85f47121",
+    "bytes": 22796,
+    "text": "Take my coat. They'll turn those machine guns on you now.",
+    "speaker": "renegade",
+    "voice_id": "X0KF3ROqwE8cLCsWuhs6",
+    "model_id": "eleven_v4",
+    "seconds": 3.805042,
+    "start_seconds": 0
+  },
+  "auction_coat_2": {
+    "source_hash": "4ee391dd2a8a835723773ab50e03e92ab9b93f0b196450eb336c4a00c2045b70",
+    "processing_version": 2,
+    "sha256": "35e56fe93659cd1536a798f6e6873d14861478b91ab435264f914c93f8a8bcb4",
+    "bytes": 19251,
+    "text": "It won't stop it all. It'll keep you riding.",
+    "speaker": "renegade",
+    "voice_id": "X0KF3ROqwE8cLCsWuhs6",
+    "model_id": "eleven_v4",
+    "seconds": 3.305,
     "start_seconds": 0
   }
 }
