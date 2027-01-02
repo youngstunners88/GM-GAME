@@ -1762,13 +1762,6 @@
       "session": "0f2266c6-5826-59bc-a1d9-754276696b7e",
       "state": "working",
       "at": 1798879832.6395795
-    },
-    "claude/hammer-chase-variety-20270102": {
-      "brief": "Task: varied mounted chase from the auction to the station. Context: finished, 49 checks. Constraints: shared models untouched. Done: CI green and deployed.",
-      "holder": "acct-unknown",
-      "session": "876c31bd-20db-4250-b634-ac5afba1b1c0",
-      "state": "working",
-      "at": 1798881186.238119
     }
   },
   "playtest": {
