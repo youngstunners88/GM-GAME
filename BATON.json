@@ -1684,13 +1684,6 @@
       "session": "680e8c40-a885-47d1-a149-38a6d4f422cc",
       "state": "working",
       "at": 1798803138.4736702
-    },
-    "claude/quirky-shannon-e8qa1t": {
-      "brief": "Task: after the river battle the auction road must show the farmer with his donkey cart, never the timber bar and the 'too early' men, and be ridable without a long wait; and make the mine lift ride smooth. Context: the bar is Ep2AuctionEarly (lake_trail.early), kept until the auction_road room is copied; lift is mine_lift.gd. Constraints: before the river battle the bar stays; one farmer only. Done: ep2_auction_fork_test and the lift tests pass with new checks; pictures of the fork after the river.",
-      "holder": "acct-9e9d83",
-      "session": "354622a8-8298-54da-a801-df373d9bf6a0",
-      "state": "working",
-      "at": 1798854697.606727
     }
   },
   "playtest": {
