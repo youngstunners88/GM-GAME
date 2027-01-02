@@ -5,16 +5,20 @@
   "session": "github-robot",
   "seen": 1798870966.6535707,
   "lease_until": 1798875466.6535707,
-  "train": "claude/train-20270102-0638-e260a494",
+  "train": "claude/train-20270102-0653-f6de3049",
   "auto": {
-    "held": {
-      "claude/station-cemetery-20270102": {
-        "mark": "a734a38d8d00847d551349d74980de4286ff1ab7",
-        "why": "checks failed at ep2_burials_test, run 53261225816"
-      }
-    },
+    "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20270102-0653-f6de3049",
+      "sha": "f6de3049a6fc313230e98d5861f6740613ddad5a",
+      "aboard": [
+        [
+          "claude/station-cemetery-20270102",
+          "0efa1be561c0df71a8f459006236c52e34dbf1a4"
+        ]
+      ]
+    },
     "landed": {
       "sha": "4b057b99965ec37c36d57a51783c8d58c7c7c021",
       "branches": [
