@@ -189,10 +189,11 @@ func _warm_views() -> Array:
 		{"eye": Vector3(0.0, 1.55, -2.0), "yaw": 0.0, "pitch": 0.5}, {"eye": Vector3(0.0, 1.55, 2.0), "yaw": 0.4, "pitch": 0.0}]
 
 
-## Each light the ride passes through, seen all round, then the start again: daylight changes the shaders part way up.
+## Each light the ride passes through, seen all round, then the start again: the first daylight, the wood coming into sight, both suns,
+## the trees' shadows and the top each need their own shaders.
 func _warm_states() -> Array:
 	var states: Array = []
-	for y in [TOP_Y - SURFACE_BLEND_M * 0.5, TOP_Y - 1.3, TOP_Y]:
+	for y in [TOP_Y - SURFACE_BLEND_M + 0.5, WOOD_SEEN_Y + 0.1, TOP_Y - SURFACE_BLEND_M * 0.5, TOP_Y - 1.3, TOP_Y]:
 		for yaw in [0.0, PI * 0.5, PI, -PI * 0.5]:
 			states.append(_warm_at.bind(y, yaw))
 	states.append(_warm_at.bind(0.0, 0.0))
@@ -627,13 +628,38 @@ func _surface_outside() -> void:
 	_vista = vista
 	_vista_trees = vista.find_children("*", "MultiMeshInstance3D", true, false).filter(
 		func(t: Node) -> bool: return (t as MultiMeshInstance3D).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+	for tree in _vista_trees.filter(func(t: Node) -> bool: return not _shades_the_mouth(t)):
+		(tree as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_vista_trees = _vista_trees.filter(_shades_the_mouth)
 	_surface_environment = source._env_node.environment
 	_surface_sun = source._sun
 	source.remove_child(_surface_sun)
 	_surface_sun.visible = false
-	_visuals.add_child(_surface_sun)
+	# Beside the shaft's sun and added after it: the two enter every world in the order they were added, and in another order the engine
+	# compiles other shaders than the warm-up made.
+	add_child(_surface_sun)
 	source.free()
 	_mine_environment = _env_node.environment
+
+
+## Trees further than this from the mine mouth throw no shadow that can be seen from the lift or its walkway.
+const TREE_SHADOW_REACH := 60.0
+
+func _shades_the_mouth(tree: MultiMeshInstance3D) -> bool:
+	var box: AABB = vista_xform(tree) * tree.get_aabb()
+	var mouth := Vector3(0.0, TOP_Y, 10.0)
+	var near: Vector3 = mouth.clamp(box.position, box.end)
+	return Vector2(near.x - mouth.x, near.z - mouth.z).length() < TREE_SHADOW_REACH
+
+
+## A piece of the wood in this room's own frame, in or out of the scene tree.
+func vista_xform(piece: Node3D) -> Transform3D:
+	var at: Transform3D = piece.transform
+	var up: Node = piece.get_parent()
+	while up is Node3D and up != _visuals:
+		at = (up as Node3D).transform * at
+		up = up.get_parent()
+	return at
 
 
 const SURFACE_BLEND_M := 7.0
@@ -671,8 +697,7 @@ func _surface_light() -> void:
 	if _vista != null:
 		_vista.visible = _cage_y >= WOOD_SEEN_Y or is_prebuilding()
 	var k: float = smoothstep(TOP_Y - SURFACE_BLEND_M, TOP_Y - 0.25, _cage_y)
-	_tree_shadows(k >= SURFACE_TAKEN or is_prebuilding())
-	_sun.shadow_enabled = k < SURFACE_TAKEN
+	_tree_shadows((k >= SURFACE_TAKEN and not _sun.visible) or is_prebuilding())      # never under both suns at once
 	# skip negligible steps, but always land exactly on either end (the shaft's own light, the wood's own daylight)
 	if _surface_k >= 0.0 and absf(k - _surface_k) < 0.002 and not ((k == 1.0 or k == 0.0) and k != _surface_k):
 		return
@@ -691,9 +716,11 @@ func _surface_light() -> void:
 		# the blend already uses the wood's sky as its background: it comes up from black with the rest, never pops in
 		_blend_env.background_energy_multiplier = _surface_environment.background_energy_multiplier * k
 		_env_node.environment = _surface_environment if k >= 1.0 else _blend_env
-	_sun.visible = k < 1.0
-	_sun.light_energy = _mine_sun_energy * (1.0 - k)
-	_sun.shadow_opacity = 1.0 - k
+	var mine: float = maxf(0.0, 1.0 - k / SURFACE_TAKEN)       # out just before the trees' shadows begin
+	_sun.visible = mine > 0.0
+	_sun.light_energy = _mine_sun_energy * mine
+	_sun.shadow_opacity = mine
+	_tree_shadows(not _sun.visible or is_prebuilding())
 	_surface_sun.visible = k > 0.0
 	_surface_sun.light_energy = _surface_sun_energy * k
 	_surface_sun.shadow_opacity = k * Ep2SunShadows.WOODS_SHADE
@@ -702,6 +729,7 @@ func _surface_light() -> void:
 		var daylight: bool = k >= 0.5
 		if daylight != _surface_daylight:
 			_surface_daylight = daylight
+			_vm.keeps_both_looks = true
 			_vm.set_world_shadows(not daylight)
 			if daylight: _vm.set_own_light(Ep2SharedFacts.VM_KEY_ENERGY, _surface_sun)
 

@@ -745,7 +745,8 @@ func restore(data: Dictionary, earned_remington: bool = false) -> void:
 	trail_board_traded = valid and bool(data.get("trail_board_traded", false)) and not trail_board_owned
 	river_gear = valid and bool(data.get("river_gear", false))
 	day88_outflow_started = river_gear and bool(data.get("day88_outflow_started", false))
-	river_won = valid and bool(data.get("river_won", false))
+	# Rich sells the board only after the battle: a save that holds it but not the fact is from before the fact was kept
+	river_won = valid and (bool(data.get("river_won", false)) or trail_board_owned or trail_board_traded)
 	horse_wounds = clampi(SaveSafe.to_int(data.get("horse_wounds", 0)), 0, HORSE_WOUNDS_MAX) if valid else 0
 	horse_dressed = clampi(SaveSafe.to_int(data.get("horse_dressed", 0)), 0, HORSE_WOUNDS_MAX) if valid and horse_wounds == 0 else 0
 	horse_care_paid = valid and bool(data.get("horse_care_paid", false))

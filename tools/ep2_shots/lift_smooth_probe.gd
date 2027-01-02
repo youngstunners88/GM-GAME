@@ -53,6 +53,11 @@ func _ready() -> void:
 		_last_us = now
 		if _root.get_active() != lift:
 			print("handed over, frame %.0f ms" % ms)
+			for i in 12:
+				await get_tree().process_frame
+				print("WOOD frame %.0f ms  draws %d tris %d" % [(Time.get_ticks_usec() - _last_us) / 1000.0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+					RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+				_last_us = Time.get_ticks_usec()
 			break
 		if lift._player_pos.z > 0.0 and lift._beat < MineLiftChamber.Beat.SURFACE:
 			Input.action_release("move_up")
