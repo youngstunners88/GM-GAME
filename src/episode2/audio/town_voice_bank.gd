@@ -4817,6 +4817,30 @@ const LINES: Dictionary = {
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/town_farmer_remembers.ogg"
+	},
+	"auction_ride_rich_heard": {
+		"speaker": "rich",
+		"text": "Lil Blunt! We heard word Jack Hammer's men were fixing to rob the auction.",
+		"seconds": 4.505042,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_ride_rich_heard.ogg"
+	},
+	"auction_ride_lb_late": {
+		"speaker": "lil_blunt",
+		"text": "You're late, boys. They took the week's lot, and Hammer's riding for the train.",
+		"seconds": 4.505,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_ride_lb_late.ogg"
+	},
+	"auction_ride_rich_join": {
+		"speaker": "rich",
+		"text": "Then we ride with you. Let's go get him.",
+		"seconds": 2.4345,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_ride_rich_join.ogg"
 	}
 }
 const GREETINGS: Dictionary = {

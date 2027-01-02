@@ -7903,5 +7903,41 @@
     "model_id": "eleven_v4",
     "seconds": 4.705,
     "start_seconds": 0
+  },
+  "auction_ride_rich_heard": {
+    "source_hash": "a38eb6da9af5177373f54562cbd82c5d6bb463cf89cfe808df98cb3967573c97",
+    "processing_version": 2,
+    "sha256": "0b4e440e24978a83ff7d1083905aff4ef4a916a0940ee7efc7fc7545221ddd3a",
+    "bytes": 26478,
+    "text": "Lil Blunt! We heard word Jack Hammer's men were fixing to rob the auction.",
+    "speaker": "rich",
+    "voice_id": "LNV6ahDtkAOqwn1X3R7a",
+    "model_id": "eleven_v4",
+    "seconds": 4.505042,
+    "start_seconds": 0
+  },
+  "auction_ride_lb_late": {
+    "source_hash": "84cea314ac7f2d0ea1833da14b590f49c037b81175f6a98c37c28b97b52c8a61",
+    "processing_version": 2,
+    "sha256": "c61343d112ba659f3bd359702c19e02f2a1c9e5b777de364d18a1bb785159f0b",
+    "bytes": 25491,
+    "text": "You're late, boys. They took the week's lot, and Hammer's riding for the train.",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 4.505,
+    "start_seconds": 0
+  },
+  "auction_ride_rich_join": {
+    "source_hash": "97dc9682b465b998a104e4778a08edce20518bc51b62cd8b70c6a376fe5c53ff",
+    "processing_version": 2,
+    "sha256": "8ef073b73d3c6ada29d7973046265ba4f9df87ad27c0370a965a6bf02ae64d31",
+    "bytes": 15981,
+    "text": "Then we ride with you. Let's go get him.",
+    "speaker": "rich",
+    "voice_id": "LNV6ahDtkAOqwn1X3R7a",
+    "model_id": "eleven_v4",
+    "seconds": 2.4345,
+    "start_seconds": 0
   }
 }
