@@ -1737,7 +1737,7 @@
       "since": 1798553317.328633
     },
     "acct-unknown": {
-      "seen": 1798881186.2381163
+      "seen": 1798883306.4732523
     }
   },
   "jobs": {
@@ -1761,6 +1761,13 @@
       "session": "0f2266c6-5826-59bc-a1d9-754276696b7e",
       "state": "working",
       "at": 1798879832.6395795
+    },
+    "claude/gold-coat-bullets-20270102": {
+      "brief": "Task: Hammer's machine guns hurt on the chase; the golden coat makes a bullet cost a twentieth of a heart. Context: finished; contains the gold jacket branch. Constraints: lands with or after claude/gold-jacket-20270102. Done: CI green and deployed.",
+      "holder": "acct-unknown",
+      "session": "876c31bd-20db-4250-b634-ac5afba1b1c0",
+      "state": "working",
+      "at": 1798883306.4732547
     }
   },
   "playtest": {
