@@ -21,7 +21,8 @@ func check(label: String, ok: bool, detail: String = "") -> void:
 
 func _ready() -> void:
 	print("-- EP2 HEIST FILM")
-	_file()
+	if not OS.get_cmdline_user_args().has("capture"):
+		_file()
 	await _flow()
 	print("EP2_HEIST_FILM: %d checks, %d failed" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -146,7 +147,12 @@ func _flow() -> void:
 	check("his first step through the doors is the film's cue", road.film_played)
 	var men: Array = road.hammer_men()
 	check("Hammer's men stand guard outside (they join the getaway)", men.size() >= 2, str(men.size()))
-	check("the film's world is staged when it starts", house.film_heist(men) and house.phase == "robbed", house.phase)
+	var playing: bool = road._film != null
+	if playing:
+		while house._staging != null:
+			road.step(DT)
+			await get_tree().process_frame
+	check("the film world is staged when it starts", (house.aftermath.staged if playing else house.film_heist(men)) and house.phase == "robbed", house.phase)
 	var after: Ep2HeistAftermath = house.aftermath
 	var facts: Dictionary = after.facts()
 	for k in Ep2HeistAftermath.FILM_FACTS:
@@ -165,7 +171,14 @@ func _flow() -> void:
 	check("the hall's people are still frightened: down and covering", people > 0 and cowering >= people * 0.9, "%d/%d" % [cowering, people])
 	road.draw_world(false)
 	check("the world behind the full-screen film is not drawn", get_viewport().disable_3d)
-	road._on_heist_film_done()
+	if playing:
+		var film = road._film
+		while road._film != null:
+			road.step(DT)
+			await get_tree().process_frame
+		check("decoder reached the end", film.finish_reason == "end", film.finish_reason)
+	else:
+		road._on_heist_film_done()
 	check("...and is drawn again the moment it ends", not get_viewport().disable_3d)
 	check("when the film ends he stands in front of the block with control back", road.has_player_control()
 		and road.to_house(road._player_pos).distance_to(Ep2HeistAftermath.RESUME_EYE * Vector3(1, 0, 1)) < 0.05)
@@ -214,6 +227,20 @@ func _flow() -> void:
 	road._horse.position = road._player_pos + Vector3(1.0, 0, 0)
 	check("outside, he can mount up at the rail", road._can_remount())
 	road.start_rig()
+	var squad = road._elite
+	var deck = AudioManager.current_music_player
+	road._remount()
+	check("one pursuit and one quad deck on repeat mount", squad == road._elite and deck == AudioManager.current_music_player and AudioManager.current_bed_path() == WoodsQuadChamber.MUSIC)
+	check("three separate seated rigs", squad.riders.size() == 3, str(squad.riders.size()))
+	var seen := {}
+	var bed := true
+	var frame := 0
+	var capture := OS.get_cmdline_user_args().has("capture")
+	var samples := {}
+	if capture:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://.farm"))
+		for r in squad.riders:
+			r.seat.modification_processed.connect(_measure_seat.bind(r, samples))
 	check("...and rides after them at a gallop", road.is_mounted() and not road.is_hitched() and road.walk_speed >= 10.0, str(road.walk_speed))
 	var ended: Array = [false]
 	road.chamber_cleared.connect(func(r: Dictionary) -> void: ended[0] = bool(r.get("end_session", false)) and bool(r.get("chase_begun", false)), CONNECT_ONE_SHOT)
@@ -231,9 +258,24 @@ func _flow() -> void:
 		if ride_t > 1.0:
 			slowest = minf(slowest, Vector2(road._player_pos.x - was.x, road._player_pos.z - was.z).length() / DT)
 		ride_t += DT
+		frame += 1
+		bed = bed and AudioManager.current_bed_path() == WoodsQuadChamber.MUSIC
+		for r in squad.riders:
+			if r.pair.visible and r.speed > 5 and road._camera.is_position_in_frustum(r.pair.global_position + Vector3.UP * 1.9):
+				seen[r.pair.name] = r.gun.name
+		if capture and frame % 6 == 0:
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_jpg(".farm/ride%04d.jpg" % frame, 0.94)
 		var hp: Vector3 = road.to_house(road._player_pos)
 		near_cemetery = minf(near_cemetery, Vector2(hp.x - gate_house.x, hp.z - gate_house.z).length())
 		in_saddle = in_saddle and not road.is_hitched() and road.walk_speed >= 10.0 and road.eye_height >= AuctionRoadChamber.MOUNTED_EYE - 0.3
+	if capture:
+		for r in squad.riders:
+			var data: Dictionary = samples.get(r.i, {})
+			check("saddle contact through the gallop for " + str(r.pair.name),
+				data.get("frames", 0) > 15 and data.get("miss", INF) < 0.08, str(data))
+	check("quad bed stays through arrival", bed)
+	check("both Tommies and Borchardt gallop through player view", seen.size() == 3 and seen.values().count(&"tommy") == 2 and seen.values().has(&"borchardt"), str(seen))
 	check("...and he stays in the saddle, the horse under him", in_saddle and Vector2(road._horse.position.x - road._player_pos.x, road._horse.position.z - road._player_pos.z).length() < 1.5)
 	check("he rides after them all the way to the rail stop, where the episode ends", ended[0] and ride_t > 8.0 and ride_t < 72.0, "%.1f s" % ride_t)
 	var rode: float = Vector2(road._player_pos.x - set_off.x, road._player_pos.z - set_off.z).length()
@@ -250,4 +292,17 @@ func _flow() -> void:
 	check("...the hall's bullet holes", house.find_child("BulletHoles", true, false) == null)
 	check("...and the cowering: the people are back where they were", not house._folk.any(func(f): return is_instance_valid(f) and f.has_meta("cowering")))
 	check("...and the royal carriages are parked out front again", getaway.carriages.all(func(c): return (c.rig as Node3D).visible and not c.moving))
+	road._on_setup()
+	check("retry removes the pursuit", road._elite == null and not is_instance_valid(squad) and AudioManager.current_bed_path() != WoodsQuadChamber.MUSIC)
 	road.queue_free()
+
+
+func _measure_seat(r: Dictionary, samples: Dictionary) -> void:
+	if not r.pair.visible or r.speed < 5.0:
+		return
+	var back: Vector3 = r.seat.on_back() * r.seat.SEAT
+	var miss: float = r.seat.rig.at("Hips").distance_to(back)
+	var data: Dictionary = samples.get(r.i, {"frames": 0, "miss": 0.0})
+	data.frames += 1
+	data.miss = maxf(data.miss, miss)
+	samples[r.i] = data
