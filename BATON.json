@@ -1648,7 +1648,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798879832.6395767,
+      "seen": 1798885285.6135755,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
       "since": 1798296450.5199106
     },
@@ -1677,6 +1677,13 @@
       "session": "680e8c40-a885-47d1-a149-38a6d4f422cc",
       "state": "working",
       "at": 1798803138.4736702
+    },
+    "claude/inspiring-edison-4knc3j": {
+      "brief": "Task: Day-88 river finale. Rich (Winchester) and Utah (gold Thompson) fight from the lower dock during gate 3, sling their guns before the crane and the two-man carry; gate 3 becomes the biggest wave; Lil Blunt himself heaves the bought trail board up to the ridge by rope (E presses, no auto haul); river-only voice lines. Context: founder package river-finale 2027-01-02; files river_cover.gd, ep2_dock_ride.gd, new ep2_dock_fight.gd. Constraints: no stairs, 2 BTC once, old saves with an owned board stay delivered, carry palms within 5 mm, town/armory unchanged. Done: new dock-finale gate, ep2_trail_board_test with the player as hauler, river gates green, pictures from the ridge and the dock.",
+      "holder": "acct-9e9d83",
+      "session": "eb437f1b-c4f8-516c-9452-31945ee4d95c",
+      "state": "working",
+      "at": 1798885285.6135786
     }
   },
   "playtest": {
