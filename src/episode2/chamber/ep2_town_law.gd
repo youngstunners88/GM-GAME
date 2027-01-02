@@ -85,6 +85,8 @@ var _host: Node = null
 var _visuals: Node3D = null
 ## The look of the town's glass (P3-B): transparent panes, jagged breaks, shards. The law keeps the rules (fines, counts).
 var glass: Ep2TownGlass = null
+const GOODS := preload("res://src/episode2/chamber/ep2_town_goods.gd")
+var goods: Node3D = null                     # the loose things: bottles, lamps, furniture
 var _people: Ep2TownPeople = null
 var _sheriff: Ep2TownFolk = null
 var _minister: Ep2TownFolk = null
@@ -119,12 +121,28 @@ func setup(chamber: Node) -> void:
 	_host = chamber
 	_visuals = _host.get("_visuals") as Node3D
 	await _build_building_tests()
+	await GOODS.warm(_visuals)
 	if Ep2Slice.due(): await Ep2Slice.next()
+	_gather_goods()
 	refresh_targets()
 	await Ep2Slice.warm(BAM_MODEL)
 	_build_cell_folk()
 	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_cell_gate()
+
+
+var _goods_waiting: int = 0                  # props whose kit had not arrived when the goods were gathered
+
+func _gather_goods() -> void:
+	if goods != null:
+		remove_child(goods)
+		goods.queue_free()
+	_goods_waiting = Ep2KitProps.pending_count()
+	goods = GOODS.new()
+	add_child(goods)
+	var col: Variant = _host.get("_town_col")
+	goods.setup(_visuals, col.get("walls", []) if col is Dictionary else [], col.get("props", []) if col is Dictionary else [],
+		func() -> Array: return _host.call("_town_bodies", null, false) if _host.has_method("_town_bodies") else [])
 
 
 ## Refresh roster/cast/horse references without retaining freed actors.
@@ -351,6 +369,13 @@ func trace(eye: Vector3, direction: Vector3, in_draw: bool = false) -> Dictionar
 			if t < best_t:
 				best_t = t
 				best = {"kind": "cow", "node": cow, "t": t, "point": eye + direction * t}
+	if goods != null and Ep2KitProps.pending_count() < _goods_waiting:
+		_gather_goods()
+	if goods != null:
+		var thing: Dictionary = goods.trace(eye, direction, best_t)
+		if not thing.is_empty():
+			best_t = float(thing["t"])
+			best = thing
 	var structural: Dictionary = _trace_buildings(eye, direction, best_t)
 	if not structural.is_empty():
 		best = structural
@@ -425,6 +450,8 @@ func _resolve_hit(hit: Dictionary, direction: Vector3) -> void:
 			donkey_hits += 1
 			if _people != null:
 				_people.notify_danger(hit["point"], 20.0)
+		"goods":
+			_hit_goods(hit, direction)
 		"facade":
 			_hit_facade(hit, direction)
 		"window":
@@ -601,6 +628,26 @@ func _hit_facade(hit: Dictionary, _direction: Vector3) -> void:
 	_note_offence()
 
 
+## Bottles, lamps, tins and furniture: broken where they were hit, and paid for like the holes in a wall.
+func _hit_goods(hit: Dictionary, direction: Vector3) -> void:
+	var host: Ep2Interlude = _host as Ep2Interlude
+	var kind: String = host._blow_kind() if host != null else "round"
+	var force: Vector3 = host._swing_force(direction) if kind == "axe" else direction
+	var feet: float = float(host._ground_y) if host != null else 0.0
+	var at: Vector3 = hit["point"]
+	var heard: Dictionary = goods.strike(hit, force, kind, _fx_root(), minf(maxf(feet, 0.0), at.y))
+	_bill_holes += int(heard.get("bill", 1))
+	if heard.get("glass", false):
+		AudioManager.sfx_at([&"glass_break_a", &"glass_break_b", &"glass_break_c"][goods.broken % 3], at, self, -4.0)
+		if _people != null:
+			_people.notify_danger(at, 14.0, "glass")
+	if heard.get("wood", false):
+		_play_sound("wood_splinter.wav", at, -3.0)
+	if heard.get("metal", false):
+		_play_sound("tin_ping.wav", at, -4.0)
+	_note_offence()
+
+
 ## A round someone ELSE fired (the draw's stranger, a lawman's retaliation): glass in its path breaks, Lil Blunt is not billed.
 func stray_round(origin: Vector3, direction: Vector3, reach: float = 160.0) -> bool:
 	if direction.length_squared() < 1e-8:
@@ -652,6 +699,8 @@ func _note_offence() -> void:
 func step(delta: float) -> void:
 	if glass != null:
 		glass.step(delta)
+	if goods != null:
+		goods.step(delta)
 	if retaliation.active:
 		retaliation.step(delta)
 		return

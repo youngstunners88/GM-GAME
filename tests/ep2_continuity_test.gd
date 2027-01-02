@@ -209,7 +209,8 @@ func _logan_mends(lake: LogansLakeChamber) -> void:
 	_check("...says his two lines over it", said.has(lake.SALVE_LINE) and said.has(lake.PATCHED_LINE), str(said))
 	_check("...heals it, and it is still Hammer's, in its own coat", a.horse_is_sound() and a.horse_from == Ep2ArmoryState.FROM_HAMMER
 		and a.horse_coat == coat and Ep2HorseCoat.coat_of(lake._horse) == coat, "%s %s" % [a.horse_from, a.horse_coat])
-	_check("...wearing his linen", lake.get_horse_patch().get_wound().has_pad("flank_l"))
+	var wound: Ep2HorseWound = lake.get_horse_patch().get_wound()
+	_check("...wearing his linen where it was shot", wound.is_inside_tree() and wound.sites().all(func(at: String) -> bool: return wound.has_pad(at + "_l") or wound.has_pad(at + "_r")), str(wound.spots))
 	for line: String in [lake.SALVE_LINE, lake.PATCHED_LINE, lake.SALVE_SHORT_LINE, lake.HORSE_SHOT_LINE]:
 		var words: PackedStringArray = line.to_lower().replace(".", " ").replace(",", " ").replace("'", " ").split(" ", false)
 		_check("fits any horse: " + line, not ["him", "his", "he", "her", "she", "girl", "boy", "auction", "hammer", "jack"].any(func(w: String) -> bool: return words.has(w))

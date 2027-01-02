@@ -1,7 +1,7 @@
 class_name Ep2HorsePatch
 extends Node3D
-## Logan mends the shot horse with his own hands. He shows Lil Blunt a flat hand (hold it steady), then sees to the neck and to the flank
-## beside it, never with his back in front of the work: out of the satchel on his hip comes a cloth, he wipes the blood off and puts it away, out comes a linen pad
+## Logan mends the shot horse with his own hands. He shows Lil Blunt a flat hand (hold it steady), then sees to each wound where it is, one
+## side of the horse at a time, never with his back in front of the work: out of the satchel on his hip comes a cloth, he wipes the blood off and puts it away, out comes a linen pad
 ## with its roll, he presses it on the hole and winds the bandage round. The horse is healed the moment the last one is tied.
 signal healed
 signal finished
@@ -10,7 +10,7 @@ enum Phase { IDLE, WALK, WORK, BACK, TURN }
 const SHOW_ANGLE := 1.25            # radians between the horse's nose and Lil Blunt once it has shown him its flank
 const SHOW_OK := Vector2(0.95, 2.0) # inside this he sees the flank already and the horse stays as it stands
 const TURN_RATE := 0.62             # rad/s, a horse stepping round
-const NECK_X := 0.32                # where he stands along the horse for the neck, nose at +x
+const NECK_BACK := 0.16             # he stands this far behind a wound on the neck
 const NECK_TURN := 0.40             # radians he turns toward the nose there
 const FLANK_ALONG := 0.34           # at the flank he stands this far along from the hole, on the side away from Lil Blunt
 const STAND_OFF := 0.62             # his hips from the horse's middle line at the barrel
@@ -20,7 +20,6 @@ const ANKLE := 0.124
 const STAND_HIP := 0.94
 const WALK_SPEED := 1.25
 const WALK_MAX := 16.0              # seconds: something is in his way, he starts from where he got to
-const SITES := ["neck", "flank"]
 ## Seconds of the whole work, and of the work on one hole.
 const GREET := 1.4                  # the flat hand to Lil Blunt
 const CARE := 7.1                   # one hole, from the satchel to the last pat
@@ -47,6 +46,10 @@ const STEADY_HAND := "Right"
 const STEADY := {"neck_l": Vector3(0.36, 1.27, 0.0), "neck_r": Vector3(0.66, 1.72, 0.0), "flank_l_tail": Vector3(-0.50, 1.12, 0.0),
 	"flank_r_tail": Vector3(-0.27, 1.36, 0.045), "flank_l_nose": Vector3(-0.34, 1.05, 0.0), "flank_r_nose": Vector3(0.38, 1.27, 0.0)}
 
+## The places he sees to from where he stands now, and after them those on the horse's other side.
+var _sites: Array = ["neck", "flank"]
+var _rounds: Array = []
+var _hail: float = 1.0               # 1 on his first round: the flat hand to Lil Blunt
 var phase: int = Phase.IDLE
 var _logan: Ep2TownFolk
 var _horse: Node3D
@@ -85,19 +88,27 @@ func bind(horse: Node3D) -> bool:
 
 
 ## Shows what state the horse is in: open wounds, or the linen over the ones he mended. While he works it is his hands that change it.
-func show_wounds(count: int, dressed: int = 0) -> void:
-	if _wound != null and phase == Phase.IDLE: _wound.wear(count, dressed)
+func show_wounds(count: int, dressed: int = 0, spots: Array = []) -> void:
+	if _wound != null and phase == Phase.IDLE: _wound.wear(count, dressed, spots)
 
 
 func is_dressed() -> bool: return _wound != null and _wound.dressed > 0
 func is_wound_open() -> bool: return _wound != null and _wound.wounds > 0
 func get_wound() -> Ep2HorseWound: return _wound
-## The hole he is at (the neck before he starts).
-func site() -> String: return SITES[1] if phase == Phase.WORK and _t >= GREET + CARE else SITES[0]
+## When his work on the place `i` of this round begins, when the last bandage of it is tied, and when his hands are off the horse.
+func _from(i: int) -> float: return GREET + float(i) * (CARE + PIVOT)
+func _tied_at() -> float: return _from(_sites.size() - 1) + BAND_TO
+func _work_s() -> float: return _from(_sites.size() - 1) + CARE + 1.0
+func _index() -> int:
+	var i: int = 0
+	while i + 1 < _sites.size() and _t >= _from(i + 1) - PIVOT: i += 1
+	return i
+## The place he is at (the first before he starts).
+func site() -> String: return _sites[_index()] if phase == Phase.WORK else _sites[0]
 func wound_point() -> Vector3: return _hole(site(), .02)
 func is_working() -> bool: return phase != Phase.IDLE
 ## True from the moment his hands reach the horse until they leave it.
-func hands_on() -> bool: return phase == Phase.WORK and _t > GREET + .4 and _t < WORK_SECONDS - .7
+func hands_on() -> bool: return phase == Phase.WORK and _t > GREET + .4 and _t < _work_s() - .7
 
 
 ## Logan leaves his mark for the horse. `ground` gives the height under a point of the yard; `watcher` is where Lil Blunt stands.
@@ -109,11 +120,25 @@ func start(logan: Ep2TownFolk, home: Vector3, ground: Callable, watcher: Vector3
 	_ground = ground
 	_watcher = watcher
 	_logan.use_height = true
+	_hail = 1.0
+	_plan(watcher)
 	if _place.is_valid() and watcher != Vector3.INF and _needs_turn(watcher):
 		phase = Phase.TURN
 		_turn_v = 0.0
 		return
 	_go(watcher)
+
+
+## One round for each side that was hit: the side Lil Blunt sees first, and along it from the head back.
+func _plan(watcher: Vector3) -> void:
+	var all: Array = _wound.sites()
+	_rounds = [all]
+	if _wound.side_of(all[0]) != 0.0:
+		var seen: float = 1.0 if watcher != Vector3.INF and (_horse.transform.affine_inverse() * watcher).x < 0.0 else -1.0
+		_rounds = [seen, -seen].map(func(side: float) -> Array: return all.filter(func(at: String) -> bool: return _wound.side_of(at) == side)) \
+			.filter(func(list: Array) -> bool: return not list.is_empty())
+		for list: Array in _rounds: list.sort_custom(func(a: String, b: String) -> bool: return _wound.hole_of(a).x > _wound.hole_of(b).x)
+	_sites = _rounds.pop_front()
 
 
 ## True when he would look at its nose or its tail instead of the wound; picks the way round that keeps clear of Logan.
@@ -122,7 +147,8 @@ func _needs_turn(watcher: Vector3) -> bool:
 	var bearing: float = atan2(to.x, to.z)
 	var now: float = _horse.rotation.y
 	var seen: float = absf(wrapf(bearing - now, -PI, PI))
-	if seen > SHOW_OK.x and seen < SHOW_OK.y: return false
+	var side: float = _wound.side_of(_sites[0])                   # the wounded side, when only one was hit
+	if seen > SHOW_OK.x and seen < SHOW_OK.y and (side == 0.0 or signf(wrapf(bearing - now, -PI, PI)) == -side): return false
 	var best: float = -INF
 	for s in [-1.0, 1.0]:
 		var goal: float = bearing + s * SHOW_ANGLE
@@ -134,7 +160,7 @@ func _needs_turn(watcher: Vector3) -> bool:
 			at.y = 0.0
 			clear = minf(clear, (at - ahead * clampf(at.dot(ahead), -1.15, 1.35)).length())
 		var score: float = minf(clear, 0.9) * 10.0 - absf(way)
-		if _wound.wounds == 1 and s < 0.0: score += 3.0          # one wound: the neck bleeds on its left only
+		if (_wound.wounds == 1 and s < 0.0) if side == 0.0 else s == side: score += 3.0 if side == 0.0 else 20.0
 		if score > best:
 			best = score
 			_turn_to = now + way
@@ -147,7 +173,8 @@ func _go(watcher: Vector3) -> void:
 	if watcher != Vector3.INF:
 		var seen: Vector3 = _horse.transform.affine_inverse() * watcher
 		if seen.x < 0.0: _side = 1.0
-		if seen.z < Ep2HorseWound.HOLE["flank"].x: _end = -1.0
+		if seen.z < (Ep2HorseWound.HOLE["flank"].x if _wound.side_of(_sites[0]) == 0.0 else _wound.hole_of(_sites[-1]).x): _end = -1.0
+	if _wound.side_of(_sites[0]) != 0.0: _side = _wound.side_of(_sites[0])
 	_t = 0.0
 	_done = false
 	phase = Phase.WALK
@@ -178,9 +205,16 @@ func advance(delta: float) -> void:
 			_t += delta
 			_by_hand(true, delta)
 			_work(_t)
-			if _t >= WORK_SECONDS:
+			if _t >= _work_s():
 				_by_hand(false, 0.0)
 				_put_props_away()
+				if not _rounds.is_empty():                     # round the horse to what is on its other side
+					_logan.position = _stand
+					_logan.carry_sole_fix(0.0)
+					_sites = _rounds.pop_front()
+					_hail = 0.0
+					_go(_watcher)
+					return
 				phase = Phase.BACK
 				_t = 0.0
 				_logan.position = _stand
@@ -229,7 +263,7 @@ func _by_hand(on: bool, delta: float) -> void:
 
 
 func _work(t: float) -> void:
-	var w: float = smoothstep(0.0, .5, t) * (1.0 - smoothstep(WORK_SECONDS - .5, WORK_SECONDS, t))
+	var w: float = smoothstep(0.0, .5, t) * (1.0 - smoothstep(_work_s() - .5, _work_s(), t))
 	var yaw: float = _work_yaw(_turned(t))
 	var facing := Basis(Vector3.UP, yaw)
 	_stand = _stance(_turned(t))
@@ -237,34 +271,44 @@ func _work(t: float) -> void:
 	_logan.position = Vector3(_stand.x, floor_y, _stand.z)
 	_logan.rotation = Vector3(0, yaw, 0)
 	_logan.facing = yaw
-	var k: float = _turned(t)                                     # 0 at the neck, 1 at the flank
-	var s: float = t - GREET if t < GREET + CARE else t - FLANK_FROM
+	var k: float = _turned(t)                                     # which place he is at, a fraction on the way to the next
+	var s: float = t - _from(_index())
 	var at_site: String = site()
 	var reach: float = _reach(s)
-	var hips: Vector3 = Vector3(_stand.x, floor_y + STAND_HIP - .05 * w, _stand.z) - facing.z * .05 * w
+	var low: float = _mix(k, func(at: String) -> float: return clampf(0.98 - _wound.hole_of(at).y, 0.0, 0.5)) * .85 * w     # down to a wound on the leg
+	var hips: Vector3 = Vector3(_stand.x, floor_y + STAND_HIP - .05 * w - low, _stand.z) - facing.z * (.05 * w + low * .35)
 	_rig.begin()
 	_rig.seat(hips, w)
 	_rig.square(facing.x, w)
-	_rig.lean(facing.x, lerpf(.10, lerpf(.20, .32, k), reach) * w)
+	_rig.lean(facing.x, lerpf(.10, _mix(k, func(at: String) -> float: return .20 if _wound.on_neck(at) else .32), reach) * w + low * .6)
 	_rig.lean(Vector3.UP, -.35 * reach)                            # the shoulder of the working arm goes with it
 	for side in ["Left", "Right"]: _step_foot(side, t, floor_y, w)
 	var hole: Transform3D = _spot(at_site)
 	var watcher: Vector3 = _logan.position + facing.z + Vector3.UP if _watcher == Vector3.INF else _watcher + Vector3.UP * 1.5
-	var to_him: float = (1.0 - smoothstep(GREET - .4, GREET, t) + smoothstep(WORK_SECONDS - 1.3, WORK_SECONDS - .9, t)) * w
+	var to_him: float = (_hail * (1.0 - smoothstep(GREET - .4, GREET, t)) + _last() * smoothstep(_work_s() - 1.3, _work_s() - .9, t)) * w
 	var bag: Vector3 = _bag_top()
 	_rig.look(hole.origin.lerp(bag, .6 * _in_bag(s)).lerp(watcher, to_him), .9 * w)
 	_steady_hand(t, facing, k)
 	_bag_hand(t, s, at_site, hole, hips, facing, watcher, reach)
 	_show_props(s, hole.basis.z)
 	_change_wound(s, at_site)
-	if t >= HEALED_AT and not _done:
+	if t >= _tied_at() and _rounds.is_empty() and not _done:
 		_done = true
 		_wound.heal()
 		healed.emit()
 
 
-## 0 facing the neck, 1 facing the flank.
-func _turned(t: float) -> float: return smoothstep(GREET + CARE, FLANK_FROM, t)
+## 1 while the other side of the horse needs nothing more.
+func _last() -> float: return 1.0 if _rounds.is_empty() else 0.0
+## 0 facing the first place, 1 the second, and so on.
+func _turned(t: float) -> float:
+	var k: float = 0.0
+	for i in range(1, _sites.size()): k += smoothstep(_from(i) - PIVOT, _from(i), t)
+	return k
+## What `of` gives for the place at `k`, blended toward the next one.
+func _mix(k: float, of: Callable) -> Variant:
+	var i: int = clampi(int(k), 0, _sites.size() - 1)
+	return lerp(of.call(_sites[i]), of.call(_sites[mini(i + 1, _sites.size() - 1)]), clampf(k - i, 0.0, 1.0))
 ## 0 his hand is at his side or in the satchel, 1 it is on the hole.
 func _reach(s: float) -> float:
 	return Ep2MotionTrack.at([[-9.0, 0.0], [CLOTH_OUT, 0.0], [WASH_FROM, 1.0], [WASH_TO, 1.0], [BACK_IN_BAG, 0.0], [PAD_OUT, 0.0], [DRESS_ON, 1.0], [BAND_TO + .3, 1.0], [CARE, 0.0], [99.0, 0.0]], s)
@@ -276,9 +320,13 @@ func _in_bag(s: float) -> float:
 func _step_foot(side: String, t: float, floor_y: float, w: float) -> void:
 	var s: float = 1.0 if side == "Left" else -1.0
 	var late: float = PIVOT * .25 if s * _side < 0.0 else 0.0
-	var gone: float = clampf((t - GREET - CARE - late) / PIVOT, 0.0, 1.0) * 2.0           # two short steps, each boot in turn
-	var step: float = clampf((gone - floorf(gone)) * 2.0, 0.0, 1.0) if gone < 2.0 else 0.0
-	var k: float = (floorf(gone) + smoothstep(0.0, 1.0, step)) * .5
+	var k: float = 0.0
+	var step: float = 0.0
+	for i in range(1, _sites.size()):
+		var gone: float = clampf((t - _from(i) + PIVOT - late) / PIVOT, 0.0, 1.0) * 2.0           # two short steps, each boot in turn
+		var now: float = clampf((gone - floorf(gone)) * 2.0, 0.0, 1.0) if gone < 2.0 else 0.0
+		k += (floorf(gone) + smoothstep(0.0, 1.0, now)) * .5
+		if now > 0.0 and now < 1.0: step = now
 	var turned := Basis(Vector3.UP, _work_yaw(k))
 	var under: Vector3 = _stance(k)
 	var at: Vector3 = Vector3(under.x, floor_y + ANKLE + .05 * sin(PI * step), under.z) + turned * Vector3(s * .13, 0, .07 * s)
@@ -287,10 +335,10 @@ func _step_foot(side: String, t: float, floor_y: float, w: float) -> void:
 
 ## The other hand keeps the horse quiet: on it first, off it last, and a pat when the work is done.
 func _steady_hand(t: float, facing: Basis, k: float) -> void:
-	var on: float = smoothstep(.5, 1.2, t) * (1.0 - smoothstep(WORK_SECONDS - .8, WORK_SECONDS - .2, t))
-	var out: Vector3 = _spot("neck").basis.z.lerp(_spot("flank").basis.z, k).normalized()
-	var pat: float = maxf(0.0, sin((t - WORK_SECONDS + 1.3) * 11.0)) * smoothstep(WORK_SECONDS - 1.3, WORK_SECONDS - 1.2, t) * (1.0 - smoothstep(WORK_SECONDS - .9, WORK_SECONDS - .8, t))
-	var at: Vector3 = _steady("neck", .022).lerp(_steady("flank", .022), k) + out * (.16 * (1.0 - on) + .14 * sin(PI * k) + .05 * pat)
+	var on: float = smoothstep(.5, 1.2, t) * (1.0 - smoothstep(_work_s() - .8, _work_s() - .2, t))
+	var out: Vector3 = (_mix(k, func(at: String) -> Vector3: return _spot(at).basis.z) as Vector3).normalized()
+	var pat: float = maxf(0.0, sin((t - _work_s() + 1.3) * 11.0)) * smoothstep(_work_s() - 1.3, _work_s() - 1.2, t) * (1.0 - smoothstep(_work_s() - .9, _work_s() - .8, t))
+	var at: Vector3 = (_mix(k, func(at_place: String) -> Vector3: return _steady(at_place, .022)) as Vector3) + out * (.16 * (1.0 - on) + .14 * sin(PI * fposmod(k, 1.0)) + .05 * pat)
 	_palm(STEADY_HAND, at, facing.x * .35 + Vector3.UP * .75 + facing.z * .4, -out, on, .15, facing)
 
 
@@ -307,8 +355,8 @@ func _bag_hand(t: float, s: float, at_site: String, hole: Transform3D, hips: Vec
 	var to: Vector3 = facing.inverse() * (watcher - hips)
 	var turn: float = clampf(atan2(to.x, to.z), -.35, 1.5)
 	var him: Vector3 = facing * Vector3(sin(turn), 0, cos(turn))
-	var begin: float = smoothstep(.15, .6, t) * (1.0 - smoothstep(GREET - .2, GREET + .3, t))
-	var end: float = smoothstep(CARE, CARE + .4, s) if at_site == SITES[1] else 0.0
+	var begin: float = _hail * smoothstep(.15, .6, t) * (1.0 - smoothstep(GREET - .2, GREET + .3, t))
+	var end: float = smoothstep(CARE, CARE + .4, s) if at_site == _sites[-1] and _rounds.is_empty() else 0.0
 	var rest: Vector3 = hips + facing * Vector3(.27, .05, .16)
 	var show: Vector3 = hips + facing * Vector3(.16, 0, 0) + him * .34 + Vector3.UP * (lerpf(.34, .22, end) + .02 * sin(t * 5.0))
 	var gesture: float = maxf(begin, end)
@@ -321,7 +369,7 @@ func _bag_hand(t: float, s: float, at_site: String, hole: Transform3D, hips: Vec
 	var faces: Vector3 = (-out).lerp(-facing.x, 1.0 - reach)
 	fingers = fingers.lerp(Vector3.UP * .9 + him * .3, begin).lerp(him + Vector3.UP * .15, end).normalized()
 	faces = faces.lerp(him, begin).lerp(Vector3.UP, end)
-	_palm(BAG_HAND, at, fingers, faces, smoothstep(.1, .6, t) * (1.0 - smoothstep(WORK_SECONDS - .4, WORK_SECONDS, t)),
+	_palm(BAG_HAND, at, fingers, faces, smoothstep(.1, .6, t) * (1.0 - smoothstep(_work_s() - .4, _work_s(), t)),
 		lerpf(lerpf(.35, .9, in_bag), .12, maxf(reach, gesture)), facing)
 
 
@@ -355,8 +403,8 @@ func _change_wound(s: float, at_site: String) -> void:
 	_wound.fade(lerpf(1.0, STAIN_LEFT, smoothstep(WASH_FROM + .2, WASH_TO, s)) if tied < 1.0 else 0.0, near)
 	_wound.fade(1.0 - tied, far)
 	if s < DRESS_ON: return
-	if Ep2HorseWound.bleeds(at_site, _side, _wound.wounds): _wound.pad(near)
-	if tied > .5 and Ep2HorseWound.bleeds(at_site, -_side, _wound.wounds): _wound.pad(far)
+	if _wound.open_at(at_site, _side): _wound.pad(near)
+	if tied > .5 and _wound.open_at(at_site, -_side): _wound.pad(far)
 	_wound.bandage(tied, at_site)
 
 
@@ -372,14 +420,15 @@ func _palm(side: String, at: Vector3, fingers: Vector3, faces: Vector3, w: float
 ## His heading at the horse: turned toward the neck (0) or the flank (1).
 func _work_yaw(k: float) -> float:
 	var into: Vector3 = _horse.basis * Vector3(_side, 0, 0)       # from his side in toward the horse
-	var turn: float = lerpf(NECK_TURN, FLANK_TURN * _end, k)
+	var turn: float = _mix(k, func(at: String) -> float: return NECK_TURN if _wound.on_neck(at) else FLANK_TURN * _end)
 	var aim: Vector3 = into.normalized() * cos(turn) + _horse.basis.z.normalized() * sin(turn)
 	return atan2(aim.x, aim.z)
 
 
 ## Where he stands for the neck (0) or the flank (1), on the ground.
 func _stance(k: float) -> Vector3:
-	return _side_point(lerpf(NECK_X, Ep2HorseWound.HOLE["flank"].x - _end * FLANK_ALONG, k), lerpf(NECK_OFF, STAND_OFF, k))
+	return _side_point(_mix(k, func(at: String) -> float: return _wound.hole_of(at).x - (NECK_BACK if _wound.on_neck(at) else _end * FLANK_ALONG)),
+		_mix(k, func(at: String) -> float: return NECK_OFF if _wound.on_neck(at) else STAND_OFF))
 
 
 ## A point beside the wounded flank: `x` along the horse, `off` metres out from its middle line.
@@ -405,11 +454,15 @@ func _round_the_horse(from: Vector3, to: Vector3) -> Array:
 
 
 func _spot(at_site: String) -> Transform3D:
-	var hole: Vector2 = Ep2HorseWound.HOLE[at_site]
+	var hole: Vector2 = _wound.hole_of(at_site)
 	return _wound.skin_at(hole.x, hole.y, _side)
 func _hole(at_site: String, off: float) -> Vector3: return _spot(at_site) * Vector3(0, 0, off)
 func _steady(at_site: String, off: float) -> Vector3:
-	var at: Vector3 = STEADY[Ep2HorseWound.key_of(at_site, _side) + ("" if at_site == SITES[0] else ("_tail" if _end > 0.0 else "_nose"))]
+	var at: Vector3
+	if _wound.side_of(at_site) == 0.0 or _wound.on_neck(at_site):
+		at = STEADY[Ep2HorseWound.key_of("neck" if _wound.on_neck(at_site) else "flank", _side) + ("" if _wound.on_neck(at_site) else ("_tail" if _end > 0.0 else "_nose"))]
+	else:
+		at = Vector3(clampf(_wound.hole_of(at_site).x - _end * .32, -.78, .34), clampf(_wound.hole_of(at_site).y + .1, 1.08, 1.26), 0.0)
 	return _wound.skin_at(at.x, at.y, _side) * Vector3(0, 0, off + at.z)
 func _coat_out() -> Vector3: return _spot(site()).basis.z
 

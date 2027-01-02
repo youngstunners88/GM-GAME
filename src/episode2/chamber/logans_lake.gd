@@ -1284,8 +1284,7 @@ func _wound_lake_horse() -> void:
 	var dir := Vector3(sin(_look_yaw) * cp, sin(_look_pitch), cos(_look_yaw) * cp)
 	var eye: Vector3 = _player_pos + Vector3(0, eye_height, 0)
 	var at: Vector3 = eye + dir * (_horse.global_position + Vector3(0, 1.05, 0) - eye).dot(dir)
-	Ep2BloodFx.wound(attempt_fx_root(), _horse, at, dir, 1.5, _blow_kind())
-	armory.wound_horse()
+	armory.wound_horse(Ep2HorseWound.spot_of(Ep2BloodFx.wound(attempt_fx_root(), _horse, at, dir, 1.5, _blow_kind(), true, false)))
 	_break_off_patch()
 	_horse_whinny()
 	if _riding:
@@ -1990,7 +1989,7 @@ func _buy_salve() -> bool:
 	_hud.objective = "Hold the horse steady. Logan is patching it up."
 	_gesture_t = 0.0
 	_logan.hold_clip("Idle")
-	_patch.show_wounds(armory.horse_wounds, armory.horse_dressed)
+	_patch.show_wounds(armory.horse_wounds, armory.horse_dressed, armory.horse_spots)
 	PAIN.lame(_horse, 0)                          # it stands still for his hands
 	_patch.start(_logan, LOGAN_MARK, _ground_at, _player_pos)
 	return true
@@ -2009,7 +2008,7 @@ func _tick_patch(delta: float) -> void:
 	if was == Ep2HorsePatch.Phase.WALK and _patch.phase == Ep2HorsePatch.Phase.WORK:
 		_say(SALVE_LINE, 5.5)
 		look_toward(_patch.wound_point(), 1.8)         # a glance at the work; his own look takes the eye straight back
-	_patch.show_wounds(armory.horse_wounds, armory.horse_dressed)
+	_patch.show_wounds(armory.horse_wounds, armory.horse_dressed, armory.horse_spots)
 	if _horse_state == "led":
 		_say_horse_objective()
 		if not _horse_line_said and _beat != Beat.INVESTIGATE and _talk_t <= 0.0 and _flat_gap(_player_pos, _logan.position) < GREET_R:

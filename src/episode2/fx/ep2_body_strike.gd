@@ -9,7 +9,7 @@ const LEAD := 3.0                             # metres before the given point th
 static var _skins: Dictionary = {}            # mesh id -> [[bind, points, normals, centre, radius], ...]
 
 
-## {"point", "normal", "bone", "skel"} in world space, or {} for a body without a skinned mesh in the tree.
+## {"point", "normal", "bone", "skel"} in world space and "rest", the same skin on the resting model, or {} for a body without a skinned mesh in the tree.
 static func find(body: Node3D, at: Vector3, dir: Vector3) -> Dictionary:
 	if body == null or not body.is_inside_tree() or dir.length_squared() < 1e-8:
 		return {}
@@ -49,7 +49,8 @@ static func find(body: Node3D, at: Vector3, dir: Vector3) -> Dictionary:
 	var point: Vector3 = hit[1]
 	if not under.is_empty():
 		point = from + line * (point - from).dot(line)          # on the line itself, at the skin's depth
-	return {"point": point, "normal": n, "bone": int(hit[5]), "skel": hit[6]}
+	return {"point": point, "normal": n, "bone": int(hit[5]), "skel": hit[6],
+		"rest": (hit[2][1] as PackedVector3Array)[int(hit[3])]}
 
 
 static func meshes(body: Node3D) -> Array[MeshInstance3D]:
