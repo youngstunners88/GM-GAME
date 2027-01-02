@@ -38,7 +38,7 @@ const SPOOK_S := 235.0                             # the carcass beside the road
 const SPOOK_R := 28.0
 const ROAD_SONG := "res://src/episode2/extras/music/ep2_gm_og_smoke.ogg"
 const HALL_SCORE := "res://src/episode2/extras/music/ep2_auction_hall.ogg"
-## The heist film's song; the game carries it on from the film's last frame through the getaway and the chase.
+## The heist film's song; the game carries it on from the film's last frame until the remount.
 const HEIST_SONG := "res://src/episode2/extras/music/ep2_hammers_men.ogg"
 const HALL_SCORE_IN := 3.0
 const HALL_SCORE_OUT := 2.5
@@ -196,6 +196,8 @@ var _dismount_t: float = -1.0
 var _song_on: bool = false                       # GM OG Smoke has been started (once per ride, never restarted)
 var _song_faded: bool = false
 var _hall_score_on: bool = false
+const EliteRide := preload("res://src/episode2/chamber/ep2_elite_ride.gd")
+var _elite: EliteRide
 var _chase_done: bool = false
 var _chase_t: float = -1.0                         # seconds in the saddle after the gang; < 0 until he mounts up
 var _heist_song_on: bool = false                 # Hammer's Men carries on from the film; the hall score stays out of it
@@ -1352,6 +1354,8 @@ func chase_open() -> bool:
 
 ## Back in the saddle at the hitching rail for the chase.
 func _remount() -> void:
+	if _chase_t >= 0.0:
+		return
 	_hitched = false
 	_mounted = true
 	_dismount_t = -1.0
@@ -1361,6 +1365,12 @@ func _remount() -> void:
 	_place_horse(_player_pos, _look_yaw)
 	_hud.objective = "After Jack Hammer!"
 	_chase_t = 0.0
+	_heist_song_on = false
+	_hall_score_on = false
+	Ep2SectionMusic.enter(self, WoodsQuadChamber.MUSIC, WoodsQuadChamber.QUAD_MUSIC_FADE)
+	_elite = EliteRide.new()
+	_house.add_child(_elite)
+	_elite.build(_house.aftermath.getaway.carriages[0].path)
 
 
 ## The horse sets off along the gang's track by itself, round the hall, and holds back from a carriage still in front of it.
@@ -1414,6 +1424,8 @@ func _tick_chase(delta: float) -> void:
 		return
 	if _chase_t >= 0.0:
 		_chase_t += delta
+		if _elite != null:
+			_elite.advance(to_house(_player_pos), delta)
 	if _chase_t >= CHASE_END_S or _house.aftermath.getaway.at_train(to_house(_player_pos)):
 		_chase_done = true
 		_resolve({"end_session": true, "auction_arrived": true, "auction_seen": true, "jack_fled": true, "chase_begun": true,
@@ -1709,6 +1721,11 @@ func _on_setup() -> void:
 	_set_ground(0)
 	_hitched = false
 	_dismount_t = -1.0
+	if _elite != null:
+		_elite.free()
+		_elite = null
+		if Ep2SectionMusic.current_bed(self) == WoodsQuadChamber.MUSIC:
+			AudioManager.fade_out_music(0.5)
 	_chase_done = false
 	_chase_t = -1.0
 	_heist_song_on = false
@@ -2163,13 +2180,15 @@ func _caption(text: String, seconds: float) -> float:
 		push_warning("[EP2] spoken line with no take: " + text)
 	if _hud != null:
 		_hud.speech(text, seconds, take != null)
-	if (_song_on and not _song_faded) or _hall_score_on or _heist_song_on:
+	if (_song_on and not _song_faded) or _hall_score_on or _heist_song_on or _chase_t >= 0.0:
 		AudioManager.duck_for_speech(seconds)
 	return seconds
 
 
 ## GM OG Smoke: on from the first frame on the road (the moment the extras have it), off at the porch, never twice.
 func _tick_song(s: float) -> void:
+	if _chase_t >= 0.0:
+		return
 	if Ep2DrawMusic.auction_ride:
 		return                                      # the ride theme and the town rotation own the road
 	if not _song_on and not _song_faded and Ep2Extras.has(ROAD_SONG):
@@ -2182,7 +2201,7 @@ func _tick_song(s: float) -> void:
 
 ## The hall score follows him through the doors. Without the file in the pack the hall keeps its night bed and nothing else changes.
 func _tick_hall_score(in_hall: bool) -> void:
-	if _heist_song_on:
+	if _heist_song_on or _chase_t >= 0.0:
 		return
 	if in_hall and not _hall_score_on and Ep2Extras.has(HALL_SCORE):
 		_hall_score_on = true
