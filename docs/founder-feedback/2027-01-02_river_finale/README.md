@@ -12,8 +12,8 @@ guns slung, Lil Blunt heaving the board, the last gate from his eyes.
 | The fight can be seen from the ridge | The last overlook's wall toward the dock is lower, one post is set in, and the haul mast stands on the other side |
 | River voice | Nine subjects, each line once before any repeats, one voice at a time, never over Rich and Utah |
 
-## Not recorded
-28 new lines (684 characters) are written and wired but have no recording: paid recording was not authorised. They are in
-`assets/town-audio.json`, `lines_pending_river`. Until then he uses 13 of his existing takes that fit. Silent for now: seeing the dock at the last gate.
+## Recorded
+28 lines (684 characters) in Lil Blunt's own voice, paid recording approved by the founder on 2027-01-02. A speech recogniser heard the
+written words in every take. Seven of his old takes stay in the mix: five for a wound, two for a crowd.
 
 Skill: `ep2-dock-gunsmiths`. Gates: `tests/ep2_dock_finale_test`, `tests/ep2_trail_board_test`.

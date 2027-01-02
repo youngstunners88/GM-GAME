@@ -10,10 +10,10 @@ const POOLS := {
 	"bear": ["river_lb_bear_current", "river_lb_bear_moving", "river_lb_bear_water", "river_lb_bear_crate", "river_lb_bear_almost"],
 	"man": ["river_lb_man_letup", "river_lb_man_crew", "river_lb_man_heating", "river_lb_man_way"],
 	"crowd": ["river_lb_crowd_think", "river_lb_crowd_forest", "river_lb_crowd_gunsmiths", "river_lb_crowd_through", "ep2_vo_shovel_alert_1", "ep2_vo_shovel_alert_2"],
-	"received": ["river_lb_got_it", "river_lb_got_fellas", "river_lb_got_day", "ep2_vo_chamber_reached_6", "ep2_vo_hop_success_5"],
-	"heave": ["river_lb_heave_start", "ep2_vo_zip_catch_4"],
-	"heave_more": ["river_lb_heave_more", "ep2_vo_zip_catch_3", "ep2_vo_hop_success_15"],
-	"heave_up": ["river_lb_heave_up", "ep2_vo_cart_spawn_1"],
+	"received": ["river_lb_got_it", "river_lb_got_fellas", "river_lb_got_day"],
+	"heave": ["river_lb_heave_start"],
+	"heave_more": ["river_lb_heave_more"],
+	"heave_up": ["river_lb_heave_up"],
 }
 const GAP := {"pain": 9.0, "crowd": 26.0}    # seconds before the same subject may come up again
 const MOST := {"crowd": 3, "approach": 1, "received": 1, "heave": 1, "heave_more": 1, "heave_up": 1}      # times in one attempt
