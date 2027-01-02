@@ -16,6 +16,7 @@ const STEPS: Array[String] = [
 	"res://src/episode2/chamber/ep2_woods_rim.gd",
 	"res://src/episode2/chamber/gold_town.gd",
 	"res://src/episode2/chamber/river_cover.gd",
+	"res://src/episode2/actors/ep2_burial_detail.gd",
 	"res://src/episode2/chamber/ep2_heist_aftermath.gd",
 	"res://src/episode2/session/world_routes.gd",
 ]

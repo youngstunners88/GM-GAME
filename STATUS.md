@@ -21,6 +21,16 @@
   - **The woods' shade is lighter and warmer,** so that the full shadows do not make the forest too dark.
   - **Hay by the cow:** loose straw instead of a smooth lump and plain boxes.
   - **Cost:** more to draw on the walk to Dude (up to a third more draw calls at the worst spot).
+- **2027-01-02 The gold coat: Renegade gives it, Lil Blunt wears it** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-02_gold_jacket/` (`sheet_views.jpg`, `sheet_handover.jpg`).
+  - **The handover:** when the heist film ends Renegade comes down from the block after Lil Blunt, slips the golden Bitcoin coat off and holds it out. About 7 seconds if Lil Blunt stands still, about 6 if he runs for his horse. He can walk all the while.
+  - **No ride without it:** if he is in the saddle first, the horse waits until he has the coat (at most 2.6 seconds in the test).
+  - **New words, no repeats:** "Take my coat. They'll turn those machine guns on you now." and "It won't stop it all. It'll keep you riding." The old shouts about the pot, "somebody stop them" and "Fetch the Sheriff!" are gone, and so is Lil Blunt's line that said it all again.
+  - **From then on he wears it:** gold sleeve, white shirt edge and Bitcoin medallion on all nine weapons, the rein hand, the pushing hands and his whole body in the story shots. It stays through rooms, a retry, Continue and a saved game. A new game starts without it.
+  - **Renegade afterwards:** white shirt sleeves and his gold waistcoat, still with the film's wounds.
+  - **Nothing else moved:** in the nine weapon views, hip and aim, only cloth pixels differ from before; without the coat the pictures are identical.
+  - **Waiting on you:** the two new lines are not recorded yet, so they are written on the screen. They speak by themselves once the takes exist.
+  - **Good to know:** when you aim the Winchester, the pistols or the Sharps the sleeve is outside the picture, and at rest the pickaxe shows only a sliver of it, because the grips stay as they are. What the coat does against bullets comes with the chase build.
+  - **Not checked:** a browser, a phone, or by ear.
 - **2027-01-02 The three gaps from the hits note** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-02_impact_and_riders/` (`bear_falls.jpg`, `logan_mends.jpg`, `saloon_breaks.jpg`).
   - **A bear killed from behind falls on his face:** his back arches, his knees give, his paws go out and he lands flat. From the front he still goes over backwards.
   - **Your own horse bleeds where it was hit,** and nowhere else. Logan wipes and bandages that very place. Hit on both sides, he walks round the horse. A saved game remembers the places.
