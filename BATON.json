@@ -9,23 +9,12 @@
   "auto": {
     "held": {},
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20270102-1145-c9796601",
-      "sha": "c97966017d0cdb14ae44d8e330da3bbc67f140b5",
-      "aboard": [
-        [
-          "claude/inspiring-edison-4knc3j",
-          "3bcfe4d11be737b00c60147f0b268725524c5ce2"
-        ]
-      ],
-      "retried": true
-    },
+    "train": null,
     "landed": {
-      "sha": "4b9ec2f2aea5a542f82be21487cb639801237425",
+      "sha": "7130c2f334d53df9b29058b43a7a34556a5a5e8a",
       "branches": [
         "claude/inspiring-edison-4knc3j"
-      ],
-      "live": true
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
