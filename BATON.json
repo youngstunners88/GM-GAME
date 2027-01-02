@@ -1577,13 +1577,6 @@
       "session": "680e8c40-a885-47d1-a149-38a6d4f422cc",
       "state": "working",
       "at": 1798803138.4736702
-    },
-    "claude/inspiring-edison-4knc3j": {
-      "brief": "Task: record Lil Blunt's 28 river lines (founder approved the paid recording, 2027-01-02) and turn them on. Context: rows in assets/town-audio.json lines_pending_river; pools in ep2_river_says.gd pick them up once recorded. Constraints: no other line is re-recorded, same voice id. Done: 28 receipts, lips made, ep2_dock_finale_test and the voice gates pass, extras pack under its limit.",
-      "holder": "acct-9e9d83",
-      "session": "eb437f1b-c4f8-516c-9452-31945ee4d95c",
-      "state": "working",
-      "at": 1798889962.7569344
     }
   },
   "playtest": {
