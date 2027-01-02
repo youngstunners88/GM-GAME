@@ -66,7 +66,7 @@ func _snap(label: String, eye: Vector3, at: Vector3, fov: float = 45.0) -> void:
 ## What flew has landed: only the marks are left.
 func _settle() -> void:
 	for n in room.find_children("*", "CPUParticles3D", true, false):
-		if str(n.name).begins_with("Splinters") or str(n.name).begins_with("ImpactPuff") or n.get_parent().name.begins_with("BloodSpurt"):
+		if str(n.name).begins_with("Splinters") or str(n.name).begins_with("ImpactPuff") or str(n.name).begins_with("GlassBurst") or n.get_parent().name.begins_with("BloodSpurt"):
 			n.visible = false
 
 
@@ -287,3 +287,126 @@ func _window() -> void:
 	t.step(DT)
 	_settle()
 	await _snap("timber", wall + along * 0.2 + out_of * 1.5, wall + along * 0.2, 50.0)
+
+
+## A bear shot dead from behind, in the blow's own time.
+func _bearfall() -> void:
+	var s: Node3D = _stage()
+	var floor_mesh := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(30, 30)
+	floor_mesh.mesh = plane
+	var earth := StandardMaterial3D.new()
+	earth.albedo_color = Color(0.42, 0.36, 0.28)
+	floor_mesh.material_override = earth
+	s.add_child(floor_mesh)
+	var a: Ep2Actor = Ep2BearKit.make_bear(s, Vector3.ZERO, 2.3)
+	a.facing = 0.9
+	a.rotation.y = 0.9
+	var br := Ep2BearBrain.new(a, {"hp": 1, "routine": "watch"}, 3)
+	_sim(0.3)
+	var dir := Vector3(sin(0.9), 0, cos(0.9))
+	Ep2BloodFx.wound(s, a, a.position + Vector3(0, 1.5, 0), dir, 1.25, "heavy")
+	br.struck(dir, "heavy")
+	br.take_hit(-dir * 8.0, "player")
+	for t in [0.12, 0.2, 0.2, 0.2, 0.2, 1.2]:
+		for k in roundi(t / DT):
+			br.step(DT, Vector3(0, 0, 30))
+			_sim(DT)
+		_settle()
+		await _snap("fall", Vector3(4.6, 1.9, -0.6), Vector3(0.7, 0.7, 0.5), 50.0)
+
+
+## His own horse shot in the rump and the shoulder, and Logan seeing to both.
+func _mend() -> void:
+	GameManager.token_purse["btc"] = 2
+	var st := Ep2ArmoryState.post_hideout()
+	st.wound_horse([-0.70, 1.15, -1.0])
+	st.wound_horse([0.20, 1.02, -1.0])
+	var c: LogansLakeChamber = load("res://src/episode2/chamber/logans_lake.tscn").instantiate()
+	c.handoff = {"arrived_mounted": true}
+	vp.add_child(c)
+	c.set_physics_process(false)
+	c.bind_armory(st)
+	c.setup(0, [], 0)
+	room = c
+	c.step(DT)
+	c._place_horse(Vector3(-6.0, 0, 9.5), 0.0)
+	c._player_pos = Vector3(-4.6, 0, 11.2)
+	c._beat = c.Beat.ARRIVE
+	_sim(0.3)
+	var horse: Node3D = c._horse
+	var side: Callable = func() -> Vector3: return horse.global_position + horse.global_basis.x * 3.4 + horse.global_basis.z * 0.9 + Vector3(0, 1.5, 0)
+	await _snap("shot", side.call(), horse.global_position + Vector3(0, 1.1, 0), 45.0)
+	c._buy_salve()
+	var p: Ep2HorsePatch = c.get_horse_patch()
+	var run := func(seconds: float) -> void:             # Logan's own hands move him: only the horse's clip is stepped here
+		for k in roundi(seconds / DT):
+			c.step(DT)
+			c._horse_anim.advance(DT)
+	for k in 60 * 20:
+		run.call(DT)
+		if p.phase == p.Phase.WORK: break
+	for t in [3.9, 3.0, 4.6, 4.0]:
+		run.call(t)
+		await _snap("logan_%s" % p.site(), side.call(), horse.global_position + Vector3(0, 1.1, 0), 45.0)
+	run.call(9.0)
+	await _snap("dressed", side.call(), horse.global_position + Vector3(0, 1.1, 0), 45.0)
+
+
+## The saloon shot up: the back bar, a lamp, a chair and the table with its drinks.
+func _goods() -> void:
+	var t: GoldTownChamber = load("res://src/episode2/chamber/gold_town.tscn").instantiate()
+	vp.add_child(t)
+	t.set_physics_process(false)
+	t.setup(0, [], 0)
+	room = t
+	t.step(DT)
+	var law: Ep2TownLaw = t.get_town_law()
+	var goods: Node3D = law.goods
+	goods._bodies = Callable()
+	for p in t.get_people().people:
+		(p.folk as Node3D).visible = false
+	var fx: Node3D = t.attempt_fx_root()
+	var thing := func(what: String, near: Vector3) -> Dictionary:
+		var best: Dictionary = {}
+		for x in goods.things:
+			if str((x["mi"] as Node).name).begins_with(what) and not x["down"] and (best.is_empty() or (x["box"] as AABB).get_center().distance_to(near) < (best["box"] as AABB).get_center().distance_to(near)):
+				best = x
+		return best
+	var saloon := Vector3(13.6, 0.5, 1411.0)
+	var bar: Dictionary = thing.call("Twn_BackBar", saloon)
+	var shelf: Vector3 = (bar["box"] as AABB).get_center()
+	var eye := Vector3(shelf.x - 3.6, 1.7, shelf.z + 0.4)
+	await _snap("bar_before", eye, shelf + Vector3(0, 0.1, 0), 50.0)
+	for k in 9:
+		var aim: Vector3 = (shelf + (Vector3(0, 0.75, -0.5) if k == 0 else Vector3(0, 0.28, 1.3 + 0.16 * k)) - eye).normalized()
+		var hit: Dictionary = goods.trace(eye, aim, 8.0)
+		if not hit.is_empty(): goods.strike(hit, aim, "round", fx, 0.0)
+	_settle()
+	await _snap("bar_shot", eye, shelf + Vector3(0, 0.1, 0), 50.0)
+	var table: Dictionary = thing.call("Twn_Table_geo", saloon)
+	var mid: Vector3 = (table["box"] as AABB).get_center()
+	var from: Vector3 = mid + Vector3(-2.3, 1.3, 2.1)
+	await _snap("table_before", from, mid, 55.0)
+	var chair: Dictionary = thing.call("Twn_Chair_geo", mid)
+	var run := func(s: float) -> void:
+		for k in roundi(s / DT): goods.step(DT)
+	for k in 2:
+		var c: Vector3 = (chair["box"] as AABB).get_center() + Vector3(0, 0.1 - 0.25 * k, 0)
+		var aim: Vector3 = (c - from).normalized()
+		var hit: Dictionary = goods.trace(from, aim, 8.0)
+		if not hit.is_empty(): goods.strike(hit, aim, "round", fx, 0.0)
+	run.call(0.12)
+	await _snap("chair_hit", from, mid, 55.0)
+	table["left"] = 1
+	var down: Vector3 = (mid + Vector3(0, 0.2, 0) - from).normalized()
+	var on: Dictionary = {"kind": "goods", "t": 2.0, "point": mid + Vector3(0, 0.2, 0.3), "normal": -down, "thing": table, "piece": 0}
+	for i in (goods.PIECES.of(table["mesh"])["pieces"] as Array).size():
+		if goods.PIECES.of(table["mesh"])["pieces"][i]["name"] == "DarkWood": on["piece"] = i
+	goods.strike(on, down, "axe", fx, 0.0)
+	run.call(0.14)
+	await _snap("table_axed", from, mid, 55.0)
+	run.call(4.0)
+	_settle()
+	await _snap("table_lies", from, mid - Vector3(0, 0.3, 0), 55.0)

@@ -28,8 +28,9 @@ static var _splat: ImageTexture = null
 
 
 ## One blow landing on a body: blood leaves the skin where it was struck, the wound stays there and moves with that bone, and the body
-## gives way along `dir`. `at` may be anywhere on the line. Returns {"point", "normal", "bone", "skel"}, or {} for a rigid figure.
-static func wound(fx: Node3D, body: Node3D, at: Vector3, dir: Vector3, size: float = 1.0, kind: String = "round", react: bool = true) -> Dictionary:
+## gives way along `dir`. `at` may be anywhere on the line; `mark` false leaves the skin to whoever draws this body's wounds. Returns {"point", "normal", "bone", "skel"}, or {} for a rigid figure.
+static func wound(fx: Node3D, body: Node3D, at: Vector3, dir: Vector3, size: float = 1.0, kind: String = "round", react: bool = true,
+		mark: bool = true) -> Dictionary:
 	var blow: Array = BLOWS.get(kind, BLOWS["round"])
 	var line: Vector3 = dir.normalized() if dir.length_squared() > 1e-8 else Vector3.FORWARD
 	var hit: Dictionary = BODY.find(body, at, line)
@@ -47,19 +48,28 @@ static func wound(fx: Node3D, body: Node3D, at: Vector3, dir: Vector3, size: flo
 	var normal: Vector3 = hit["normal"]
 	var skel: Skeleton3D = hit["skel"]
 	spurt(fx, point + normal * 0.01, normal * 0.8 - line * 0.4 + Vector3.UP * 0.15, size)
+	if react:
+		IMPACT.strike(skel, int(hit["bone"]), point, line, float(blow[0]))
+	if not mark:
+		return hit
 	var worn: Array = skel.get_meta("wounds", []).filter(func(w: Variant) -> bool: return is_instance_valid(w))
 	var trunk: bool = IMPACT._is(skel, int(hit["bone"]), IMPACT.TRUNK) or IMPACT._is(skel, int(hit["bone"]), IMPACT.ROOTS)
 	var across: float = STAIN * maxf(size, 0.1)
 	var shape: Vector2 = (blow[1] as Vector2) * (across if trunk else minf(across, LIMB_STAIN))
-	var mark: Node3D = _wound_mark(skel, int(hit["bone"]), point, normal, shape, kind == "axe")
-	worn.append(mark)
-	_spatter(mark, body, hit, line, shape.y)
+	var hold: Node3D = _wound_mark(skel, int(hit["bone"]), point, normal, shape, kind == "axe")
+	worn.append(hold)
+	_spatter(hold, body, hit, line, shape.y)
 	while worn.size() > MAX_WOUNDS:
 		(worn.pop_front() as Node).queue_free()
 	skel.set_meta("wounds", worn)
-	if react:
-		IMPACT.strike(skel, int(hit["bone"]), point, line, float(blow[0]))
 	return hit
+
+
+## Takes the marks of `wound` off a body whose wounds somebody else draws from now on.
+static func clear_marks(body: Node3D) -> void:
+	for hold in body.find_children("StruckWound*", "BoneAttachment3D", true, false):
+		hold.get_parent().remove_child(hold)
+		hold.queue_free()
 
 
 const SOAKED: Color = Color(0.54, 0.014, 0.018, 0.96)

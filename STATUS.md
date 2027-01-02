@@ -7,6 +7,13 @@
   - **The woods' shade is lighter and warmer,** so that the full shadows do not make the forest too dark.
   - **Hay by the cow:** loose straw instead of a smooth lump and plain boxes.
   - **Cost:** more to draw on the walk to Dude (up to a third more draw calls at the worst spot).
+- **2027-01-02 The three gaps from the hits note** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-02_impact_and_riders/` (`bear_falls.jpg`, `logan_mends.jpg`, `saloon_breaks.jpg`).
+  - **A bear killed from behind falls on his face:** his back arches, his knees give, his paws go out and he lands flat. From the front he still goes over backwards.
+  - **Your own horse bleeds where it was hit,** and nowhere else. Logan wipes and bandages that very place. Hit on both sides, he walks round the horse. A saved game remembers the places.
+  - **Bottles, lamps, jars and mirrors break** in the town's rooms, and only the one you hit. A shot lamp goes out. Tins jump off their shelf.
+  - **Chairs, tables, barrels, crates and benches** lose the piece that was hit, then come apart: about three rifle rounds, or two with the pick. What stood on a table goes down with it. You can walk where they stood.
+  - **Good to know:** breaking things costs the same as holes in a wall. The bar, counters, piano, stove and safe only chip. The Minister's chair and the balcony chairs never fall apart, and no chair does while somebody is beside it. Broken things stay broken until the game is reloaded.
+  - **Not done:** the hideout, Logan's cabin and the auction hall. **Not checked:** a browser, a phone, or by ear.
 - **2027-01-02 The elevator ride and the road to the auction** (ready, ships on the next train; not founder-verified). Picture: `docs/founder-feedback/2027-01-02_lift_and_auction_road/after_river_donkey_cart.jpg`.
   - **No roadblock after the river battle:** the timber bar goes the moment the battle is won and the man with the donkey cart stands there, even while the rest of the road is still loading. Before the battle the bar stays.
   - **It stays open** after a saved game is loaded, in whichever room it was saved.
@@ -30,12 +37,6 @@
   - **Shot horses suffer:** the head flies up, it screams, bolts, then limps with its head nodding, and stands with it hanging. Town and yard horses run from you, an outlaw's horse runs off with him, yours bolts under you, and the one at Logan's runs along the bank.
   - **Not done:** a bear shot dead from behind still falls on his back. Your own horse also keeps the fixed blood patches that Logan bandages. Bottles, lamps and furniture do not use this yet.
   - **Not checked:** a browser, a phone, or by ear.
-- **2027-01-02 Logan's words fit any horse, Hammer's too** (ready, ships on the next train; not founder-verified).
-  - **While he patches** he says "Easy. Legs are sound." and, as he ties the last bandage, "There." No salve, no auction, no "him".
-  - **Short of coin:** "Half a Bitcoin and you're short. Come back with a coin."
-  - **Hammer's horse stays Hammer's:** a run that set off from Dude's yard again could turn it back into one of Dude's. Now its coat, its owner and Logan's patches stay.
-  - **Waiting on you:** these takes are cut from Logan's old recordings. Three fuller lines are written and parked; they need an ElevenLabs key for the account that has his voice.
-  - **Not checked:** by ear, a browser, or a phone.
 - **2027-01-02 Lil Blunt reacts to the jam out loud** (ready, ships on the next train; not founder-verified).
   - **He tastes it, says how good it is, then leaps:** "Mmm! Mmm-mmm! Oh man, that is GOOD jam! Woo-hoo!", or, every other jar, "Mmm! Sweet peaches, that's delicious! Yeehaw!"
   - **Nobody talks over him:** if the jam woman is mid-sentence when he buys, she breaks off to serve him, and waits for him to finish.

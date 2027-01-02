@@ -128,6 +128,8 @@ var day88_outflow_started: bool = false
 var river_won: bool = false
 const HORSE_WOUNDS_MAX := 3
 var horse_wounds: int = 0
+## Where each of its wounds is, [along, height, side] on the resting horse (nose +x; side -1 left, +1 right). Empty when nobody saw.
+var horse_spots: Array = []
 var horse_dressed: int = 0                   # wounds Logan mended on this horse: his linen stays on it
 var horse_care_paid: bool = false            # Logan has his half Bitcoin and has not finished the work yet
 ## The one horse that is his: its coat (Ep2HorseCoat.COATS) and whose it was. Every room paints the horse under him from here.
@@ -593,24 +595,30 @@ func claim_drop(id: String) -> Dictionary:
 	return {"gun": gun_id, "new": fresh, "rounds": count}
 
 
-func wound_horse() -> void:
+func wound_horse(spot: Array = []) -> void:
+	if horse_wounds == 0:
+		horse_spots = []
+	if spot.size() == 3 and horse_spots.size() == horse_wounds and horse_wounds < HORSE_WOUNDS_MAX:
+		horse_spots.append(spot)
 	horse_wounds = mini(horse_wounds + 1, HORSE_WOUNDS_MAX)
 	horse_dressed = 0
 	changed.emit()
 
 
 ## Another horse is his from now on, with the wounds it already has.
-func take_horse(coat: String, from: String, wounds: int = 0, dressed: int = 0) -> void:
+func take_horse(coat: String, from: String, wounds: int = 0, dressed: int = 0, spots: Array = []) -> void:
 	horse_coat = coat if Ep2HorseCoat.COATS.has(coat) else "brown"
 	horse_from = from
 	horse_wounds = clampi(wounds, 0, HORSE_WOUNDS_MAX)
 	horse_dressed = dressed if horse_wounds == 0 else 0
+	horse_spots = spots.duplicate() if spots.size() == maxi(horse_wounds, horse_dressed) else []
 	Ep2HorseCoat.ridden = horse_coat
 	changed.emit()
 
 
 func treat_horse() -> void:
 	horse_wounds = 0
+	horse_spots = []
 	horse_dressed = 0
 	changed.emit()
 
@@ -666,7 +674,7 @@ func snapshot() -> Dictionary:
 		"company": {"deal": company_deal, "after_rich": company_after_rich, "revealed": company_revealed, "given": company_given.keys(), "heard": hotel_heard.duplicate()},
 		"trail_board": trail_board_owned, "trail_board_traded": trail_board_traded,
 		"day88_outflow_started": river_gear and day88_outflow_started, "river_won": river_won,
-		"confiscated": firearms_confiscated, "horse_dressed": horse_dressed, "horse_care_paid": horse_care_paid, "held": held.keys()}
+		"confiscated": firearms_confiscated, "horse_dressed": horse_dressed, "horse_spots": horse_spots.duplicate(true), "horse_care_paid": horse_care_paid, "held": held.keys()}
 
 
 func restore(data: Dictionary, earned_remington: bool = false) -> void:
@@ -741,6 +749,7 @@ func restore(data: Dictionary, earned_remington: bool = false) -> void:
 	horse_wounds = clampi(SaveSafe.to_int(data.get("horse_wounds", 0)), 0, HORSE_WOUNDS_MAX) if valid else 0
 	horse_dressed = clampi(SaveSafe.to_int(data.get("horse_dressed", 0)), 0, HORSE_WOUNDS_MAX) if valid and horse_wounds == 0 else 0
 	horse_care_paid = valid and bool(data.get("horse_care_paid", false))
+	horse_spots = Ep2HorseWound.read_spots(data.get("horse_spots", []), maxi(horse_wounds, horse_dressed)) if valid else []
 	var coat: String = str(data.get("horse_coat", "brown"))
 	horse_coat = coat if valid and Ep2HorseCoat.COATS.has(coat) else "brown"
 	horse_from = FROM_HAMMER if valid and str(data.get("horse_from", FROM_DUDE)) == FROM_HAMMER else FROM_DUDE
