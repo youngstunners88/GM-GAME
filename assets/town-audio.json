@@ -4933,5 +4933,36 @@
   }
  ],
  "note_pending_bath": "town_bath_0..2 wait for the founder to choose the bathhouse attendant's voice (add it to voices as bath_attendant, move the lines to lines, run the generator and tools/ep2_lips/tracks.py). Until then a notice gives the price and her mouth moves without sound.",
- "note_pending_hotel": "2026-12-15: town_rich_hotel_favour waits for Rich's voice (LNV6ahDtkAOqwn1X3R7a), which is not on the free-plan keys in ~/.env / ~/quiet-money/.env; until then the counter toast tells the secret."
+ "note_pending_hotel": "2026-12-15: town_rich_hotel_favour waits for Rich's voice (LNV6ahDtkAOqwn1X3R7a), which is not on the free-plan keys in ~/.env / ~/quiet-money/.env; until then the counter toast tells the secret.",
+  "note_pending_river": "2027-01-02: Lil Blunt's river lines, written and wired (src/episode2/chamber/ep2_river_says.gd), not recorded: paid recording was not authorised. To record: move the rows into `lines`, run scripts/generate-town-audio.mjs --generate --speakers lil_blunt, then tools/ep2_lips/tracks.py. Until then the game uses his recorded lines that fit.",
+  "lines_pending_river": [
+    {"id": "river_lb_dock_there", "speaker": "lil_blunt", "text": "There's the dock."},
+    {"id": "river_lb_dock_home", "speaker": "lil_blunt", "text": "That shipment's almost home."},
+    {"id": "river_lb_dock_fellas", "speaker": "lil_blunt", "text": "Rich! Utah! Good to see you fellas."},
+    {"id": "river_lb_hurt_that", "speaker": "lil_blunt", "text": "Ah! That one hurt."},
+    {"id": "river_lb_hurt_hot", "speaker": "lil_blunt", "text": "Whew, it's hot up here!"},
+    {"id": "river_lb_hurt_close", "speaker": "lil_blunt", "text": "That was close enough."},
+    {"id": "river_lb_hurt_easy", "speaker": "lil_blunt", "text": "Easy, Blunt. Stay with it."},
+    {"id": "river_lb_hurt_standing", "speaker": "lil_blunt", "text": "I'm still standing."},
+    {"id": "river_lb_hurt_ridge", "speaker": "lil_blunt", "text": "This ridge is no joke."},
+    {"id": "river_lb_bear_current", "speaker": "lil_blunt", "text": "One less in the current."},
+    {"id": "river_lb_bear_moving", "speaker": "lil_blunt", "text": "Keep that shipment moving!"},
+    {"id": "river_lb_bear_water", "speaker": "lil_blunt", "text": "They just keep coming outta that water."},
+    {"id": "river_lb_bear_crate", "speaker": "lil_blunt", "text": "Not this crate, partner."},
+    {"id": "river_lb_bear_almost", "speaker": "lil_blunt", "text": "Come on, we're almost there."},
+    {"id": "river_lb_man_letup", "speaker": "lil_blunt", "text": "Hammer just won't let up."},
+    {"id": "river_lb_man_crew", "speaker": "lil_blunt", "text": "More of his crew?"},
+    {"id": "river_lb_man_heating", "speaker": "lil_blunt", "text": "This river's heating up."},
+    {"id": "river_lb_man_way", "speaker": "lil_blunt", "text": "That's another one out of the way."},
+    {"id": "river_lb_crowd_think", "speaker": "lil_blunt", "text": "I can barely hear myself think!"},
+    {"id": "river_lb_crowd_forest", "speaker": "lil_blunt", "text": "This ain't the forest anymore."},
+    {"id": "river_lb_crowd_gunsmiths", "speaker": "lil_blunt", "text": "Good thing those gunsmiths showed up."},
+    {"id": "river_lb_crowd_through", "speaker": "lil_blunt", "text": "We're nearly through this."},
+    {"id": "river_lb_got_it", "speaker": "lil_blunt", "text": "We made it."},
+    {"id": "river_lb_got_fellas", "speaker": "lil_blunt", "text": "Good work, fellas."},
+    {"id": "river_lb_got_day", "speaker": "lil_blunt", "text": "That's Day Eighty-Eight."},
+    {"id": "river_lb_heave_start", "speaker": "lil_blunt", "text": "All right, let's pull her up."},
+    {"id": "river_lb_heave_more", "speaker": "lil_blunt", "text": "Little more..."},
+    {"id": "river_lb_heave_up", "speaker": "lil_blunt", "text": "There she is!"}
+  ]
 }

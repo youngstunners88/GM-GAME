@@ -116,7 +116,7 @@ func _static_every_hurt_path() -> void:
 		for body in funcs:
 			var name: String = body.get_slice("(", 0)
 			var lowers: bool = false
-			for pat in ["_health -= 1", "_health = maxi(0, _health - 1)", "_health = clampi(_health - 1"]:
+			for pat in ["_health -= 1", "_health = maxi(0, _health - 1)", "_health = maxi(0, _health - (_bullet_hearts()", "_health = clampi(_health - 1", "_health -= _bullet_hearts()"]:
 				if body.contains(pat):
 					lowers = true
 			if not lowers:

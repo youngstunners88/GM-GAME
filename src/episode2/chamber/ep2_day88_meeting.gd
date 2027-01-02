@@ -47,7 +47,7 @@ func begin() -> void:
 	if room.handoff.get("board_ride") is Dictionary:
 		ride.resume(room.handoff["board_ride"])
 		ride.board.visible = true
-	elif room.armory.trail_board_owned and not room.handoff.has("lake_player"):
+	elif room.armory.trail_board_owned and not room.armory.trail_board_below and not room.handoff.has("lake_player"):
 		ride.board.transform = Transform3D(Basis(Vector3.UP, STOP_YAW), STOP)
 		ride.board.visible = true
 

@@ -819,8 +819,13 @@ func _pay_combat_kill(bear: bool, at: Vector3, btc: float = -1.0, remark: bool =
 	if now - _kill_react_at < 1500:
 		return
 	if _hold <= 0.0:
-		_begin_carry_line(next_kill_line(bear))
+		_begin_carry_line(_kill_line(bear))
 	_kill_react_at = now
+
+
+## What he says over a kill here. A room with words of its own answers with those.
+func _kill_line(bear: bool) -> String:
+	return next_kill_line(bear)
 
 
 ## The order the kill lines are heard in. Static, so the bag carries from room to room (woods -> trail -> ridge): every line
