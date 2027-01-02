@@ -14,7 +14,8 @@
       "sha": "aee0929d17c4f872b21f85b8c4c438a14cf58f89",
       "branches": [
         "claude/wonderful-mendel-q02z8c"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
