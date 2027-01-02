@@ -9,8 +9,7 @@ lease:  until 2027-01-02 03:32 UTC
 train:  claude/train-20270101-1521-657a0c01
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
-HELD:   claude/gm27-04 (conflicts in .github/workflows/export-game.yml). Its builder fixes it, then runs ship-train.py ready
-landed: 0bb15920 claude/gm27-05b (live)
+landed: b05276da claude/gm27-04 (deploy not proven yet)
 checks: last 15 checks: 0 failed, 3.2 min typical. Slowest: Checkout code (103s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working

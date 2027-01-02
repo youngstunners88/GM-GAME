@@ -7,21 +7,14 @@
   "lease_until": 1798860758.2195184,
   "train": "claude/train-20270101-1521-657a0c01",
   "auto": {
-    "held": {
-      "claude/gm27-04": {
-        "mark": "1d850419044acf3b8990b20ed6721bd9dac0a3ba",
-        "why": "conflicts in .github/workflows/export-game.yml",
-        "master": "0bb15920b55fd4239debf66cd2eea0a4f14c63c8"
-      }
-    },
+    "held": {},
     "suspects": [],
     "train": null,
     "landed": {
-      "sha": "0bb15920b55fd4239debf66cd2eea0a4f14c63c8",
+      "sha": "b05276da21142b068acc0b1dfae9db1438c77bed",
       "branches": [
-        "claude/gm27-05b"
-      ],
-      "live": true
+        "claude/gm27-04"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
