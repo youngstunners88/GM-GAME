@@ -1478,6 +1478,7 @@ func _tick_chase(delta: float) -> void:
 	if _chase_t >= 0.0:
 		_chase_t += delta
 		if _elite != null:
+			_elite.hold_fire = not armory.gold_coat
 			_elite.advance(to_house(_player_pos), delta)
 	if _chase_t >= CHASE_END_S or _house.aftermath.getaway.at_train(to_house(_player_pos)):
 		_chase_done = true

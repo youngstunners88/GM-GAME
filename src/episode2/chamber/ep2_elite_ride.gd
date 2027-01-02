@@ -48,6 +48,8 @@ var wagon: Wagon
 signal struck(from: Vector3)                  # a round hit Lil Blunt; `from`: the muzzle, in the house's space
 signal missed(from: Vector3)                  # a round went by him
 
+var hold_fire: bool = false                   # nobody shoots yet
+var _pulls: Dictionary = {}                   # man -> how often he has fired: whoever has fired least goes next
 var _luck := RandomNumberGenerator.new()
 var coaches: Array = []                       # the gang's royal carriages, already on the road: everybody rides round them
 var shots: Array = []                         # gate-readable: [who, his metres up the road, heard]
@@ -385,7 +387,7 @@ func _tick_shots(player_s: float, dt: float) -> void:
 				_burst.clear()
 		return
 	_gap -= dt
-	if _gap > 0.0 or player_s > LAST_SHOT or (player_s > QUIET.x - 12.0 and player_s < QUIET.y):
+	if hold_fire or _gap > 0.0 or player_s > LAST_SHOT or (player_s > QUIET.x - 12.0 and player_s < QUIET.y):
 		return
 	var who: Dictionary = _next_shooter()
 	if who.is_empty():
@@ -406,13 +408,17 @@ func _next_shooter() -> Dictionary:
 					"sound": "sharps" if Wagon.MEN[i][2] == Ep2ArmoryState.BUFF else "win"})
 	for r in riders:
 		all.append({"name": r.pair.name, "space": r.pair, "arm": r.arm, "sound": r.sound, "on": r.pair.visible and r.speed > 5.0})
+	var best: Dictionary = {}
 	for k in all.size():
 		var c: Dictionary = all[(_turn + k) % all.size()]
 		var far: float = (c.space as Node3D).position.distance_to(_eye * Vector3(1, 0, 1))
 		if c.on and far < (55.0 if c.has("ahead") else 30.0) and far > 2.4 and c.arm.can_aim():
-			_turn = (_turn + k + 1) % all.size()
-			return c
-	return {}
+			if best.is_empty() or int(_pulls.get(c.name, 0)) < int(_pulls.get(best.name, 0)):
+				best = c
+	if not best.is_empty():
+		_turn += 1
+		_pulls[best.name] = int(_pulls.get(best.name, 0)) + 1
+	return best
 
 
 func _fire(c: Dictionary, player_s: float) -> void:
