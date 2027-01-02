@@ -14,7 +14,8 @@
       "sha": "4b9ec2f2aea5a542f82be21487cb639801237425",
       "branches": [
         "claude/inspiring-edison-4knc3j"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
