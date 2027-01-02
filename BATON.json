@@ -9,22 +9,12 @@
   "auto": {
     "held": {},
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20270102-0932-09c23dc0",
-      "sha": "09c23dc0eec52f8607b5760737d3cfa0178969b9",
-      "aboard": [
-        [
-          "claude/hammer-chase-variety-20270102",
-          "68657491d9926af42977b9b4accfc0d05c44584f"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "c24d55e0f503a63dcfc0aabe5f3665aa5ad2f4fc",
+      "sha": "09c23dc0eec52f8607b5760737d3cfa0178969b9",
       "branches": [
-        "codex/elite-ride-20270102"
-      ],
-      "live": true
+        "claude/hammer-chase-variety-20270102"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
