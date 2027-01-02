@@ -45,7 +45,7 @@ Horse shot out from under him (fail branch, kept light): he goes on **on foot**;
 **6 AUCTION** - arrival card: *THE AUCTION. JACK HAMMER IS EXPECTED.* (mounted) / *THE AUCTION - ON FOOT. THE HORSE DID NOT MAKE IT.* What happens inside is the next pass.
 
 ## Voice plan (when a key exists)
-Sheriff: the town's Sheriff voice (see `ep2-sheriff-jake`). Accomplice: his jail voice. Stable hand + bandits: new, short. **Jack Hammer himself has no voice and no model yet** - the Doc leaves his full visual / VO open;
+Sheriff: the town's Sheriff voice (see `ep2-sheriff-jake`). Accomplice: his jail voice. Stable hand + bandits: new, short. **Jack Hammer's own voice is ElevenLabs `gCCK7gpCkwm56BtDUQpm`** (founder-locked 2027-01-02, the heist film's voice; slot `jack_hammer` in `assets/town-audio.json`). His look and model were open when this was written;
 get the founder's reference art (`ep2-founder-intake`) before building anything he appears in. Files: `ep2_jh_<id>.ogg`, mono 64k (`ep2-voice-barks`).
 
 ## Founder rulings (2026-10-21) - these were open decisions 1 and 2
