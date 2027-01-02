@@ -9,30 +9,15 @@
   "auto": {
     "held": {},
     "suspects": [
-      "claude/youthful-wright-3014ev",
-      "claude/gifted-keller-3mh1ra",
       "claude/great-cerf-g7g066"
     ],
-    "train": {
-      "branch": "claude/train-20270102-0405-7d98a71e",
-      "sha": "7d98a71eeee1b78bedd84a7038ea1b90b55d3441",
-      "aboard": [
-        [
-          "claude/youthful-wright-3014ev",
-          "2893a0f43b8cb1eb50ab9e35d7f099c1a6dcfcd3"
-        ],
-        [
-          "claude/gifted-keller-3mh1ra",
-          "8d984d4c174bf044cb4e7b9d983206ab0006e4e0"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "b0c9f6e73193b1d28d36a70ad235cb569357d5f9",
+      "sha": "7d98a71eeee1b78bedd84a7038ea1b90b55d3441",
       "branches": [
+        "claude/youthful-wright-3014ev",
         "claude/gifted-keller-3mh1ra"
-      ],
-      "live": true
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
