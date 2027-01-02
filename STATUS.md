@@ -8,7 +8,6 @@
   - **Not done:** his 28 new river lines have no recordings yet (684 characters, paid). He uses 13 of his old takes that fit.
   - **Not checked:** a browser, a phone, or by ear.
 
-- **2027-01-02 Jack Hammer says "Ride!"** (ready, ships on the next train; not founder-verified).
 - **2027-01-02 The gold coat on Lil Blunt's whole body is gold** (ready, ships on the next train; not founder-verified).
   - **Before:** in story shots it looked like a plain tan coat. **Now:** rich gold cloth, larger Bitcoin medallions on chest and hem, and new ones on the back.
   - **Unchanged:** his first-person sleeves. Picture: `docs/founder-feedback/2027-01-02_gold_jacket/sheet_body.jpg`.
