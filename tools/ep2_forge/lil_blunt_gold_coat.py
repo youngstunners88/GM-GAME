@@ -19,6 +19,7 @@ WAIST, HEM, COLLAR = 0.80, 0.40, 1.10
 SHEET_U, SHEET_V = 0.90, 1.85  # metres the sheet covers
 TRIM_V = 0.036
 MEDAL_UV, MEDAL_R = (494 / 1024, 160 / 2048), (72 / 1024, 72 / 2048)
+PLAIN = 0.84                   # the cloth's shade beside the medallions, which stand out in full gold
 SCUFF = (0.80, 0.865)          # angle, height on the left breast
 
 
@@ -133,7 +134,7 @@ def main():
             if rim < 0.045:
                 u, v = (t * 0.24 if rim < edge else y) / SHEET_U, rim / 0.045 * TRIM_V
             near_front = t if t < math.pi else t - 2 * math.pi
-            row.append(cloth.add(surface(y, t), (u, v), trunk_weights(y, t), scuffed(near_front, y)))
+            row.append(cloth.add(surface(y, t), (u, v), trunk_weights(y, t), (1.0 if rim < 0.045 else PLAIN) * scuffed(near_front, y)))
         rows.append(row)
     cloth.grid(rows)
 
@@ -152,9 +153,11 @@ def main():
         cloth.grid(rows[::-1])
 
     for s in (1, -1):
-        medal(s * 1.05, 0.90, 0.050)
-        medal(s * 0.86, 0.62, 0.052)
-        medal(s * 0.80, 0.49, 0.046)
+        medal(s * 1.05, 0.90, 0.062)
+        medal(s * 0.86, 0.64, 0.066)
+        medal(s * 0.84, 0.49, 0.060)
+        medal(math.pi + s * 0.62, 0.55, 0.066)
+    medal(math.pi, 0.88, 0.095)
 
     # sleeves: shoulder to the glove's cuff, round the leaves
     for side in ("Left", "Right"):
@@ -188,7 +191,7 @@ def main():
             for k in range(29):
                 t = 2 * math.pi * k / 28
                 wr = r * (1 + 0.03 * math.sin(t * 3 + d * 60))
-                row.append(cloth.add(c + (ref * math.cos(t) + other * math.sin(t)) * wr, (k / 28, v), weights))
+                row.append(cloth.add(c + (ref * math.cos(t) + other * math.sin(t)) * wr, (k / 28, v), weights, 1.0 if left < 0.045 else PLAIN))
             rows.append(row)
         cloth.grid(rows)
 

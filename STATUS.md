@@ -1,6 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
-- **2027-01-02 Jack Hammer says "Ride!"** (ready, ships on the next train; not founder-verified).
+- **2027-01-02 The gold coat on Lil Blunt's whole body is gold** (ready, ships on the next train; not founder-verified).
+  - **Before:** in story shots it looked like a plain tan coat. **Now:** rich gold cloth, larger Bitcoin medallions on chest and hem, and new ones on the back.
+  - **Unchanged:** his first-person sleeves. Picture: `docs/founder-feedback/2027-01-02_gold_jacket/sheet_body.jpg`.
+
+- **2027-01-02 Jack Hammer says "Ride!"** (live; not founder-verified).
   - **New word, new take:** "Ride!" in place of "Drive!", in his own voice and as low and rough as he talks in the hall. The old shout was much higher than the rest of his lines.
   - **Renegade speaks the two coat lines** in the auctioneer's voice; before, they were only written on the screen. Mouth movements are in for all three.
   - **Not checked:** by ear.
