@@ -128,8 +128,10 @@ func capture_section_checkpoint() -> void:
 	if is_instance_valid(_active) and _active is GoldTownChamber and _active.handoff.has("playtest"):
 		section_checkpoint.section["playtest"] = Ep2Playtest.PRESET     # a save in the warped town resumes at Dude's (Ep2Playtest)
 
-## The river battle is behind him: known to the lake he came back to and to the trail he rides out on.
+## The river battle is behind him.
 func _river_done() -> bool:
+	if armory.river_won:
+		return true
 	if not is_instance_valid(_active):
 		return false
 	return (_active is LogansLakeChamber and _active.after_day88) or (_active is LakeTrailChamber and _active.river_done)
@@ -160,6 +162,8 @@ func restore_section(record: Dictionary) -> bool:
 		# Legacy saves already at the ridge had passed Logan's staging beat.
 		if _chain_id == "river_cover" and not SaveSafe.to_dict(record.state.get("personal_armory", {})).has("day88_outflow_started"):
 			armory.mark_day88_outflow_started()
+		if _chain_id == "auction_road" or bool(section.get("after_day88", false)):
+			armory.mark_river_won()                          # a save from before the fact was kept
 		_enter_chamber()
 		_resume_handoff = {}
 	return true
@@ -672,6 +676,11 @@ func prebuild_held_for_speech(waiting: bool) -> bool:
 	return _active != null and _active.has_method("prebuild_quiet") and bool(_active.call("prebuild_quiet"))
 
 
+## After the river battle: what is being built is the auction road, or the trail that leads to it.
+func _next_is_the_auction() -> bool:
+	return _pb_id in ["auction_road", "lake_trail"] and is_instance_valid(_pb_node) and not is_prebuilt(_pb_id) and _river_done()
+
+
 ## Advance the background build. `step()` (the deterministic tests) finishes it; `_process` spends a few ms per frame.
 ## Frames between two draws of a room that is still being built off screen. A draw compiles the shaders of the new pieces, but it
 ## costs a whole second world, so it is not made every frame.
@@ -1176,7 +1185,9 @@ func _process(_delta: float) -> void:
 	elif _active is SmeltingFacilityChamber and _active.get_beat_name() == "VERB_TEACH" and is_prebuilt("mine_lift") and _active.has_player_control():
 		_prepare_surface()
 	elif prebuild_held_for_speech(waiting):
-		pass
+		if _next_is_the_auction():
+			_drive_prebuild(PREBUILD_MS_TOWN)            # Logan talks for a minute after the river: the road is built in thin slices meanwhile
+			_rest_after(work_from, RIDE_REST)
 	else:
 		# No gameplay competes with shader preparation before the cart starts.
 		var opening := _mode == Mode.IDLE and _pb_id == "mine_lift"
@@ -1196,11 +1207,16 @@ func _process(_delta: float) -> void:
 		else:
 			_drive_ridge_warm()
 	if _active is LakeTrailChamber or (not resting and not waiting and (_active is MineLiftChamber or _active is SmeltingFacilityChamber)):
-		_ride_rest += float(Time.get_ticks_usec() - work_from) / 1.0e6 * RIDE_REST
-		if _ride_rest < RIDE_REST_MIN:
-			_ride_rest = 0.0
+		_rest_after(work_from, AUCTION_REST if _active is LakeTrailChamber and _next_is_the_auction() else RIDE_REST)
 	elif _active is GoldTownChamber and not resting and not waiting and is_instance_valid(_pb_node) and not is_prebuilt(_pb_id):
 		_ride_rest += float(Time.get_ticks_usec() - work_from) / 1.0e6 * TOWN_REST
+
+
+## Work done since `from` (usec) is followed by `times` as long without any; a short piece needs no rest.
+func _rest_after(from: int, times: float) -> void:
+	_ride_rest += float(Time.get_ticks_usec() - from) / 1.0e6 * times
+	if _ride_rest < RIDE_REST_MIN:
+		_ride_rest = 0.0
 
 
 ## K8 (FIX THE SHIT 5): the ridge's models and textures are read on the ride down the lake trail, once the lake itself is built, a
@@ -1210,6 +1226,8 @@ const RIDGE_WARM_MS := 2.0
 ## never gets several heavy frames in a row. A room he is already waiting for is not held back.
 const RIDE_REST := 2.0
 const RIDE_REST_MIN := 0.016
+## ...and this many times as long while it is the auction road he is riding to.
+const AUCTION_REST := 1.0
 ## In town every slice of the next room's build is followed by this many times as long without any: one slice at a time, a moment apart.
 const TOWN_REST := 12.0
 var _ride_rest: float = 0.0
