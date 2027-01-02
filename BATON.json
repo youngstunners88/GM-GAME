@@ -5,11 +5,20 @@
   "session": "github-robot",
   "seen": 1798856258.2195184,
   "lease_until": 1798860758.2195184,
-  "train": "claude/train-20270101-1521-657a0c01",
+  "train": "claude/train-20270102-0239-230706e2",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20270102-0239-230706e2",
+      "sha": "230706e26505be1b9a6e455420b45879f1f667f4",
+      "aboard": [
+        [
+          "claude/great-cerf-g7g066",
+          "308d952a299fd71cdefee87c6336a130f1378bbb"
+        ]
+      ]
+    },
     "landed": {
       "sha": "b05276da21142b068acc0b1dfae9db1438c77bed",
       "branches": [
