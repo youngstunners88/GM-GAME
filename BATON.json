@@ -1436,7 +1436,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798892143.6351597,
+      "seen": 1798895740.762606,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
       "since": 1798296450.5199106
     },
@@ -1465,6 +1465,13 @@
       "session": "680e8c40-a885-47d1-a149-38a6d4f422cc",
       "state": "working",
       "at": 1798803138.4736702
+    },
+    "claude/hammer-heist-voice-20270102": {
+      "brief": "Task: Re-record Jack Hammer's four lines in the founder's heist film voice gCCK7gpCkwm56BtDUQpm. Context: founder Doc 'Jack Hammer update'; voice slot already changed on this branch. Constraints: words unchanged; record only hall_jack_stare, hall_jack_flee, auction_heist_ride, auction_coat_jack (174 chars); no retake beyond one per line. Done: takes, receipts, bank rows, lip tracks, gates, STATUS, ready.",
+      "holder": "acct-9e9d83",
+      "session": "02d34332-206b-5368-978a-74a01097e0e2",
+      "state": "working",
+      "at": 1798895740.76261
     }
   },
   "playtest": {
