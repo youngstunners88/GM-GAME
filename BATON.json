@@ -1732,13 +1732,6 @@
       "session": "680e8c40-a885-47d1-a149-38a6d4f422cc",
       "state": "working",
       "at": 1798803138.4736702
-    },
-    "claude/quirky-shannon-e8qa1t": {
-      "brief": "Task: finish the lift (stall at 8.3 m when daylight starts, heavy last 1.5 m when tree shadows start), old saves with the auction bar, and a real browser run. Context: first part is on this branch, PR 335. Constraints: no visible change at the top of the lift. Done: lift_smooth_probe before/after, pixel comparison, browser run.",
-      "holder": "acct-9e9d83",
-      "session": "354622a8-8298-54da-a801-df373d9bf6a0",
-      "state": "working",
-      "at": 1798858885.8975804
     }
   },
   "playtest": {
