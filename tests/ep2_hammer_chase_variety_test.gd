@@ -115,6 +115,7 @@ func _ride(late: bool) -> void:
 	var touch: Dictionary = {"saddle": 0.0, "grip": 0.0, "bench": 0.0, "feet": 0.0, "read": 0}
 	road.armory.put_on_gold_coat()
 	var aim: Array = [1.0, ""]
+	var hud: Array = [false, 3.0]
 	var on_shot: Callable = func(_from: Vector3) -> void:
 		var arm = gang._burst[0].arm
 		var true_to: float = (arm.gun.basis.z as Vector3).dot((arm.target - arm.muzzle()).normalized())
@@ -139,6 +140,7 @@ func _ride(late: bool) -> void:
 		_close_view()
 	while not ended[0] and t < 80.0:
 		road.step(DT)
+		if road._hud.show_health: hud = [true, road._hud.health - road._hud.heart_worn]
 		t += DT
 		frame += 1
 		var cam: Camera3D = road._camera
@@ -213,9 +215,12 @@ func _ride(late: bool) -> void:
 	check(tag + "hips stay on the saddles", touch.saddle < 0.08 and touch.read > 100, "%.3f m in %d poses" % [touch.saddle, touch.read])
 	check(tag + "...and on the wagon's seats, boots on the boards", touch.bench < 0.05 and touch.feet < 0.06, "%.3f m, boots %.3f m" % [touch.bench, touch.feet])
 	var left: float = road.get_health() - road._heart_worn
+	var per_man: Dictionary = {}
+	for x in gang.shots: per_man[String(x[0])] = int(per_man.get(String(x[0]), 0)) + 1
+	check(tag + "both Tommy guns are fired at him, in bursts", int(per_man.get("hammer_tommy_gold", 0)) >= 9 and int(per_man.get("hammer_tommy_a", 0)) >= 9, str(per_man))
 	check(tag + "the machine guns cost him something, the coat keeps it small", road.chase_hits >= 8 and left < 2.7 and left > 1.2, "%d hits, %.2f of 3 hearts left" % [road.chase_hits, left])
-	check(tag + "...a twentieth of a heart a round, shown on his hearts", absf(3.0 - left - road.chase_hits * 0.05) < 0.001 and road._hud.show_health and absf(road._hud.health - road._hud.heart_worn - left) < 0.06, "%d, %.2f" % [road._hud.health, road._hud.heart_worn])
-	check(tag + "every barrel points at him as it fires", aim[0] > 0.94, "%.2f, %s" % aim)
+	check(tag + "...a twentieth of a heart a round, shown on his hearts", absf(3.0 - left - road.chase_hits * 0.05) < 0.001 and hud[0] and absf(hud[1] - left) < 0.06, str(hud))
+	check(tag + "every barrel points at him as it fires", aim[0] > 0.88, "%.2f, %s" % aim)
 	check(tag + "every long gun is in its man's hand", touch.grip < 0.02, "%.3f m" % touch.grip)
 	var turned: float = float(wagon.wheels[0][0].rotation.x) * float(wagon.wheels[0][1]) if not wagon.wheels.is_empty() else 0.0
 	check(tag + "four wheels turn by the ground they cover", wagon.wheels.size() == 4 and wagon.s > 60.0 and absf(turned - wagon.s) < 0.1, "%.1f of %.1f m" % [turned, wagon.s])

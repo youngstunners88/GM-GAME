@@ -36,9 +36,10 @@ const PASS_AT := 80.0                         # Lil Blunt's metres up the road w
 const QUIET := Vector2(158.0, 184.0)          # the cemetery: the gang's guns are silent and the right-hand side is clear
 const LAST_SHOT := 206.0
 const GRIPS := {"tommy": [Vector3(0.15, 0.105, 0), 0.55], "borchardt": [Vector3(0.07, 0.08, 0), 0.26]}     # [grip on the model, grip to muzzle]
-const LEADS := [5.0, 1.6, 5.0]                 # how far ahead of him each elite rider keeps; the man on his right must be able to turn his gun on him
+const LEADS := [2.9, -0.4, 5.0]                 # how far ahead of him each elite rider keeps: the Tommy men near enough abreast to turn their guns on him,
+const SWINGS := [2.2, 4.0, 2.2]                # and how far each drifts to and fro
 const BURST := 9                               # rounds of one pull on a Tommy gun
-const SHOT_GAPS := [1.5, 0.9, 1.9, 1.1, 2.3]  # seconds between one man's shot and the next man's
+const SHOT_GAPS := [1.2, 0.8, 1.5, 0.9, 1.7]  # seconds between one man's shot and the next man's
 const SHOTS := {"win": "res://src/assets/sounds/ep2_winchester_shot_1.wav", "sharps": "res://src/assets/sounds/ep2_winchester_shot_2.wav",
 	"tommy": "res://src/episode2/extras/audio/town/gatling_shot_a.wav", "borchardt": "res://src/assets/sounds/ep2_revolver_blast_1.wav"}
 var riders: Array[Dictionary] = []
@@ -250,7 +251,7 @@ func advance(here: Vector3, dt: float) -> void:
 	for r in riders:
 		var i: int = r.i
 		var pair: Node3D = r.pair
-		var lead: float = LEADS[i] + 2.2 * sin(joined * 0.95 - i * 2.1)
+		var lead: float = LEADS[i] + float(SWINGS[i]) * sin(joined * 0.95 - i * 2.1)
 		var target := minf(player_s + lead, track.get_baked_length() - 37.0 - i * 4.0)
 		var speed := clampf((target - r.s) * 1.6 + 10.0, 0.0, 15.0)
 		r.speed = move_toward(r.speed, speed, dt * 9.0)
@@ -408,7 +409,7 @@ func _next_shooter() -> Dictionary:
 	for k in all.size():
 		var c: Dictionary = all[(_turn + k) % all.size()]
 		var far: float = (c.space as Node3D).position.distance_to(_eye * Vector3(1, 0, 1))
-		if c.on and far < (55.0 if c.has("ahead") else 30.0) and far > 3.5 and c.arm.can_aim():
+		if c.on and far < (55.0 if c.has("ahead") else 30.0) and far > 2.4 and c.arm.can_aim():
 			_turn = (_turn + k + 1) % all.size()
 			return c
 	return {}
