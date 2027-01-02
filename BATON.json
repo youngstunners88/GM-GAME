@@ -1586,18 +1586,6 @@
   },
   "runs": [
     {
-      "id": 52761898885,
-      "at": 1798638040,
-      "branch": "master",
-      "result": "success",
-      "min": 3.1,
-      "failed": [],
-      "slow": [
-        "Checkout code",
-        69
-      ]
-    },
-    {
       "id": 52764288097,
       "at": 1798638896,
       "branch": "master",
@@ -2063,6 +2051,18 @@
       "slow": [
         "Checkout code",
         78
+      ]
+    },
+    {
+      "id": 53294261188,
+      "at": 1798891199,
+      "branch": "master",
+      "result": "success",
+      "min": 2.8,
+      "failed": [],
+      "slow": [
+        "Checkout code",
+        68
       ]
     }
   ]
