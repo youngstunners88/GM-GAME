@@ -6,7 +6,7 @@ const SAMPLES := 3600
 const ON_LINE := 0.055                        # metres off the line within which a skin point is under it
 const LEAD := 3.0                             # metres before the given point the search starts
 
-static var _skins: Dictionary = {}            # mesh -> [[bind, points, normals, centre, radius], ...]
+static var _skins: Dictionary = {}            # mesh id -> [[bind, points, normals, centre, radius], ...]
 
 
 ## {"point", "normal", "bone", "skel"} in world space, or {} for a body without a skinned mesh in the tree.
@@ -74,8 +74,8 @@ static func _bone_of(skin: Skin, sk: Skeleton3D, bind: int) -> int:
 
 
 static func _thin(mi: MeshInstance3D) -> Array:
-	if _skins.has(mi.mesh):
-		return _skins[mi.mesh]
+	if _skins.has(mi.mesh.get_instance_id()):
+		return _skins[mi.mesh.get_instance_id()]
 	var total: int = 0
 	for s in mi.mesh.get_surface_count():
 		total += (mi.mesh as ArrayMesh).surface_get_array_len(s)
@@ -108,5 +108,5 @@ static func _thin(mi: MeshInstance3D) -> Array:
 		for p in points[bind]:
 			box = box.expand(p)
 		out.append([bind, points[bind], normals[bind], box.get_center(), box.size.length() * 0.5])
-	_skins[mi.mesh] = out
+	_skins[mi.mesh.get_instance_id()] = out
 	return out

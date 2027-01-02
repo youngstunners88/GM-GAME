@@ -192,7 +192,7 @@ func _process_modification() -> void:
 	_bend(sk, sore + "_lo", (0.62 if fore else 0.50) * give)
 	_bend(sk, sore + "_ho", 0.55 * give)
 	# the head goes up as the sore leg lands and drops as the sound one does (behind: the other way about); standing it hangs
-	var nod: float = (0.20 - 0.34 * _load) * (1.0 if fore else -0.7) if moving else 0.46 + 0.04 * sin(_t * 2.1)
+	var nod: float = (0.20 - 0.34 * _load) * (1.0 if fore else -0.7) if moving else 0.62 + 0.04 * sin(_t * 2.1)
 	_bend(sk, "neck1", nod * pain * fast)
 	_bend(sk, "head", -nod * pain * 0.35 * fast)
 	_tip(sk, "spine", -side * 0.045 * _load * pain)

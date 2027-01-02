@@ -2089,7 +2089,10 @@ func _hit_creature(hit: Dictionary, eye: Vector3, dir: Vector3) -> void:
 			killed = _carrion.alive_count() < before
 		"bison":
 			var before: int = _stampede.killed
+			var beast: Node3D = _stampede.body_on_ray(eye, dir)
 			_stampede.shoot(eye, dir, buffalo_gun)
+			if beast != null:
+				_blood(eye + dir * float(hit["t"]), dir, beast, 1.7)
 			killed = _stampede.killed > before
 			if killed:
 				_pay_combat_kill(true, eye + dir * float(hit["t"]), BISON_BTC, false)

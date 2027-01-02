@@ -3,7 +3,7 @@ extends RefCounted
 
 const NEAR := 1.7                             # a trunk mesh is at most this wide from its middle, in its own units
 
-static var _faces: Dictionary = {}            # mesh -> its triangles
+static var _faces: Dictionary = {}            # mesh id -> its triangles
 
 
 ## The nearest bark on the line within `reach`: {"t", "point", "normal", "bend"} (bend: the trunk's radius there), or {}.
@@ -51,9 +51,9 @@ static func _unpack(buffer: PackedFloat32Array, i: int) -> Transform3D:
 
 
 static func _ray(mesh: Mesh, xf: Transform3D, eye: Vector3, dir: Vector3, reach: float) -> Dictionary:
-	if not _faces.has(mesh):
-		_faces[mesh] = mesh.get_faces()
-	var tris: PackedVector3Array = _faces[mesh]
+	if not _faces.has(mesh.get_instance_id()):
+		_faces[mesh.get_instance_id()] = mesh.get_faces()
+	var tris: PackedVector3Array = _faces[mesh.get_instance_id()]
 	var into: Transform3D = xf.affine_inverse()
 	var o: Vector3 = into * eye
 	var d: Vector3 = into.basis * dir

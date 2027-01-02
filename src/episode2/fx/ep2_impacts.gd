@@ -88,6 +88,14 @@ static func _bent_patch(size: Vector2, turn: float, bend: float) -> ArrayMesh:
 	return st.commit()
 
 
+## Draws the chips ahead of the first blow on timber, one a slice, while a room is being built.
+static func warm() -> void:
+	for kind in ["round", "axe"]:
+		for shape in CHIP_KINDS:
+			if Ep2Slice.due(): await Ep2Slice.next()
+			_chip_material(kind, shape)
+
+
 static func _chip_material(kind: String, shape: int) -> StandardMaterial3D:
 	var key: String = "chip_%s_%d" % [kind, shape]
 	if not _mats.has(key):
@@ -103,12 +111,12 @@ static func _chip_material(kind: String, shape: int) -> StandardMaterial3D:
 
 ## A round's chip: a dark bore in a torn upright sliver of pale wood. The pick's: a wedge, its deep side dark, its cut face pale and grained.
 static func _chip_texture(axe: bool, shape: int) -> ImageTexture:
-	var w: int = 96 if axe else 56
-	var h: int = 56 if axe else 88
+	var w: int = 72 if axe else 44
+	var h: int = 44 if axe else 68
 	var img := Image.create(w, h, true, Image.FORMAT_RGBA8)
 	var noise := FastNoiseLite.new()
 	noise.seed = 41 + shape * 17 + (7 if axe else 0)
-	noise.frequency = 0.07
+	noise.frequency = 0.092
 	for y in h:
 		for x in w:
 			var p := Vector2((float(x) + 0.5) / w * 2.0 - 1.0, (float(y) + 0.5) / h * 2.0 - 1.0)

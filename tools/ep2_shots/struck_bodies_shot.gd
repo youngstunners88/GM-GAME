@@ -38,6 +38,9 @@ func _sim(seconds: float) -> void:
 			var ap: AnimationPlayer = p
 			ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 			ap.advance(DT)
+		for pain in room.find_children("HorsePain", "", true, false):
+			pain.set_process(false)
+			pain.step(DT)
 		for layer in room.find_children("ImpactPose", "", true, false):
 			layer.set_process(false)
 			layer.step(DT)

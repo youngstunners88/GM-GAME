@@ -208,6 +208,16 @@ static func release_shared_art() -> void:
 	_shared_art.clear()
 
 
+## Every body in the room is read once for where a blow lands on it, so the first shot costs no frame.
+func _warm_bodies() -> void:
+	for node in find_children("*", "MeshInstance3D", true, false):
+		if not is_instance_valid(node) or (node as MeshInstance3D).skin == null or not (node as MeshInstance3D).mesh is ArrayMesh:
+			continue
+		if Ep2Slice.due(): await Ep2Slice.next()
+		if is_instance_valid(node):
+			Ep2BloodFx.BODY._thin(node)
+
+
 func prebuild_begin(_hidden: bool = true) -> void:
 	if _room_built:
 		return
@@ -232,7 +242,7 @@ func prebuild_begin(_hidden: bool = true) -> void:
 		_sun = DirectionalLight3D.new()
 		_sun.name = "Sun"
 		add_child(_sun)
-	_pb_steps = _build_steps()
+	_pb_steps = _build_steps() + [Ep2BloodFx.warm, IMPACTS.warm, _warm_bodies]
 	_pb_steps.append_array(_player_steps())
 	if fps_mode:
 		_pb_steps.append_array(_first_person_steps())

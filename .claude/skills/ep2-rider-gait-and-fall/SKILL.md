@@ -15,9 +15,9 @@ description: Make a mounted character ride and fall believably in GM Game Episod
   picks stand / walk / gallop with hysteresis and sets the clip's speed from real ground speed. The body keeps a gentle rise and fall. Solving its height from the lowest hoof at every key makes the back pump 15 cm out of step with the rider.
 - **Pace:** the horse has a speed (`pace`) that changes by `RIDER_ACCEL` toward the speed that closes the gap. Position is integrated from it. Yaw turns
   at `HORSE_TURN_RATE`.
-- **Rider:** `Ep2HorseGait.seat(phase)` gives the saddle's real rise and pitch, baked off the horse's back when the clip is built, plus his own lean.
-  The horse's back is at 1.49 m, so his hip joints go at about 1.58 m (`RIDER_HIP_LIFT`); lower than that and he is inside the horse. His hips are pinned to the saddle, his gun is in his hand
-  (`Ep2GunmanPose.RIDE_AIM`), and he turns only a little in the saddle.
+- **Rider:** `ep2_rider_seat.gd` lays him over the riding clip after the horse is posed: hips on the saddle, a boot in each stirrup with the
+  knee outside the coat (`Ep2HorseFrame.coat`), reins in the left fist, eyes ahead. `legs_inside()` measures how deep a leg is in the horse:
+  the bare clip is 21 cm inside, so a mounted body without this seat is wrong.
 - **Fall:** `_begin_rider_fall` moves him out of the horse's frame first, then gives his hips the horse's speed plus a throw to the outside. He tips back,
   hits, rolls about his own length, and settles flat through `Ep2TownFolk.fall_dead` so corpses and drops work as usual.
 - **Loose horse:** it keeps its pace, eases off the trail, slows (`LOOSE_BRAKE`) and stands. It must stay takeable.

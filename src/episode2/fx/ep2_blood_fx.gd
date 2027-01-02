@@ -20,8 +20,8 @@ const BLOWS: Dictionary = {
 	"arrow": [0.28, Vector2(0.75, 0.75)],
 	"axe": [0.80, Vector2(1.05, 1.55)],
 }
-const STAIN := 0.15                           # metres across at size 1
-const LIMB_STAIN := 0.10                      # the widest a stain is on a limb, so it stays on the skin
+const STAIN := 0.21                           # metres across at size 1
+const LIMB_STAIN := 0.15                      # the widest a stain is on a limb, so it stays on the skin
 const MAX_WOUNDS := 8                         # stains one body wears
 
 static var _splat: ImageTexture = null
@@ -62,6 +62,8 @@ static func wound(fx: Node3D, body: Node3D, at: Vector3, dir: Vector3, size: flo
 	return hit
 
 
+const SOAKED: Color = Color(0.54, 0.014, 0.018, 0.96)
+const SOAKED_DRY: Color = Color(0.40, 0.010, 0.014, 0.96)
 const SPATTER := 5                            # small spots round a wound
 
 ## Spots of blood round the wound, each on the skin where it landed.
@@ -79,33 +81,57 @@ static func _spatter(hold: Node3D, body: Node3D, hit: Dictionary, line: Vector3,
 		var quad := QuadMesh.new()
 		quad.size = Vector2(1.0, randf_range(1.0, 1.7)) * reach * randf_range(0.10, 0.26)
 		mark.mesh = quad
-		mark.material_override = _wound_material(STAIN_WET, k % WOUND_SHAPES)
+		mark.material_override = _wound_material(SOAKED, k % WOUND_SHAPES)
 		mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		hold.add_child(mark)
 		mark.transform = _bone_world(hit["skel"], int(hit["bone"])).affine_inverse() \
 			* Transform3D(_quad_basis(spot["normal"]), (spot["point"] as Vector3) + (spot["normal"] as Vector3) * 0.005)
 
 
-const WOUND_SHAPES := 4
+const WOUND_SHAPES := 3
 static var _wound_tex: Array = []
 
 static func _wound_material(color: Color, shape: int) -> StandardMaterial3D:
 	while _wound_tex.size() < WOUND_SHAPES:
 		_wound_tex.append(_wound_texture(_wound_tex.size()))
-	var mat: StandardMaterial3D = _splat_material(color, 0.25)
+	var mat: StandardMaterial3D = _splat_material(color, 0.5)
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	mat.metallic_specular = 0.6
+	mat.metallic_specular = 0.25
+	mat.emission_enabled = true                   # reads as red in the shade of the woods
+	mat.emission = Color(0.10, 0.0, 0.0)
 	mat.albedo_texture = _wound_tex[shape]
 	return mat
 
 
+static var _hole_mat: StandardMaterial3D = null
+
+static func _hole_material() -> StandardMaterial3D:
+	if _hole_mat == null:
+		var img := Image.create(24, 24, false, Image.FORMAT_RGBA8)
+		for y in 24:
+			for x in 24:
+				img.set_pixel(x, y, Color(1, 1, 1, clampf((1.0 - Vector2(x - 11.5, y - 11.5).length() / 11.5) * 3.0, 0.0, 1.0)))
+		_hole_mat = _splat_material(Color(0.07, 0.004, 0.006, 0.96), 0.9)
+		_hole_mat.albedo_texture = ImageTexture.create_from_image(img)
+		_hole_mat.render_priority = 1
+	return _hole_mat
+
+
+## Draws the pictures a first wound needs, one a slice, while a room is being built.
+static func warm() -> void:
+	while _wound_tex.size() < WOUND_SHAPES:
+		if Ep2Slice.due(): await Ep2Slice.next()
+		_wound_tex.append(_wound_texture(_wound_tex.size()))
+	_hole_material()
+
+
 ## A soaked patch: thick in the middle, its edge broken by noise, with two or three runs going down from it.
 static func _wound_texture(shape: int) -> ImageTexture:
-	var n: int = 96
+	var n: int = 64
 	var img := Image.create(n, n, true, Image.FORMAT_RGBA8)
 	var noise := FastNoiseLite.new()
 	noise.seed = 311 + shape * 37
-	noise.frequency = 0.035
+	noise.frequency = 0.052
 	noise.fractal_octaves = 3
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77 + shape
@@ -116,7 +142,7 @@ static func _wound_texture(shape: int) -> ImageTexture:
 		for x in n:
 			var p := Vector2((x + 0.5) / n * 2.0 - 1.0, (y + 0.5) / n * 2.0 - 1.0)
 			var c: Vector2 = p + Vector2(0.0, 0.18)
-			var body: float = 0.50 + 0.42 * noise.get_noise_2d(x, y) - c.length()
+			var body: float = 0.60 + 0.42 * noise.get_noise_2d(x, y) - c.length()
 			var wet: float = clampf(body * 7.0, 0.0, 1.0)
 			for r in runs:
 				var along: float = clampf((p.y + 0.15) / (float(r[1]) + 0.15), 0.0, 1.0)
@@ -125,7 +151,7 @@ static func _wound_texture(shape: int) -> ImageTexture:
 					wet = maxf(wet, clampf((wide - absf(p.x - float(r[0]) - 0.03 * sin(p.y * 7.0))) * 40.0, 0.0, 1.0))
 				var drop: float = p.distance_to(Vector2(float(r[0]) + 0.03 * sin(float(r[1]) * 7.0), float(r[1])))
 				wet = maxf(wet, clampf((float(r[2]) * 0.8 - drop) * 30.0, 0.0, 1.0))
-			var dark: float = lerpf(1.0, 0.55, clampf(body * 2.2, 0.0, 1.0)) + 0.18 * noise.get_noise_2d(x * 2.0 + 90.0, y * 2.0)
+			var dark: float = lerpf(1.0, 0.68, clampf(body * 2.2, 0.0, 1.0)) + 0.18 * noise.get_noise_2d(x * 2.0 + 90.0, y * 2.0)
 			img.set_pixel(x, y, Color(dark, dark, dark, wet * 0.95))
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
@@ -150,15 +176,14 @@ static func _wound_mark(skel: Skeleton3D, bone: int, at: Vector3, n: Vector3, sh
 		var quad := QuadMesh.new()
 		quad.size = shape if layer == 0 else (Vector2(shape.x * 0.22, shape.y * 0.72) if cut else Vector2.ONE * shape.x * 0.24)
 		mark.mesh = quad
-		mark.material_override = _wound_material(STAIN_WET, randi() % WOUND_SHAPES) if layer == 0 else _splat_material(Color(0.07, 0.004, 0.006, 0.96), 0.30)
+		mark.material_override = _wound_material(SOAKED, randi() % WOUND_SHAPES) if layer == 0 else _hole_material()
 		mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		hold.add_child(mark)
 		mark.transform = into * Transform3D(_quad_basis(n) * Basis(Vector3.BACK, 0.45 if cut and layer == 1 else 0.0), at + n * 0.006)
 		if layer == 1:
-			mark.material_override.render_priority = 1
 			mark.translate_object_local(Vector3(0.0, 0.0, 0.002))
 		elif mark.is_inside_tree():
-			mark.create_tween().tween_property(mark.material_override, "albedo_color", STAIN_DRY, DRY_SECONDS)
+			mark.create_tween().tween_property(mark.material_override, "albedo_color", SOAKED_DRY, DRY_SECONDS)
 	return hold
 
 

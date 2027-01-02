@@ -155,9 +155,10 @@ func _test_horse() -> void:
 		var jump: float = 0.0
 		for k in 60 * 20:
 			var was: Vector3 = rail.position
+			var going: float = hp.speed
 			hp.step(DT)
 			life._step_runaways()
-			jump = maxf(jump, was.distance_to(rail.position) - hp.speed * DT)
+			jump = maxf(jump, was.distance_to(rail.position) - maxf(going, hp.speed) * DT)
 			quickest = maxf(quickest, hp.speed)
 			var at := Vector2(rail.position.x, rail.position.z)
 			if Ep2GoldTown.collide(at, 0.5, walls, []).distance_to(at) > 0.01:

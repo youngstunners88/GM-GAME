@@ -173,6 +173,17 @@ func test_horse_patch_logan_afloat_rows_in_for_the_horse() -> void:
 	c._wound_lake_horse()
 	c._player_pos = Vector3(-6.0, 0, 11.0)
 	c.step(DT)
+	var pain: Node = c.PAIN.of(c._horse)
+	var ran_from: Vector3 = c._horse.position
+	check("just shot, it runs off and nobody can take its reins", pain != null and pain.is_fleeing() and not c._can_take_reins())
+	pain.set_process(false)
+	for i in int(25.0 / DT):
+		pain.step(DT)
+		if not pain.is_fleeing(): break
+	check("it stops lame on the bank, within a walk", not pain.is_fleeing() and ran_from.distance_to(c._horse.position) > 5.0 and c._horse.position.x < -4.0 and c._horse.position.x > -11.0,
+		"%.1f m, at %s" % [ran_from.distance_to(c._horse.position), c._horse.position])
+	c._player_pos = Vector3(c._horse.position.x, 0, c._horse.position.z + 2.0 * (1.0 if c._horse.position.z < 5.0 else -1.0))
+	c.step(DT)
 	check("beside the shot horse he can take its reins, but not pay an empty shore", c._can_take_reins() and not c._can_offer_salve())
 	check("[E] takes the reins", c.start_rig() and c.get_horse_state() == "led")
 	# Act
@@ -190,6 +201,7 @@ func test_horse_patch_logan_afloat_rows_in_for_the_horse() -> void:
 	check("he comes in within a minute", b.is_ashore() and t < 60.0, "%.1f s" % t)
 	check("rowing and stepping ashore, no jumps", sail < .06 and step < .09, "boat %.3f, body %.3f m/frame" % [sail, step])
 	check("the boat is moored where it lives", b.boat.position.distance_to(b.MOOR) < .05 and b._rope.visible)
+	_walk_to(c, Vector3(-5.2, 0, 8.4), 40.0)                   # he leads it back up the bank to Logan
 	for i in 30: c.step(DT)
 	check("now he can be paid", c._can_offer_salve() and c.start_rig())
 	for i in int(35.0 / DT): c.step(DT)
