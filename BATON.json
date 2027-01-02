@@ -1734,18 +1734,6 @@
   },
   "runs": [
     {
-      "id": 52552172790,
-      "at": 1798557976,
-      "branch": "master",
-      "result": "success",
-      "min": 3.0,
-      "failed": [],
-      "slow": [
-        "Checkout code",
-        69
-      ]
-    },
-    {
       "id": 52557354750,
       "at": 1798559633,
       "branch": "master",
@@ -2211,6 +2199,18 @@
       "slow": [
         "Checkout code",
         74
+      ]
+    },
+    {
+      "id": 53249773062,
+      "at": 1798865025,
+      "branch": "claude/train-20270102-0443-691f393b",
+      "result": "success",
+      "min": 8.1,
+      "failed": [],
+      "slow": [
+        "Checkout code",
+        122
       ]
     }
   ]
