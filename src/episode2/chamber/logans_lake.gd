@@ -412,6 +412,8 @@ func _on_setup() -> void:
 	var horse_yaw: float = float(handoff.get("lake_horse_yaw", _look_yaw))   # it keeps the heading it walked in on
 	_logan_draw_t = -1.0
 	after_day88 = bool(handoff.get("after_day88", false))
+	if after_day88:
+		armory.mark_river_won()
 	_meeting.begin()
 	_reset_skiff()
 	fish_gag_fired = false
