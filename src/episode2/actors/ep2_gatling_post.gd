@@ -167,11 +167,11 @@ func add_billboard(world_pos: Vector3, face_toward: Vector3, size: Vector2, tex:
 	return targets.size() - 1
 
 
-## A round from a hand gun: holes the billboard when it is the first thing met, short of `before` metres.
+## A round from a hand gun: takes the first plate, bale or billboard it meets short of `before` metres.
 func gunshot(eye: Vector3, dir: Vector3, before: float) -> bool:
 	var hit: Dictionary = _trace(eye, dir.normalized())
 	var i: int = int(hit.get("index", -1))
-	if i < 0 or str(targets[i]["kind"]) != "billboard" or eye.distance_to(hit["point"]) >= before:
+	if i < 0 or eye.distance_to(hit["point"]) >= before:
 		return false
 	_hit_target(i, hit["point"], HAND_GUN_HOLE, HAND_GUN_WEAR)
 	return true

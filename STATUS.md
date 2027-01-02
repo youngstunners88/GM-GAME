@@ -2218,4 +2218,4 @@ STATUS: Ride fire - Inferno draws from a fender boot and fires one/two-handed fr
 ## Wanted banner takes damage from every gun (2027-01-02)
 The big Jack Hammer banner behind the Gatling yard was only damaged by the Gatling. The Winchester, Remington, Sharps,
 coach shotgun, Tommy gun and Borchardt now hole it too, and enough of their rounds tear it. Walls and people in the way
-still stop the shot. Tested headless and with a rendered picture; not yet played live.
+still stop the shot. The round plates now swing, and the hay-bale targets puff, from those guns too. Tested headless and with a rendered picture; not yet played live.
