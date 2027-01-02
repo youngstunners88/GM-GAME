@@ -20,7 +20,8 @@ description: Rich and Utah fighting from the day-88 dock with their own guns (Wi
    the last gate is clear.
 3. They help, they do not win: `KILLS` and `WOUNDS` in one attempt, damage with `player_caused` false, no pay, no tally, no remark.
 4. Modifier order: aim, stoop, arm reaches, gun. Add a new one in that order.
-5. Lil Blunt's pools hold line ids; only a recorded id is ever picked. Lines still to record: `assets/town-audio.json` `lines_pending_river`.
+5. Lil Blunt's pools hold line ids; only a recorded id is ever picked. Words: `assets/town-audio.json`, `river_lb_*`; a new
+   line raises the pinned counts of `EP2_RESIDUALS_1028` and maybe `EP2_DOCK_FINALE` in `export-game.yml`.
 
 ## Traps
 - **Measure his boots before a gun goes on.** `Ep2SpatialFit.sole_offset` takes the lowest mesh under the skeleton: a rifle hung there first made

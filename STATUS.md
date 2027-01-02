@@ -1,11 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
-- **2027-01-02 The day-88 river finale** (ready, ships on the next train; not founder-verified). Picture: `docs/founder-feedback/2027-01-02_river_finale/board.jpg`.
+- **2027-01-02 The day-88 river finale** (live since 20:35 KST; not founder-verified). Picture: `docs/founder-feedback/2027-01-02_river_finale/board.jpg`.
   - **Rich and Utah fight from the dock:** Rich with his Winchester, Utah with the golden Thompson. They stand, kneel, load and move, each in his own time, and sling their guns before the crane and the carry. Together they drop three at most, so the player still has to win it.
   - **The last gate is the biggest:** 13 bears (was 8) and 6 of Hammer's men (was 5), never more on the river at once than before.
   - **Lil Blunt heaves the board up himself:** one pull for each press. Let go and it hangs there. Still 2 BTC, once; still no stairs.
   - **The dock can be seen from the last overlook.** Before, its wall and the haul mast hid it.
-  - **Not done:** his 28 new river lines have no recordings yet (684 characters, paid). He uses 13 of his old takes that fit.
+  - **His 28 new river lines are recorded** in his own voice (ready, ships on the next train): seeing the dock, wounds, bears, Hammer's men, the crowd, the Shipment in, and heaving the board.
   - **Not checked:** a browser, a phone, or by ear.
 
 - **2027-01-02 The gold coat on Lil Blunt's whole body is gold** (ready, ships on the next train; not founder-verified).
