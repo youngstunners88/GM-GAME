@@ -1626,7 +1626,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798813930.402282,
+      "seen": 1798854060.7470045,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
       "since": 1798296450.5199106
     },
@@ -1655,6 +1655,13 @@
       "session": "680e8c40-a885-47d1-a149-38a6d4f422cc",
       "state": "working",
       "at": 1798803138.4736702
+    },
+    "claude/great-cerf-g7g066": {
+      "brief": "Task: every struck thing in Episode 2 reacts where and how it is struck: people, bears and horses lean away from the force and bleed at the struck point; trees chip at the struck point; panes break differently by where they are struck; riders sit ON the horse, not through it; a wounded horse bolts, limps and shows pain. Context: shared code is ep2_hit_reaction.gd, ep2_bullet_wounds.gd, ep2_blood_fx.gd, ep2_impacts.gd, ep2_town_glass.gd, ep2_horse_gait.gd; rooms woods_quad, lake_trail, river_cover, ep2_town_law. Constraints: extend shared code, no per-room copies; do not change kill rules or tallies. Done: a new gate with numbers plus pictures from the engine; existing combat and rider gates pass.",
+      "holder": "acct-9e9d83",
+      "session": "8f99855e-b38f-588f-9e71-6edda7852bdc",
+      "state": "working",
+      "at": 1798854060.7470088
     }
   },
   "playtest": {
