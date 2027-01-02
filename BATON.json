@@ -1764,13 +1764,6 @@
       "session": "680e8c40-a885-47d1-a149-38a6d4f422cc",
       "state": "working",
       "at": 1798803138.4736702
-    },
-    "claude/gold-jacket-20270102": {
-      "brief": "Task: Renegade gives Lil Blunt the golden Bitcoin frock coat after the heist film, before the mounted chase; he wears it from then on, in first and third person; Renegade is without it. Context: docs/founder-feedback/2027-01-02_gold_jacket/BRIEF.md and its pictures. Constraints: own scripts, one or two hook lines in auction_road.gd; never the files claude/hammer-chase-variety-20270102 owns; no armour; no paid generation. Done: test registered in CI with its exact count, capture sheets, ship.py ready.",
-      "holder": "acct-9e9d83",
-      "session": "0f2266c6-5826-59bc-a1d9-754276696b7e",
-      "state": "working",
-      "at": 1798879832.6395795
     }
   },
   "playtest": {
