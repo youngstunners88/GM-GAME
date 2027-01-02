@@ -1468,7 +1468,7 @@
       "since": 1798553317.328633
     },
     "acct-unknown": {
-      "seen": 1798896010.7389042
+      "seen": 1798896021.8291993
     }
   },
   "jobs": {
@@ -1487,11 +1487,11 @@
       "at": 1798803138.4736702
     },
     "claude/hammer-heist-voice-20270102": {
-      "brief": "Re-record Jack Hammer's four lines in the founder's heist film voice gCCK7gpCkwm56BtDUQpm; words unchanged; lip tracks; gates; ready.",
+      "brief": "BLOCKED: Jack Hammer four unchanged lines, 174 characters. Laptop ElevenLabs key returns voice_not_found for gCCK7gpCkwm56BtDUQpm. No recordings. Keep PR 343 unready until voice access, generation, lips and gates.",
       "holder": "acct-unknown",
       "session": "codex-voice-343-af30913b4",
       "state": "working",
-      "at": 1798896010.7389069
+      "at": 1798896021.829205
     }
   },
   "playtest": {
