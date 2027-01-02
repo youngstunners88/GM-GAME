@@ -1585,13 +1585,6 @@
       "session": "eb437f1b-c4f8-516c-9452-31945ee4d95c",
       "state": "working",
       "at": 1798885285.6135786
-    },
-    "claude/gold-coat-body-20270102": {
-      "brief": "Task: Lil Blunt's whole-body gold coat looks gold with Bitcoin medallions. Context: finished. Done: CI green and deployed.",
-      "holder": "acct-unknown",
-      "session": "876c31bd-20db-4250-b634-ac5afba1b1c0",
-      "state": "working",
-      "at": 1798886344.3594708
     }
   },
   "playtest": {
