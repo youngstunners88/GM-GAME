@@ -1689,13 +1689,6 @@
       "session": "354622a8-8298-54da-a801-df373d9bf6a0",
       "state": "working",
       "at": 1798854697.606727
-    },
-    "claude/gm27-05b": {
-      "brief": "Task: Lil Blunt reacts out loud to the jam (founder 2027-01-02). Two short recorded lil_blunt lines at the gulp, in gold_town.gd _step_jam_order; one voice at a time with the seller. Constraints: only those lines recorded. Done: checks green, ready.",
-      "holder": "acct-9e9d83",
-      "session": "3ff66d92-6c2f-5a35-b8c4-23fb323b610a",
-      "state": "working",
-      "at": 1798855222.3654068
     }
   },
   "playtest": {
