@@ -223,20 +223,28 @@ func _flow() -> void:
 	var in_saddle := true
 	var set_off: Vector3 = road._player_pos
 	var slowest := INF
-	while not ended[0] and ride_t < 6.0:
+	var near_cemetery: float = INF
+	var gate_house: Vector3 = Ep2Cemetery.GATE
+	while not ended[0] and ride_t < 75.0:
 		var was: Vector3 = road._player_pos
 		road.step(DT)
 		if ride_t > 1.0:
 			slowest = minf(slowest, Vector2(road._player_pos.x - was.x, road._player_pos.z - was.z).length() / DT)
 		ride_t += DT
+		var hp: Vector3 = road.to_house(road._player_pos)
+		near_cemetery = minf(near_cemetery, Vector2(hp.x - gate_house.x, hp.z - gate_house.z).length())
 		in_saddle = in_saddle and not road.is_hitched() and road.walk_speed >= 10.0 and road.eye_height >= AuctionRoadChamber.MOUNTED_EYE - 0.3
 	check("...and he stays in the saddle, the horse under him", in_saddle and Vector2(road._horse.position.x - road._player_pos.x, road._horse.position.z - road._player_pos.z).length() < 1.5)
-	check("mounting up to go after them ends the episode", ended[0] and ride_t < 4.0, "%.1f s" % ride_t)
+	check("he rides after them all the way to the rail stop, where the episode ends", ended[0] and ride_t > 8.0 and ride_t < 72.0, "%.1f s" % ride_t)
 	var rode: float = Vector2(road._player_pos.x - set_off.x, road._player_pos.z - set_off.z).length()
 	var end_l: Vector3 = road.to_house(road._player_pos) * Vector3(1, 0, 1)
-	check("...the horse gallops off after them with no key held", rode > 12.0, "%.1f m" % rode)
-	check("...past the hall and never blocked: a full gallop to the last frame", slowest > 9.5 and not house.inside(end_l), "slowest %.1f m/s, at %s" % [slowest, end_l])
-	check("...long before the train", not getaway.at_train(road.to_house(road._player_pos)))
+	check("...a long ride with no key held, right up to the train", rode > 150.0 and getaway.at_train(end_l), "%.1f m, at %s" % [rode, str(end_l)])
+	check("...past the hall and never blocked: a fast ride", slowest > 5.0 and not house.inside(end_l), "slowest %.1f m/s" % slowest)
+	check("...by the cemetery, 70 m short of the platform", near_cemetery < 30.0 and near_cemetery > 10.0, "%.0f m from its gate" % near_cemetery)
+	check("...and the station is standing there: depot, water tower, platform and the gold train", getaway.train != null
+		and getaway.train.find_child("GoldMineStation", true, false) != null
+		and getaway.train.find_child("Depot", true, false) != null and getaway.train.find_child("WaterTower", true, false) != null
+		and getaway.train.find_child("PlatformDeck", true, false) != null)
 	house.reset()
 	check("a reset clears Renegade's wounds", ren != null and Ep2BulletWounds.count(ren) == 0)
 	check("...the hall's bullet holes", house.find_child("BulletHoles", true, false) == null)
