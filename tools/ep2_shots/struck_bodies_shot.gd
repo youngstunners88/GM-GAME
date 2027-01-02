@@ -315,3 +315,40 @@ func _bearfall() -> void:
 			_sim(DT)
 		_settle()
 		await _snap("fall", Vector3(4.6, 1.9, -0.6), Vector3(0.7, 0.7, 0.5), 50.0)
+
+
+## His own horse shot in the rump and the shoulder, and Logan seeing to both.
+func _mend() -> void:
+	GameManager.token_purse["btc"] = 2
+	var st := Ep2ArmoryState.post_hideout()
+	st.wound_horse([-0.70, 1.15, -1.0])
+	st.wound_horse([0.20, 1.02, -1.0])
+	var c: LogansLakeChamber = load("res://src/episode2/chamber/logans_lake.tscn").instantiate()
+	c.handoff = {"arrived_mounted": true}
+	vp.add_child(c)
+	c.set_physics_process(false)
+	c.bind_armory(st)
+	c.setup(0, [], 0)
+	room = c
+	c.step(DT)
+	c._place_horse(Vector3(-6.0, 0, 9.5), 0.0)
+	c._player_pos = Vector3(-4.6, 0, 11.2)
+	c._beat = c.Beat.ARRIVE
+	_sim(0.3)
+	var horse: Node3D = c._horse
+	var side: Callable = func() -> Vector3: return horse.global_position + horse.global_basis.x * 3.4 + horse.global_basis.z * 0.9 + Vector3(0, 1.5, 0)
+	await _snap("shot", side.call(), horse.global_position + Vector3(0, 1.1, 0), 45.0)
+	c._buy_salve()
+	var p: Ep2HorsePatch = c.get_horse_patch()
+	var run := func(seconds: float) -> void:             # Logan's own hands move him: only the horse's clip is stepped here
+		for k in roundi(seconds / DT):
+			c.step(DT)
+			c._horse_anim.advance(DT)
+	for k in 60 * 20:
+		run.call(DT)
+		if p.phase == p.Phase.WORK: break
+	for t in [3.9, 3.0, 4.6, 4.0]:
+		run.call(t)
+		await _snap("logan_%s" % p.site(), side.call(), horse.global_position + Vector3(0, 1.1, 0), 45.0)
+	run.call(9.0)
+	await _snap("dressed", side.call(), horse.global_position + Vector3(0, 1.1, 0), 45.0)

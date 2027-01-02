@@ -382,3 +382,72 @@ func _test_bearfall() -> void:
 	_check("...and lies down flat", high.all(func(h: float) -> bool: return h < 0.65), str(high))
 	_check("...on the ground all the way, not in it or over it", sunk < 0.08, "%.3f m" % sunk)
 	fx.free()
+
+
+## Lil Blunt's own horse: blood where it was hit, and Logan at that very place.
+func _test_horsewound() -> void:
+	var c: LakeTrailChamber = _trail()
+	c.bind_armory(Ep2ArmoryState.post_hideout())
+	c._mounted = true
+	c._horse_hp = 3
+	var horse: Node3D = c._horse
+	var at: Vector3 = horse.to_global(Vector3(-0.3, 1.1, -0.70))                     # its right rump
+	var dir: Vector3 = (horse.global_basis.x).normalized()
+	c._wound_mount(at, dir)
+	var spot: Array = c.armory.horse_spots[0] if not c.armory.horse_spots.is_empty() else []
+	_check("the place is remembered: right side, on the rump", spot.size() == 3 and absf(float(spot[0]) + 0.70) < 0.12 and absf(float(spot[1]) - 1.1) < 0.12 and float(spot[2]) == 1.0, str(spot))
+	var w: Ep2HorseWound = Ep2HorseWound.of(horse)
+	_check("it bleeds there and nowhere else", w.blood_left("w0_r") > 0.9 and w.blood_left("flank_l") == 0.0 and w.blood_left("flank_r") == 0.0 and w.blood_left("neck_l") == 0.0)
+	var hole: Vector3 = horse.transform * w.skin_at(float(spot[0]), float(spot[1]), float(spot[2])).origin
+	var line: Vector3 = horse.get_parent_node_3d().global_transform * hole - at
+	_check("...on the line the round flew", (line - dir * line.dot(dir)).length() < 0.08, "%.3f m" % (line - dir * line.dot(dir)).length())
+	c._invuln = 0.0
+	c._wound_mount(horse.to_global(Vector3(0.3, 1.55, 0.50)), -dir)
+	var kept := Ep2ArmoryState.new()
+	kept.restore(c.armory.snapshot(), true)
+	_check("a saved game keeps both places", kept.horse_spots.size() == 2 and str(kept.horse_spots) == str(c.armory.horse_spots), str(kept.horse_spots))
+	kept.restore({"horse_wounds": 1, "horse_spots": [["x", 2, {}]]}, true)
+	_check("a broken one is not believed", kept.horse_spots.is_empty())
+	var spots: Array = c.armory.horse_spots.duplicate(true)
+	c.free()
+	await get_tree().process_frame
+	# Logan mends both, one on each side
+	GameManager.token_purse["btc"] = 2
+	var st := Ep2ArmoryState.post_hideout()
+	for s in spots: st.wound_horse(s)
+	var lake: LogansLakeChamber = load("res://src/episode2/chamber/logans_lake.tscn").instantiate()
+	lake.handoff = {"arrived_mounted": true}
+	add_child(lake)
+	lake.set_physics_process(false)
+	lake.bind_armory(st)
+	lake.setup(0, [], 0)
+	lake.step(DT)
+	lake._place_horse(Vector3(-6.0, 0, 9.5), 0.4)
+	lake._player_pos = Vector3(-7.6, 0, 10.2)
+	lake._beat = lake.Beat.ARRIVE
+	lake.step(DT)
+	var p: Ep2HorsePatch = lake.get_horse_patch()
+	_check("he takes the work", lake._can_offer_salve() and lake._buy_salve(), lake.get_horse_state())
+	var near: Dictionary = {}
+	var through: float = INF
+	var step: float = 0.0
+	var hips: Vector3 = lake._skiff._pose_world("Hips").origin
+	var sides: Dictionary = {}
+	var t: float = 0.0
+	while p.is_working() and p.phase != p.Phase.BACK and t < 70.0:
+		lake.step(DT)
+		t += DT
+		lake._horse_anim.advance(DT)
+		var now: Vector3 = lake._skiff._pose_world("Hips").origin
+		step = maxf(step, now.distance_to(hips))
+		hips = now
+		var local: Vector3 = lake._horse.to_local(Vector3(now.x, lake._horse.global_position.y, now.z))
+		if absf(local.z) < 1.1: through = minf(through, absf(local.x))
+		if p.phase == p.Phase.WORK:
+			sides[p._side] = true
+			near[p.site()] = minf(float(near.get(p.site(), INF)), p.palm_gap(p.BAG_HAND))
+	_check("Logan puts his hand on each wound", near.size() == 2 and near.values().all(func(g: float) -> bool: return g < 0.05), str(near))
+	_check("...from the side each is on, walking round the horse", sides.size() == 2 and through > 0.35 and step < 0.08, "%.2f m from its middle, %.3f m/frame" % [through, step])
+	w = p.get_wound()
+	_check("the linen is on those places only, and it is healed", st.horse_is_sound() and w.has_pad("w0_r") and w.has_pad("w1_l") and not w.has_pad("flank_l") and not w.has_pad("neck_l") and w.blood_left("w0_r") == 0.0, "%.1f s" % t)
+	lake.free()

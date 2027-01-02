@@ -1330,7 +1330,7 @@ func _fire_bandit(index: int) -> void:
 	if _rng.randf() >= hit_chance:
 		return
 	if _mounted and _rng.randf() < 0.55:
-		_hurt_horse()
+		_hurt_horse(muzzle)
 	else:
 		_hurt_player(muzzle, "bullet")
 
@@ -1364,7 +1364,7 @@ func _on_setup() -> void:
 	# Straight from Dude's yard that horse is his, unless he already rides one he took from Hammer's men.
 	if handoff.has("horse_coat") and not bool(handoff.get("lake_end", false)) and (armory.horse_from != Ep2ArmoryState.FROM_HAMMER or armory.horse_is_down()):
 		armory.take_horse(str(handoff["horse_coat"]), Ep2ArmoryState.FROM_DUDE, armory.horse_wounds,
-			armory.horse_dressed if str(handoff["horse_coat"]) == armory.horse_coat else 0)
+			armory.horse_dressed if str(handoff["horse_coat"]) == armory.horse_coat else 0, armory.horse_spots)
 	_armory_snapshot = armory.snapshot()
 	_checkpoint_take(Ep2DrawMusic.TRACK)     # the purse and tallies at the trail start, and the trail's own song
 	_beat = Beat.RIDE
@@ -1814,7 +1814,7 @@ func _on_trampled() -> void:
 	_hurt_player(Vector3.INF, "blunt")
 	if horse_first:
 		_invuln = 0.0
-		_hurt_horse()
+		_hurt_horse(_player_pos - _stampede.heading * 6.0 + Vector3.UP if _stampede != null else Vector3.INF)
 
 func _tick_unhorse(delta: float) -> void:
 	_unhorse_t += delta
@@ -2098,9 +2098,8 @@ func _hit_creature(hit: Dictionary, eye: Vector3, dir: Vector3) -> void:
 			if killed:
 				_pay_combat_kill(true, eye + dir * float(hit["t"]), BISON_BTC, false)
 		"mount":
-			_wound_mount()
+			_wound_mount(eye + dir * float(hit["t"]), dir)
 			killed = _horse_hp <= 0
-			_blood(eye + dir * float(hit["t"]), dir, _horse, 1.5)
 		"bandit_horse":
 			var bandit_horse: Node3D = hit["node"]
 			var at: Vector3 = eye + dir * float(hit["t"])
@@ -2434,8 +2433,10 @@ func _tick_take_horse(delta: float) -> void:
 		_horse_left = false
 		var health: Ep2CreatureHealth = Ep2CreatureHealth.of(_horse)
 		var wounds: int = health.max_hp - health.hp if health != null else 0
-		armory.take_horse(Ep2HorseCoat.coat_of(_horse), Ep2ArmoryState.FROM_HAMMER, wounds)     # shot under the outlaw, it is still shot
+		armory.take_horse(Ep2HorseCoat.coat_of(_horse), Ep2ArmoryState.FROM_HAMMER, wounds, 0, _horse.get_meta("wound_spots", []))     # shot under the outlaw, it is still shot
 		_horse_hp = HORSE_HP_MAX - armory.horse_wounds
+		if not armory.horse_spots.is_empty():
+			Ep2BloodFx.clear_marks(_horse)
 		_show_horse_blood()
 		eye_height = MOUNTED_EYE
 		for line in Ep2WorldFacts.fitting(["trail_lb_take_horse", "trail_lb_take_horse_hurt"], Ep2WorldFacts.now(armory, true, _sun)):
@@ -2470,24 +2471,32 @@ func _hurt_player(from: Vector3 = Vector3.INF, cause: String = "bullet") -> void
 	elif _health <= 0:
 		_fail()
 
-func _hurt_horse() -> void:
+## `from`: where the round or the herd came from.
+func _hurt_horse(from: Vector3 = Vector3.INF) -> void:
 	if not _mounted or _horse_hp <= 0 or _invuln > 0.0 or _failing or _resolved or debug_invulnerable:
 		return
 	_invuln = 0.8
-	_wound_mount()
+	if not from.is_finite() or _horse == null or not _horse.is_inside_tree():
+		_wound_mount()
+		return
+	var at: Vector3 = _horse.to_global(Vector3(0.0, _rng.randf_range(0.95, 1.35), _rng.randf_range(-0.55, 0.50)))
+	_wound_mount(at, at - (_visuals.to_global(from) if _visuals.is_inside_tree() else from))
 
-## One wound to the horse under him, from any source. The third puts it down and leaves him on foot.
-func _wound_mount() -> void:
+## One wound to the horse under him, from any source, where the line through `at` along `dir` meets it. The third puts it down and leaves
+## him on foot.
+func _wound_mount(at: Vector3 = Vector3.INF, dir: Vector3 = Vector3.ZERO) -> void:
 	if not _mounted or _horse_hp <= 0:
 		return
 	_horse_hp = maxi(0, _horse_hp - 1)
-	armory.wound_horse()                             # it stays shot beyond this ride: the lake, the road back, the save
+	var hit: Dictionary = Ep2BloodFx.wound(attempt_fx_root(), _horse, at, _swing_force(dir) if _melee else dir, 1.5, _blow_kind(), true, false) if at.is_finite() else {}
+	armory.wound_horse(Ep2HorseWound.spot_of(hit))   # it stays shot beyond this ride: the lake, the road back, the save
 	_show_horse_blood()
 	if _horse != null and _horse.is_inside_tree():
 		var near_side: float = 1.0 if armory.horse_wounds == 1 else -1.0
-		Ep2BloodFx.spurt(_horse, _horse.to_global(Vector3(0.10 * near_side, 1.62, 0.52)), _horse.global_basis * Vector3(near_side, 0.7, 0.2), 1.6)
+		if hit.is_empty():
+			Ep2BloodFx.spurt(_horse, _horse.to_global(Vector3(0.10 * near_side, 1.62, 0.52)), _horse.global_basis * Vector3(near_side, 0.7, 0.2), 1.6)
 		if _horse_hp > 0:
-			PAIN.hurt(_horse, _horse.to_global(Vector3(0.2 * near_side, 1.0, 0.5)), _horse_hp)
+			PAIN.hurt(_horse, hit.get("point", _horse.to_global(Vector3(0.2 * near_side, 1.0, 0.5))), _horse_hp)
 			_scream(_horse)
 			_bolt_t = BOLT_S
 	if _hud != null:
@@ -2495,11 +2504,11 @@ func _wound_mount() -> void:
 	if _horse_hp == 0:
 		_unhorse()
 
-## The horse under him wears its wounds: blood down the neck, which he sees from the saddle, and down both flanks.
+## The horse under him wears its wounds where it was hit.
 func _show_horse_blood() -> void:
 	if _horse == null or armory == null: return
 	var blood: Ep2HorseWound = Ep2HorseWound.of(_horse)
-	if blood != null: blood.wear(armory.horse_wounds, armory.horse_dressed)
+	if blood != null: blood.wear(armory.horse_wounds, armory.horse_dressed, armory.horse_spots)
 	PAIN.lame(_horse, armory.horse_wounds)
 
 func _unhorse() -> void:
@@ -2707,7 +2716,11 @@ func _blood(at: Vector3, dir: Vector3, body: Node3D, size: float = 1.0) -> void:
 	var fx: Script = load(BLOOD_FX) as Script
 	if fx == null:
 		return
-	fx.call("wound", attempt_fx_root(), body, at, _swing_force(dir) if _melee else dir, size, _blow_kind())
+	var hit: Dictionary = fx.call("wound", attempt_fx_root(), body, at, _swing_force(dir) if _melee else dir, size, _blow_kind())
+	if not hit.is_empty() and body != null and body.get_node_or_null(Ep2CreatureHealth.COMPONENT_NAME) != null:
+		var spot: Array = Ep2HorseWound.spot_of(hit)
+		if not spot.is_empty():
+			body.set_meta("wound_spots", (body.get_meta("wound_spots", []) as Array) + [spot])
 
 # --- hand-off and read-only state -------------------------------------------------------------------------------------
 

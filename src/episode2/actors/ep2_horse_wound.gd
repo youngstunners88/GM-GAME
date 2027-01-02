@@ -1,7 +1,7 @@
 class_name Ep2HorseWound
 extends Node3D
 ## The blood of a shot horse and the linen that dresses it: a pad on each hole, a bandage round the neck and one round the barrel. Each piece is a copy of the horse's own skin there, so it lies on the coat and
-## moves with it in every gait. The round goes through: both flanks bleed, and the neck, which is what a rider sees from the saddle.
+## moves with it in every gait. Each wound is where it was struck (`spots`); a horse whose wounds nobody saw bleeds at the flanks and neck.
 const BLOOD := "res://src/episode2/extras/horse/horse_blood.png"
 const BANDAGE := "res://src/episode2/extras/horse/horse_bandage.png"
 const PROUD := 0.007                        # metres off the hair
@@ -23,6 +23,12 @@ const DRIPS_MAX := 22
 static var _skins: Dictionary = {}           # piece name -> its ArrayMesh, shared by every horse
 static var _linen: StandardMaterial3D = null
 
+## Where a spot can be worked on: along, height.
+const SPOT_X := Vector2(-0.95, 0.95)
+const SPOT_Y := Vector2(0.45, 1.74)
+const BANDABLE := Vector2(-0.46, 0.14)       # along the barrel where a bandage goes round it
+
+var spots: Array = []                       # [along, height, side] of each wound, or empty: the flanks and neck above
 var wounds: int = -1                        # -1: not told yet, its pieces are drawn clear so the prebuilt room compiles their look
 var _skin: MeshInstance3D
 var _pieces: Dictionary = {}
@@ -73,22 +79,98 @@ static func key_of(site: String, side: float) -> String:
 	return site + ("_l" if side < 0.0 else "_r")
 
 
+## Where a blow landed, from Ep2BloodFx.wound's answer on a horse; [] when it found no horse.
+static func spot_of(hit: Dictionary) -> Array:
+	if not hit.has("rest") or (hit["skel"] as Skeleton3D).find_bone("HL_ho") < 0:
+		return []
+	var p: Vector3 = hit["rest"]
+	return [snappedf(clampf(p.x, SPOT_X.x, SPOT_X.y), 0.01), snappedf(clampf(p.y, SPOT_Y.x, SPOT_Y.y), 0.01), -1.0 if p.z < 0.05 else 1.0]
+
+
+## Spots out of a saved game: `count` good ones, or none.
+static func read_spots(data: Variant, count: int) -> Array:
+	var out: Array = []
+	if not data is Array or (data as Array).size() != count:
+		return out
+	for row in data:
+		if not row is Array or (row as Array).size() != 3 or not (row as Array).all(func(v: Variant) -> bool: return (v is float or v is int) and is_finite(float(v))):
+			return []
+		out.append([clampf(float(row[0]), SPOT_X.x, SPOT_X.y), clampf(float(row[1]), SPOT_Y.x, SPOT_Y.y), -1.0 if float(row[2]) < 0.0 else 1.0])
+	return out
+
+
+## The places to tend, by name: "w0", "w1" ... for wounds that were seen, else the neck and the flank.
+func sites() -> Array:
+	return ["neck", "flank"] if spots.is_empty() else range(spots.size()).map(func(i: int) -> String: return "w%d" % i)
+
+
+func hole_of(site: String) -> Vector2:
+	if HOLE.has(site):
+		return HOLE[site]
+	var spot: Array = spots[int(site.trim_prefix("w"))]
+	return Vector2(spot[0], spot[1])
+
+
+func on_neck(site: String) -> bool:
+	return site == "neck" or (not HOLE.has(site) and hole_of(site).x > 0.24 and hole_of(site).y > 1.30)
+
+
+## The side that place is on: -1 left, +1 right, 0 both.
+func side_of(site: String) -> float:
+	return 0.0 if HOLE.has(site) else float(spots[int(site.trim_prefix("w"))][2])
+
+
+func open_at(site: String, side: float) -> bool:
+	return bleeds(site, side, wounds) if HOLE.has(site) else side == side_of(site)
+
+
 ## Whether the hole of `site` on that side (-1 left, +1 right) is open when the horse has `count` wounds.
 static func bleeds(site: String, side: float, count: int) -> bool:
 	return count > (1 if key_of(site, side) == "neck_r" else 0)
 
 
 ## The horse as the run knows it: its open wounds, or the linen over the ones that were mended.
-func wear(count: int, linen: int) -> void:
-	if count == wounds and linen == dressed: return
+func wear(count: int, linen: int, where: Array = []) -> void:
+	var seen: Array = where if where.size() == maxi(count, linen) else []
+	if count == wounds and linen == dressed and seen == spots: return
+	if seen != spots: _move_to(seen)
 	show_wounds(count)
 	if count > 0 or linen == dressed: return
 	_take_off()
 	if linen <= 0: return
 	dressed = linen
+	if not spots.is_empty():
+		for site in sites():
+			pad(key_of(site, side_of(site)))
+			bandage(1.0, site)
+		return
 	for key in ["flank_l", "flank_r", "neck_l", "neck_r"]:
 		if key != "neck_r" or linen > 1: pad(key)
 	for site in ["flank", "neck"]: bandage(1.0, site)
+
+
+## Its wounds are somewhere else now: the old blood and linen go, and the new places are cut from the coat there.
+func _move_to(where: Array) -> void:
+	_take_off()
+	for key in _pieces: _pieces[key].hide()
+	for held in [_pieces, _pads, _bands]:
+		for key: String in held.keys():
+			if key.begins_with("w"):
+				held[key].queue_free()
+				held.erase(key)
+	wounds = -1
+	spots = where.duplicate(true)
+	if spots.is_empty() or not ResourceLoader.exists(BLOOD): return
+	for site in sites():
+		var key: String = key_of(site, side_of(site))
+		_pieces[key] = _wear(key, load(BLOOD), false)
+		_pieces[key].hide()
+		var hole: Vector2 = hole_of(site)
+		if ResourceLoader.exists(BANDAGE) and (on_neck(site) or hole.x > BANDABLE.x and hole.x < BANDABLE.y and hole.y > 0.85):
+			_bands[site] = _wear("ring_" + site if on_neck(site) else "band_" + site, load(BANDAGE), true)
+			_bands[site].material_override.uv1_offset.y = 0.5
+			_bands[site].hide()
+	_drops.position = Vector3(hole_of("w0").x, 0.87 if hole_of("w0").y > 0.9 else 0.4, 0.05 + 0.2 * side_of("w0"))
 
 
 ## The same wounds again, open and undressed: the work on them was broken off.
@@ -118,7 +200,7 @@ func show_wounds(count: int) -> void:
 	_stood = 0.0
 	_pooled = false
 	for key in _pieces:
-		_pieces[key].visible = bleeds(key.get_slice("_", 0), -1.0 if key.ends_with("_l") else 1.0, count)
+		_pieces[key].visible = count > 0 if key.begins_with("w") else spots.is_empty() and bleeds(key.get_slice("_", 0), -1.0 if key.ends_with("_l") else 1.0, count)
 	fade(1.0, "")
 	if _drops != null:
 		_drops.visible = count > 0
@@ -170,8 +252,9 @@ func bandaged(site: String = "flank") -> float:
 ## coat toward the nose, y up it, z out of it.
 func skin_at(x: float, y: float, side: float) -> Transform3D:
 	var key := Vector3(x, y, side)
-	if not _spots.has(key): _spots[key] = _find_spot(key)
-	var spot: Dictionary = _spots[key]
+	var found: Variant = [key, spots.is_empty()]
+	if not _spots.has(found): _spots[found] = _find_spot(key)
+	var spot: Dictionary = _spots[found]
 	var sk: Skeleton3D = _skin.get_node(_skin.skeleton)
 	var at := Vector3.ZERO
 	var out := Vector3.ZERO
@@ -197,7 +280,28 @@ func skin_at(x: float, y: float, side: float) -> Transform3D:
 	return Transform3D(Basis(nose, up if up.y > 0.0 else -up, out), to * at)
 
 
+## The point of the coat nearest to there, looking at the horse from that side.
+func _find_on_coat(key: Vector3) -> Dictionary:
+	if _coat.is_empty(): _coat = _skin.mesh.surface_get_arrays(0)
+	var pos: PackedVector3Array = _coat[Mesh.ARRAY_VERTEX]
+	var nrm: PackedVector3Array = _coat[Mesh.ARRAY_NORMAL]
+	var best := 0
+	var near := INF
+	for i in pos.size():
+		if nrm[i].z * key.z < 0.05: continue
+		var score: float = Vector2(pos[i].x - key.x, pos[i].y - key.y).length() - pos[i].z * key.z * 0.12      # of two skins there, the outer
+		if score < near:
+			near = score
+			best = i
+	var per: int = _coat[Mesh.ARRAY_BONES].size() / pos.size()
+	return {"at": Vector3(key.x, key.y, pos[best].z), "out": nrm[best],
+		"bones": _coat[Mesh.ARRAY_BONES].slice(best * per, best * per + per), "weights": _coat[Mesh.ARRAY_WEIGHTS].slice(best * per, best * per + per)}
+
+
+static var _coat: Array = []
+
 func _find_spot(key: Vector3) -> Dictionary:
+	if not spots.is_empty(): return _find_on_coat(key)
 	var a: Array = _cut_piece(key_of("neck" if key.x > 0.2 else "flank", key.z)).surface_get_arrays(0)
 	var pos: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var best := 0
@@ -217,6 +321,7 @@ func bleed(delta: float, ground: Callable) -> void:
 	if wounds <= 0 or not is_inside_tree(): return
 	var horse: Node3D = get_parent()
 	var under: Vector3 = horse.position + horse.basis * Vector3(0.12, 0, -0.18)
+	if not spots.is_empty(): under = horse.position + horse.basis * Vector3(-0.2 * side_of("w0"), 0, hole_of("w0").x)
 	var moved: float = under.distance_to(_last_drip) if _last_drip != Vector3.INF else INF
 	if moved > DRIP_STEP:
 		_drip(under, 0.05 + 0.05 * absf(sin(under.x * 7.0 + under.z * 5.0)), 0.3, ground)
@@ -307,16 +412,24 @@ func _dress(key: String, look: Material) -> MeshInstance3D:
 
 
 func _cut_piece(key: String) -> ArrayMesh:
-	if not _skins.has(key): _skins[key] = _cut_pad(key.trim_prefix("pad_")) if key.begins_with("pad_") else _cut(key)
-	return _skins[key]
+	var named: String = key if spots.is_empty() or not "w" in key else "%s %s" % [key, str(hole_of(_site_in(key)))]
+	if not _skins.has(named): _skins[named] = _cut_pad(key.trim_prefix("pad_")) if key.begins_with("pad_") else _cut(key)
+	return _skins[named]
+
+
+## "w1" in "pad_w1_l", "band_w1".
+static func _site_in(key: String) -> String:
+	for part in key.split("_"):
+		if part.begins_with("w"): return part
+	return key.get_slice("_", 0)
 
 
 ## The part of a blood piece round its hole, a little higher off the coat than the bandages.
 func _cut_pad(of_piece: String) -> ArrayMesh:
 	var a: Array = _cut_piece(of_piece).surface_get_arrays(0)
 	var site: String = of_piece.get_slice("_", 0)
-	var hole: Vector2 = HOLE[site]
-	var half: Vector2 = PAD[site]
+	var hole: Vector2 = hole_of(site)
+	var half: Vector2 = PAD["neck" if on_neck(site) else "flank"]
 	var pos: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 	var uv := PackedVector2Array()
@@ -374,6 +487,16 @@ func _cut(key: String) -> ArrayMesh:
 	var per: int = src[Mesh.ARRAY_BONES].size() / pos.size()
 	var side: float = -1.0 if key.ends_with("_l") else 1.0
 	var box: Rect2 = NECK if key.begins_with("neck") else FLANK
+	var band_x: Vector2 = BAND_X
+	var ring_at: float = 0.0
+	var part: String = key.get_slice("_", 0)
+	if "w" in key:                                       # the same picture, its hole over this one
+		var site: String = _site_in(key)
+		var drawn: String = "neck" if on_neck(site) else "flank"
+		box = NECK if on_neck(site) else FLANK
+		box.position += hole_of(site) - (HOLE[drawn] as Vector2)
+		band_x += Vector2.ONE * (hole_of(site).x - (HOLE["flank"] as Vector2).x)
+		ring_at = clampf(_along_neck(Vector3(hole_of(site).x, hole_of(site).y, 0.0)), -0.12, 0.16)
 	var out: Array = []
 	out.resize(Mesh.ARRAY_MAX)
 	var v := PackedVector3Array()
@@ -386,13 +509,13 @@ func _cut(key: String) -> ArrayMesh:
 		var mid: Vector3 = (pos[tri[0]] + pos[tri[1]] + pos[tri[2]]) / 3.0
 		var face: Vector3 = nrm[tri[0]] + nrm[tri[1]] + nrm[tri[2]]
 		var uvs: Array = []
-		if key in ["band", "ring"]:
-			if key == "band":
-				if mid.x < BAND_X.x - .08 or mid.x > BAND_X.y + .08 or mid.y < .80: continue
-				for i in tri: uvs.append(Vector2((pos[i].x - BAND_X.x) / (BAND_X.y - BAND_X.x), _round(pos[i])))
+		if part in ["band", "ring"]:
+			if part == "band":
+				if mid.x < band_x.x - .08 or mid.x > band_x.y + .08 or mid.y < .80: continue
+				for i in tri: uvs.append(Vector2((pos[i].x - band_x.x) / (band_x.y - band_x.x), _round(pos[i])))
 			else:
-				if mid.y < 1.2 or absf(_along_neck(mid)) > NECK_BAND + .08: continue
-				for i in tri: uvs.append(Vector2(_along_neck(pos[i]) / NECK_BAND * .5 + .5, _round_neck(pos[i])))
+				if mid.y < 1.2 or absf(_along_neck(mid) - ring_at) > NECK_BAND + .08: continue
+				for i in tri: uvs.append(Vector2((_along_neck(pos[i]) - ring_at) / NECK_BAND * .5 + .5, _round_neck(pos[i])))
 			for k in [1, 2]:                                   # a triangle across the seam stays in one piece
 				if uvs[k].y - uvs[0].y > .5: uvs[k].y -= 1.0
 				elif uvs[0].y - uvs[k].y > .5: uvs[k].y += 1.0
@@ -402,7 +525,7 @@ func _cut(key: String) -> ArrayMesh:
 			for i in tri: uvs.append(Vector2((pos[i].x - box.position.x) / box.size.x, 1.0 - (pos[i].y - box.position.y) / box.size.y))
 		for k in 3:
 			var i: int = tri[k]
-			v.append(pos[i] + nrm[i] * (PROUD * (2.0 if key in ["band", "ring"] else 1.0)))
+			v.append(pos[i] + nrm[i] * (PROUD * (2.0 if part in ["band", "ring"] else 1.0)))
 			n.append(nrm[i])
 			uv.append(uvs[k])
 			for b in per:
