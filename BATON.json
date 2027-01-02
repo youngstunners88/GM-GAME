@@ -23,7 +23,8 @@
       "sha": "955b37795a3637bc5133db59681edd65a234ea76",
       "branches": [
         "claude/great-cerf-g7g066"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
