@@ -689,7 +689,7 @@ func _surface_light() -> void:
 	_sun.shadow_opacity = 1.0 - k
 	_surface_sun.visible = k > 0.0
 	_surface_sun.light_energy = _surface_sun_energy * k
-	_surface_sun.shadow_opacity = k
+	_surface_sun.shadow_opacity = k * Ep2SunShadows.WOODS_SHADE
 	if _vm != null:
 		_vm.set_exposure(lerpf(viewmodel_exposure, 0.82, k))
 		var daylight: bool = k >= 0.5

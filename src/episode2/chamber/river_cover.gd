@@ -316,8 +316,7 @@ func _light() -> void:
 	_sun.rotation_degrees = Vector3(-38, 52, 0)
 	_sun.light_color = Color(1.0, 0.90, 0.74)
 	_sun.light_energy = 1.3
-	_sun.shadow_enabled = true
-	_sun.directional_shadow_max_distance = RIDGE_SHADOW_DISTANCE
+	Ep2SunShadows.open_air(_sun, RIDGE_SHADOW_DISTANCE)
 
 func _mat(color: Color, roughness: float = 0.9) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -1489,6 +1488,7 @@ func adopt_lake(lake: Ep2Interlude) -> void:
 	_sun.directional_shadow_split_2 = sun.directional_shadow_split_2
 	_sun.directional_shadow_split_3 = sun.directional_shadow_split_3
 	_sun.directional_shadow_blend_splits = sun.directional_shadow_blend_splits
+	_sun.directional_shadow_pancake_size = sun.directional_shadow_pancake_size
 	_sun.directional_shadow_fade_start = sun.directional_shadow_fade_start
 	_sun.shadow_bias = sun.shadow_bias
 	_sun.shadow_normal_bias = sun.shadow_normal_bias

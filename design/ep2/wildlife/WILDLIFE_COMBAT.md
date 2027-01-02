@@ -26,7 +26,7 @@ Gate: `tests/ep2_wildlife_combat_test.tscn` (count pinned, in CI). Shots: `tools
 ## Known gaps
 
 - A chasing bandit's horse has no hit capsule: bullets pass through it (`_bandit_ray_hit` covers only the rider above the saddle).
-- The road cart's donkey (`Ep2RoadCart`) and the woods songbirds (`Ep2Wildlife`) have no shot path. The donkey also carries the farmer's journey, so killing it is a story decision.
+- The road cart's donkey (`Ep2RoadCart`) startles when hit but cannot be killed. It carries the farmer's journey, so killing it is a story decision.
 - Town and yard horse deaths are not saved: a reload restores them. Lil Blunt's own mount does persist.
 - The fallen trail horse's saddle is still the old boxy prop, which looks crude from behind.
 
