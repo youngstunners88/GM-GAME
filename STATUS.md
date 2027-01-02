@@ -1,11 +1,18 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **2027-01-02 Hammer's machine guns hurt, and the golden coat takes the worst of it** (ready, ships on the next train with the coat; not founder-verified). Picture: `docs/founder-feedback/2027-01-02_hammer_chase/player_view.jpg`.
+  - **With the coat on, a bullet costs a twentieth of a heart;** without it a whole heart, as before. The same on the lake trail, the ridge and the river. Claws, arrows and bites cost what they always did.
+  - **His hearts show on the ride** and the last one empties bit by bit.
+  - **Both Tommy men turn in the saddle and fire bursts of nine at him.** A ride costs about two thirds of a heart (13 and 14 hits in the two tested rides). Nobody fires before he has the coat, and a royal carriage in between stops the round.
+  - **He cannot die on this ride:** if his hearts ever ran out without a bud to save him, the coat holds him on the last sliver until the train.
+  - **Not checked:** a browser, a phone, or by ear.
+
 - **2027-01-02 The whole ride after Jack Hammer** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-02_hammer_chase/`.
   - **All three of your men are in it:** the black suit with the Winchester rides at you from the station and goes by, the river veterans come at you, turn and ride along or come up from behind, and the golden Tommy man rides next to you.
   - **A gang wagon** comes in from the open range and runs beside you: driver with reins, a shotgun-seat man with a Winchester and a man with a Sharps inside. Two horses, wheels that turn by the ground they cover.
   - **Quiet past the cemetery:** the guns stop, then the last shots and the arrival at the station.
   - **Repaired on the way:** Hammer's guards had stiff legs, so they looked as if they stood in the saddle; they sit now, in this ride only. Riders no longer go through the royal carriages, the cemetery sign or the kerb stones. The order on screen stays "After Jack Hammer!".
-  - **Not in this step:** their shots do not hurt yet; that comes with the golden coat. Your own shots still pass through the riders.
+  - **Not done:** your own shots still pass through the riders.
   - **Cost:** 4 to 14 percent more draw calls and 9 to 31 percent more triangles than the same view without the new men. No new model, texture or purchase. **Not checked:** a browser, a phone, or by ear.
 
 - **2027-01-02 Hammer's mounted pursuit** (source `07ec9d3f2`, locally verified, awaiting train). Remounting at the auction rail crossfades to the existing Deep Mining 3 forest quad track. Two black-hatted Tommy riders and a Borchardt outlaw close on horseback, pass on the flanks and drop back before the coaches. The hall guards, Logan's Lake and the station route are unchanged.
@@ -29,6 +36,17 @@
   - **The woods' shade is lighter and warmer,** so that the full shadows do not make the forest too dark.
   - **Hay by the cow:** loose straw instead of a smooth lump and plain boxes.
   - **Cost:** more to draw on the walk to Dude (up to a third more draw calls at the worst spot).
+- **2027-01-02 The gold coat: Renegade gives it, Lil Blunt wears it** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-02_gold_jacket/` (`sheet_views.jpg`, `sheet_handover.jpg`).
+  - **The handover:** when the heist film ends Renegade comes down from the block after Lil Blunt, slips the golden Bitcoin coat off and holds it out. About 7 seconds if Lil Blunt stands still, about 6 if he runs for his horse. He can walk all the while.
+  - **No ride without it:** if he is in the saddle first, the horse waits until he has the coat (at most 2.6 seconds in the test).
+  - **New words, no repeats:** "Take my coat. They'll turn those machine guns on you now." and "It won't stop it all. It'll keep you riding." The old shouts about the pot, "somebody stop them" and "Fetch the Sheriff!" are gone, and so is Lil Blunt's line that said it all again.
+  - **From then on he wears it:** gold sleeve, white shirt edge and Bitcoin medallion on all nine weapons, the rein hand, the pushing hands and his whole body in the story shots. It stays through rooms, a retry, Continue and a saved game. A new game starts without it.
+  - **Renegade afterwards:** white shirt sleeves and his gold waistcoat, still with the film's wounds.
+  - **Nothing else moved:** in the nine weapon views, hip and aim, only cloth pixels differ from before; without the coat the pictures are identical.
+  - **Room left in the packs:** main 13.2 MB (186,046,272 of 199,229,440 bytes), streamed 14.0 MB (185,243,968 bytes). The coat added about 2.2 MB to the streamed one.
+  - **Waiting on you:** the two new lines are not recorded yet, so they are written on the screen. They speak by themselves once the takes exist.
+  - **Good to know:** when you aim the Winchester, the pistols or the Sharps the sleeve is outside the picture, and at rest the pickaxe shows only a sliver of it, because the grips stay as they are. What the coat does against bullets comes with the chase build.
+  - **Not checked:** a browser, a phone, or by ear.
 - **2027-01-02 The three gaps from the hits note** (ready, ships on the next train; not founder-verified). Pictures: `docs/founder-feedback/2027-01-02_impact_and_riders/` (`bear_falls.jpg`, `logan_mends.jpg`, `saloon_breaks.jpg`).
   - **A bear killed from behind falls on his face:** his back arches, his knees give, his paws go out and he lands flat. From the front he still goes over backwards.
   - **Your own horse bleeds where it was hit,** and nowhere else. Logan wipes and bandages that very place. Hit on both sides, he walks round the horse. A saved game remembers the places.

@@ -138,6 +138,8 @@ var phase: String = ""
 ## The heist film is still to come: neither the auction nor a shot starts the robbery, and Renegade stays alive for it.
 var film_owed: bool = false
 var renegade: Ep2TownFolk
+## He still has the gold coat to give (Ep2CoatHandover): no shot stops him before that.
+var coat_due: bool = false
 var jack: Ep2TownFolk
 var say: Callable = Callable()                      # (text, seconds): the room's HUD speech
 var _step: int = 0
@@ -1075,7 +1077,7 @@ func shot(eye: Vector3, dir: Vector3) -> bool:
 		return false
 	for f in _folk + [jack]:
 		var folk: Ep2TownFolk = f
-		if folk == null or folk.dead or not folk.visible or (film_owed and folk == renegade):
+		if folk == null or folk.dead or not folk.visible or ((film_owed or coat_due) and folk == renegade):
 			continue
 		var centre: Vector3 = folk.position + Vector3(0, 1.0, 0)
 		var t: float = (centre - eye).dot(dir)
@@ -1551,13 +1553,7 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 		"after":
 			_side_door.rotation.y = lerpf(_side_door.rotation.y, -0.2, clampf(delta, 0.0, 1.0))
 			var due: int = int(_t / 4.2)
-			if aftermath != null and aftermath.staged:
-				if due > _line and _line + 1 < Ep2HeistAftermath.AFTER_LINES.size() and _talk_left <= 0.0:
-					_line += 1
-					var said: String = Ep2HeistAftermath.AFTER_LINES[_line]
-					if not (said.begins_with("RENEGADE") and renegade.dead):
-						_say(said, 4.0)
-			elif due > _line and _line + 1 < AFTER_LINES.size() and _talk_left <= 0.0:
+			if (aftermath == null or not aftermath.staged) and due > _line and _line + 1 < AFTER_LINES.size() and _talk_left <= 0.0:
 				_line += 1
 				if not (AFTER_LINES[_line].begins_with("RENEGADE") and renegade.dead):
 					_say(AFTER_LINES[_line], 4.0)

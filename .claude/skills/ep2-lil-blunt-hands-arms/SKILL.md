@@ -11,7 +11,10 @@ Read `design/ep2/lil_blunt/HANDS_AND_ARMS_design.md` first. It is the founder's 
 
 - **The gloves never change.** `Ep2Extras.GUN_HAND` (`lil_blunt_gun_hand.glb`) is THE glove + bracer; the left is `Ep2ArmoryGunView.left_hand`.
   A weapon model's own gloves (the medieval bow's `RightHand` / `BowArm`) are someone else's hands: never show them. He called that "fraudulent".
-- **He has never had sleeves.** No cloth past the bracer. `sleeve_mesh`, `ForearmCloth`, `FOREARM_CLOTH`, `SleeveCloth` are legacy and must not
+- **Bare arms until Renegade gives him the gold coat** (after the heist film); from then on `Ep2GoldCoat`
+  (`src/episode2/actors/ep2_gold_coat.gd`) lays a gold sleeve and a shirt edge over the same arm, in every view, and nothing else changes.
+  Any new arm goes through `grow_forearm`, `grow_on_scan` or `bend_arm`, which dress it; a hand with its own short arm calls `Ep2GoldCoat.on_hand`.
+- **Before the coat he has no sleeves.** No cloth past the bracer. `sleeve_mesh`, `ForearmCloth`, `FOREARM_CLOTH`, `SleeveCloth` are legacy and must not
   be put on a new pose.
 - **"Extend the texture he already has."** The forearm is his own skin (`lil_blunt_forearm_skin_*.png`, baked from the gun hand atlas by
   `tools/ep2_forge/bake_forearm_skin.gd`), at the thickness MEASURED at the glove's cut. Do not change texture, thickness or complexion.

@@ -19,7 +19,8 @@ var raised: float = 0.0
 var kick: float = 0.0
 
 
-static func give(who: Ep2TownFolk, id: String, names: Dictionary) -> SkeletonModifier3D:
+## `own`: a gun of his own to hold instead of the gang's long gun `id` (origin at the grip, barrel along +z, meta "muzzle").
+static func give(who: Ep2TownFolk, id: String, names: Dictionary, own: Node3D = null) -> SkeletonModifier3D:
 	var of_him: Ep2ContactRig = Ep2ContactRig.of(who)
 	if of_him == null:
 		of_him = Ep2ContactRig.of(who, names)
@@ -28,7 +29,7 @@ static func give(who: Ep2TownFolk, id: String, names: Dictionary) -> SkeletonMod
 	var arm: SkeletonModifier3D = (load("res://src/episode2/actors/ep2_ride_gun.gd") as GDScript).new()
 	arm.name = "RideGun"
 	arm.set("rig", of_him)
-	arm.set("gun", Ep2HammerLoadout.long_gun_in_hand(id))
+	arm.set("gun", own if own != null else Ep2HammerLoadout.long_gun_in_hand(id))
 	who.get_parent().add_child(arm.get("gun"))
 	of_him.skel.add_child(arm)
 	return arm

@@ -71,6 +71,7 @@ var drop_mark: float = NAN
 var drop_true: bool = false
 ## Hearts (bottom left) + the red hurt flash: only shown while something in the room can hurt (the lava river).
 var health: int = 3
+var heart_worn: float = 0.0                     # 0..1 of his last full heart worn away
 var health_max: int = 3
 var show_health: bool = false
 var _health_a: float = 0.0
@@ -432,8 +433,8 @@ func speech(text: String, seconds: float, voiced: bool) -> void:
 
 
 ## Lil Blunt got hurt: a hot red-orange flash that fades over half a second.
-func hurt() -> void:
-	_hurt_t = 0.55
+func hurt(seconds: float = 0.55) -> void:
+	_hurt_t = maxf(_hurt_t, seconds)
 
 
 ## Where the hit came from: an arc on a ring round the crosshair, centred on the source's bearing (up = ahead, left = his left).
@@ -539,7 +540,11 @@ func _draw() -> void:
 		_draw_low_health_edge(beat)
 	if _health_a > 0.0:
 		for i in health_max:
-			_draw_heart(Vector2(46.0 + float(i) * 46.0, size.y - 52.0), 17.0, i < health, _health_a)
+			var at := Vector2(46.0 + float(i) * 46.0, size.y - 52.0)
+			var worn: bool = i == health - 1 and heart_worn > 0.001
+			_draw_heart(at, 17.0, i < health and not worn, _health_a)
+			if worn:
+				_fill_heart(at, 17.0, 1.0 - heart_worn, _health_a)
 	# --- hit marker --------------------------------------------------------------------------------------
 	if _hit_t > 0.0:
 		var a: float = clampf(_hit_t / 0.22, 0.0, 1.0)
@@ -839,6 +844,21 @@ func _draw_scope(c: Vector2) -> void:
 		var at: Vector2 = c + Vector2(0.0, gap + (lens - gap) * 0.22 * float(i))
 		var half: float = (9.0 - float(i) * 1.5) * u
 		draw_line(at - Vector2(half, 0.0), at + Vector2(half, 0.0), Color(col, a), line, true)
+
+
+## The red left in a worn heart, standing `level` (0..1) of the way up it.
+func _fill_heart(c: Vector2, r: float, level: float, alpha: float) -> void:
+	var top: float = lerpf(r * 1.05, -r * 0.83, level)
+	var below := PackedVector2Array([Vector2(-r * 1.2, top), Vector2(r * 1.2, top), Vector2(r * 1.2, r * 1.2), Vector2(-r * 1.2, r * 1.2)])
+	var shapes: Array = [PackedVector2Array([Vector2(-r, -r * 0.1), Vector2(r, -r * 0.1), Vector2(0.0, r * 1.05)])]
+	for side in [-0.5, 0.5]:
+		var lobe := PackedVector2Array()
+		for k in 20:
+			lobe.append(Vector2(r * side, -r * 0.25) + Vector2.from_angle(TAU * float(k) / 20.0) * r * 0.58)
+		shapes.append(lobe)
+	for shape in shapes:
+		for part in Geometry2D.intersect_polygons(shape, below):
+			draw_colored_polygon(Transform2D(0.0, c) * (part as PackedVector2Array), Color(1.0, 0.22, 0.2, 0.95 * alpha))
 
 
 func _draw_heart(c: Vector2, r: float, full: bool, alpha: float = 1.0) -> void:

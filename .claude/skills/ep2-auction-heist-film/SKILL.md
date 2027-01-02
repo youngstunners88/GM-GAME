@@ -31,8 +31,8 @@ description: The Jack Hammer heist film in the auction hall - it plays the momen
 
 ## What the film leaves (`Ep2HeistAftermath`, `FILM_FACTS`)
 - **Renegade:** at `RENEGADE_MARK`, five wounds (`Ep2BulletWounds.RENEGADE`: right shoulder, left shoulder, left chest under the
-  lapel, right lower chest, left belly; film frames ~0:52-1:05). He points at the doors and shouts the wound line, then
-  keeps pointing every 7 s until the carriages are gone, then faces Lil Blunt.
+  lapel, right lower chest, left belly; film frames ~0:52-1:05). He does not repeat the film: he leaves the
+  block at once to give Lil Blunt his gold coat (`Ep2CoatHandover`), says what it is for, and is in shirt sleeves afterwards.
 - **Crowd:** everyone in `_folk` but the gang and Renegade cowers away from `THREAT` (the aisle, where the gang fired from);
   the band sets its instruments down and cowers too.
 - **Hall:** bullet holes in the stage front, the THIS WEEK board, the back wall and the lectern (`HOLE_PATCHES`); gunsmoke under
@@ -64,8 +64,7 @@ description: The Jack Hammer heist film in the auction hall - it plays the momen
   The team walks the track ahead of the carriage, so it never cuts a corner. Hooves and dust while moving.
 - The palace leaves `LEAD_DELAY` (2.6 s) after the film ends, on Jack's "Drive!"; the coach follows `FOLLOW_GAP` behind.
   Either one brakes for anyone standing on the track ahead, Lil Blunt included.
-- Phase goes `robbed` -> `after` when both are gone; the after-lines play (Lil Blunt, then Renegade's "Fetch the Sheriff!",
-  the founder's own take).
+- Phase goes `robbed` -> `after` when both are gone. Nobody sums the robbery up again.
 
 ## Gates and proof
 - `node scripts/ep2-heist-film-web-probe.mjs <url>` (CI, on the build that ships): real browser, first 4 requests refused, the picture must move.

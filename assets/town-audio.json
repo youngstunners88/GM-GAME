@@ -281,7 +281,18 @@
    "source": "The voice of vo_cart_man, his line on the auction road"
   }
  },
- "lines_pending_second_account": [],
+ "lines_pending_second_account": [
+  {
+   "id": "auction_coat_1",
+   "speaker": "renegade",
+   "text": "Take my coat. They'll turn those machine guns on you now."
+  },
+  {
+   "id": "auction_coat_2",
+   "speaker": "renegade",
+   "text": "It won't stop it all. It'll keep you riding."
+  }
+ ],
  "lines": [
   {
      "id": "river_lb_board_thanks",
@@ -2761,16 +2772,6 @@
     "rate": 16000,
     "q": 1
    }
-  },
-  {
-   "id": "auction_heist_sheriff",
-   "speaker": "renegade",
-   "text": "Fetch the Sheriff!"
-  },
-  {
-   "id": "auction_heist_wound",
-   "speaker": "renegade",
-   "text": "They shot up my hall and took the week's pot - and they're stealing the royal carriages out front! Somebody stop them!"
   },
   {
    "id": "auction_heist_drive",

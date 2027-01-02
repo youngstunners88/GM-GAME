@@ -35,12 +35,22 @@ const WHEEL_SPEED := 6.0
 const PASS_AT := 80.0                         # Lil Blunt's metres up the road when the veteran comes through
 const QUIET := Vector2(158.0, 184.0)          # the cemetery: the gang's guns are silent and the right-hand side is clear
 const LAST_SHOT := 206.0
-const SHOT_GAPS := [1.5, 0.9, 1.9, 1.1, 2.3]  # seconds between one man's shot and the next man's
+const GRIPS := {"tommy": [Vector3(0.15, 0.105, 0), 0.55], "borchardt": [Vector3(0.07, 0.08, 0), 0.26]}     # [grip on the model, grip to muzzle]
+const LEADS := [2.9, -0.4, 5.0]                 # how far ahead of him each elite rider keeps: the Tommy men near enough abreast to turn their guns on him,
+const SWINGS := [2.2, 4.0, 2.2]                # and how far each drifts to and fro
+const BURST := 9                               # rounds of one pull on a Tommy gun
+const SHOT_GAPS := [1.2, 0.8, 1.5, 0.9, 1.7]  # seconds between one man's shot and the next man's
 const SHOTS := {"win": "res://src/assets/sounds/ep2_winchester_shot_1.wav", "sharps": "res://src/assets/sounds/ep2_winchester_shot_2.wav",
 	"tommy": "res://src/episode2/extras/audio/town/gatling_shot_a.wav", "borchardt": "res://src/assets/sounds/ep2_revolver_blast_1.wav"}
 var riders: Array[Dictionary] = []
 var crew: Array[Dictionary] = []              # CREW on their horses
 var wagon: Wagon
+signal struck(from: Vector3)                  # a round hit Lil Blunt; `from`: the muzzle, in the house's space
+signal missed(from: Vector3)                  # a round went by him
+
+var hold_fire: bool = false                   # nobody shoots yet
+var _pulls: Dictionary = {}                   # man -> how often he has fired: whoever has fired least goes next
+var _luck := RandomNumberGenerator.new()
 var coaches: Array = []                       # the gang's royal carriages, already on the road: everybody rides round them
 var shots: Array = []                         # gate-readable: [who, his metres up the road, heard]
 var _slice := Ep2Slice.new()
@@ -74,12 +84,13 @@ func _build_all() -> void:
 			(made.pair as Node).free()
 			continue
 		await Ep2Slice.warm(prop)
-		var gun := (load(prop) as PackedScene).instantiate() as Node3D
-		gun.name = weapon
-		made.pair.add_child(gun)
-		made.seat.modification_processed.connect(_carry.bind(made.seat, gun, i, made.hat))
-		made.merge({"i": i, "gun": gun, "lane": LANES[i], "s": track.get_closest_offset(Vector3(21, 0, 45)) - i * 3.0, "sound": weapon,
-			"tip": Vector3(-0.40, 0.13, 0.0) if i != 2 else Vector3(-0.19, 0.10, 0.0)})
+		var arm: SkeletonModifier3D = RideGun.give(made.man, "", MESHY, _gun_of(weapon, prop))
+		if arm == null:
+			(made.pair as Node).free()
+			continue
+		if made.hat != null:
+			made.seat.modification_processed.connect(_wear.bind(made.seat, made.hat, MEN[i]))
+		made.merge({"i": i, "gun": arm.gun, "arm": arm, "lane": LANES[i], "s": track.get_closest_offset(Vector3(21, 0, 45)) - i * 3.0, "sound": weapon})
 		made.pair.position = _point(made.s, LANES[i])
 		made.pair.visible = false
 		riders.append(made)
@@ -187,6 +198,7 @@ func _dress_for_wagon(man: Ep2TownFolk, model_name: String, on: Node3D) -> void:
 
 ## Everyone whose place is in sight from the start stands or rides there now.
 func begin() -> void:
+	_luck.seed = 1887
 	for r in crew:
 		r.pair.visible = float(r.way) < 0.0
 	if wagon != null:
@@ -194,13 +206,16 @@ func begin() -> void:
 
 
 ## Right wrist follows the saddle modifier. The left hand stays on the reins.
-func _carry(seat: Seat, gun: Node3D, i: int, hat: Node3D) -> void:
-	if hat != null:
-		_set_hat(seat.rig, hat, MEN[i])
-	var lift := 0.92 + 0.32 * sin(joined * 2.0 + i)
-	gun.basis = Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.BACK, -lift)
-	var grip := Vector3(0.07, 0.08, 0) if i == 2 else Vector3(0.15, 0.105, 0)
-	gun.position = seat.rig.at("RightHand") + Vector3(-0.04, 0.02, 0.055) - gun.basis * grip
+## A rider's own gun turned to lie as the gang's long guns do: grip at the origin, barrel along +z.
+func _gun_of(weapon: String, prop: String) -> Node3D:
+	var root := Node3D.new()
+	root.name = weapon
+	var model := (load(prop) as PackedScene).instantiate() as Node3D
+	root.add_child(model)
+	model.basis = Basis(Vector3.UP, PI * 0.5)
+	model.position = -(model.basis * (GRIPS[weapon][0] as Vector3))
+	root.set_meta("muzzle", GRIPS[weapon][1])
+	return root
 
 
 ## Where each bare-headed guard scan's crown is in bind space: behind the generic head joint.
@@ -238,7 +253,7 @@ func advance(here: Vector3, dt: float) -> void:
 	for r in riders:
 		var i: int = r.i
 		var pair: Node3D = r.pair
-		var lead := 5.0 + 2.2 * sin(joined * 0.95 - i * 2.1)
+		var lead: float = LEADS[i] + float(SWINGS[i]) * sin(joined * 0.95 - i * 2.1)
 		var target := minf(player_s + lead, track.get_baked_length() - 37.0 - i * 4.0)
 		var speed := clampf((target - r.s) * 1.6 + 10.0, 0.0, 15.0)
 		r.speed = move_toward(r.speed, speed, dt * 9.0)
@@ -354,7 +369,7 @@ func _tick_shots(player_s: float, dt: float) -> void:
 	for f in _flash:
 		f[1] -= dt
 		(f[0] as Node3D).visible = f[1] > 0.0
-	for r in crew:
+	for r in crew + riders:
 		r.arm.target = (r.pair as Node3D).transform.affine_inverse() * _eye
 		r.arm.step(dt)
 	if wagon != null and wagon.rig != null:
@@ -368,20 +383,18 @@ func _tick_shots(player_s: float, dt: float) -> void:
 			_burst[1] -= 1
 			_burst[2] = 0.11
 			if _burst[1] <= 0:
-				if _burst[0].arm != null:
-					_burst[0].arm.want = 0.0
+				_burst[0].arm.want = 0.0
 				_burst.clear()
 		return
 	_gap -= dt
-	if _gap > 0.0 or player_s > LAST_SHOT or (player_s > QUIET.x - 8.0 and player_s < QUIET.y):
+	if hold_fire or _gap > 0.0 or player_s > LAST_SHOT or (player_s > QUIET.x - 12.0 and player_s < QUIET.y):
 		return
 	var who: Dictionary = _next_shooter()
 	if who.is_empty():
 		return
 	_gap = SHOT_GAPS[shots.size() % SHOT_GAPS.size()]
-	_burst = [who, 4 if who.sound == "tommy" else 1, 0.55 if who.arm != null else 0.15]
-	if who.arm != null:
-		who.arm.want = 1.0
+	_burst = [who, BURST if who.sound == "tommy" else 1, 0.55]
+	who.arm.want = 1.0
 
 
 func _next_shooter() -> Dictionary:
@@ -394,20 +407,23 @@ func _next_shooter() -> Dictionary:
 				all.append({"name": "Wagon%d" % i, "space": wagon.rig, "arm": wagon.arms[i], "on": wagon.speed > 5.0,
 					"sound": "sharps" if Wagon.MEN[i][2] == Ep2ArmoryState.BUFF else "win"})
 	for r in riders:
-		all.append({"name": r.pair.name, "space": r.pair, "arm": null, "sound": r.sound, "on": r.pair.visible and r.speed > 5.0, "rider": r})
+		all.append({"name": r.pair.name, "space": r.pair, "arm": r.arm, "sound": r.sound, "on": r.pair.visible and r.speed > 5.0})
+	var best: Dictionary = {}
 	for k in all.size():
 		var c: Dictionary = all[(_turn + k) % all.size()]
 		var far: float = (c.space as Node3D).position.distance_to(_eye * Vector3(1, 0, 1))
-		if c.on and far < (55.0 if c.has("ahead") else 30.0) and far > 3.5 and (c.arm == null or c.arm.can_aim()):
-			_turn = (_turn + k + 1) % all.size()
-			return c
-	return {}
+		if c.on and far < (55.0 if c.has("ahead") else 30.0) and far > 2.4 and c.arm.can_aim():
+			if best.is_empty() or int(_pulls.get(c.name, 0)) < int(_pulls.get(best.name, 0)):
+				best = c
+	if not best.is_empty():
+		_turn += 1
+		_pulls[best.name] = int(_pulls.get(best.name, 0)) + 1
+	return best
 
 
 func _fire(c: Dictionary, player_s: float) -> void:
-	var at: Vector3 = c.arm.muzzle() if c.arm != null else (c.rider.gun as Node3D).transform * (c.rider.tip as Vector3)
-	if c.arm != null:
-		c.arm.kick = 1.0
+	var at: Vector3 = c.arm.muzzle()
+	c.arm.kick = 0.35 if c.sound == "tommy" else 1.0
 	at = (c.space as Node3D).transform * at
 	for f in _flash:
 		(f[0] as Node3D).position = at
@@ -423,6 +439,25 @@ func _fire(c: Dictionary, player_s: float) -> void:
 		if heard and v.is_inside_tree():
 			v.play()
 	shots.append([c.name, player_s, heard])
+	var far: float = at.distance_to(_eye)
+	if _blocked(at, _eye):
+		return
+	if _luck.randf() < clampf((0.50 if c.sound == "tommy" else 0.62) - far * 0.008, 0.12, 0.6):
+		struck.emit(at)
+	else:
+		missed.emit(at)
+
+
+## Does a royal carriage stand between a muzzle and him?
+func _blocked(from: Vector3, to: Vector3) -> bool:
+	for c in coaches:
+		if c.gone:
+			continue
+		var home: Transform3D = (c.rig as Node3D).transform.affine_inverse()
+		var half: Vector2 = c.spec["half"]
+		if AABB(Vector3(-half.x, 0.5, -half.y), Vector3(half.x * 2.0, 2.4, half.y * 2.0)).intersects_segment(home * from, home * to):
+			return true
+	return false
 
 
 func _build_effects() -> void:

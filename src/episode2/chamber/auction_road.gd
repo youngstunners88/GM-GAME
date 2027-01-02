@@ -198,6 +198,9 @@ var _song_faded: bool = false
 var _hall_score_on: bool = false
 const EliteRide := preload("res://src/episode2/chamber/ep2_elite_ride.gd")
 var _elite: EliteRide
+const HEARTS := 3
+var _health: int = HEARTS
+var chase_hits: int = 0                       # rounds the coat took on this ride
 var _chase_done: bool = false
 var _chase_t: float = -1.0                         # seconds in the saddle after the gang; < 0 until he mounts up
 var _heist_song_on: bool = false                 # Hammer's Men carries on from the film; the hall score stays out of it
@@ -1360,6 +1363,8 @@ func _ready_gang(budget_ms: float) -> void:
 		return
 	if _elite == null:
 		_elite = EliteRide.new()
+		_elite.struck.connect(_chase_shot.bind(true))
+		_elite.missed.connect(_chase_shot.bind(false))
 		_house.add_child(_elite)
 	_elite.coaches = _house.aftermath.getaway.carriages
 	_elite.prepare(_elite.coaches[0].path, budget_ms)
@@ -1382,7 +1387,43 @@ func _remount() -> void:
 	_hall_score_on = false
 	Ep2SectionMusic.enter(self, WoodsQuadChamber.MUSIC, WoodsQuadChamber.QUAD_MUSIC_FADE)
 	_ready_gang(1.0e6)
+	_health = HEARTS
+	_heart_worn = 0.0
 	_elite.begin()
+
+
+## A round of the gang's on the ride. Without Renegade's coat on him they only ever shoot past him.
+func _chase_shot(muzzle: Vector3, on_him: bool) -> void:
+	var from: Vector3 = from_house(muzzle)
+	if not on_him or not armory.gold_coat:
+		react_near_miss(from)
+		return
+	chase_hits += 1
+	_health -= _bullet_hearts()
+	react_to_hit("coat", from)
+	if _health <= 0:
+		if _auto_bud_revive():
+			_health = HEARTS
+			_heart_worn = 0.0
+		else:
+			_health = 1                          # worn to a thread, the coat still keeps him in the saddle as far as the train
+			_heart_worn = 0.95
+
+
+func get_health() -> int:
+	return _health
+
+
+func _shows_health() -> bool:
+	return _chase_t >= 0.0 and not _chase_done
+
+
+func _heal_full() -> bool:
+	if not _shows_health() or (_health >= HEARTS and _heart_worn < 0.001):
+		return false
+	_health = HEARTS
+	_heart_worn = 0.0
+	return true
 
 
 ## The horse sets off along the gang's track by itself, round the hall, and holds back from a carriage still in front of it.
@@ -1437,6 +1478,7 @@ func _tick_chase(delta: float) -> void:
 	if _chase_t >= 0.0:
 		_chase_t += delta
 		if _elite != null:
+			_elite.hold_fire = not armory.gold_coat
 			_elite.advance(to_house(_player_pos), delta)
 	if _chase_t >= CHASE_END_S or _house.aftermath.getaway.at_train(to_house(_player_pos)):
 		_chase_done = true
@@ -1805,7 +1847,7 @@ func _on_setup() -> void:
 
 ## The rifle goes down while he talks papers at the wagon and while he holds his certificate up.
 func _viewmodel_lowered() -> bool:
-	return (cert != null and cert.is_out()) or (_claim_line >= 0 and not _claim_done)
+	return (cert != null and cert.is_out()) or (_claim_line >= 0 and not _claim_done) or Ep2CoatHandover.of(self).dressing()
 
 
 func _ensure_hooves() -> void:
@@ -2033,6 +2075,7 @@ func _tick(delta: float) -> void:
 		if _house.phase == "left":
 			return
 		_tick_chase(delta)
+		Ep2CoatHandover.of(self).step(delta, self)
 	var prompt := ""
 	var loot: String = _house.loot_prompt(to_house(_player_pos)) if _house != null and _house.built and has_player_control() else ""
 	if loot != "":

@@ -1367,6 +1367,7 @@ func _on_setup() -> void:
 	_checkpoint_take(Ep2DrawMusic.TRACK)     # the purse and tallies at the trail start, and the trail's own song
 	_beat = Beat.RIDE
 	_health = HEALTH_MAX
+	_heart_worn = 0.0
 	_horse_hp = HORSE_HP_MAX - armory.horse_wounds   # a horse shot earlier is still shot (a saved run, a later ride)
 	_show_horse_blood()
 	_mounted = bool(handoff.get("horse", true)) and _horse_hp > 0   # Dude's horse (the town hands it over)
@@ -2459,12 +2460,13 @@ func is_taking_horse() -> bool:
 func _hurt_player(from: Vector3 = Vector3.INF, cause: String = "bullet") -> void:
 	if _invuln > 0.0 or _failing or _resolved or debug_invulnerable:
 		return
-	_health = clampi(_health - 1, 0, HEALTH_MAX)
+	_health = clampi(_health - (_bullet_hearts() if cause == "bullet" else 1), 0, HEALTH_MAX)
 	_invuln = 1.15
 	react_to_hit(cause, from)
 	_sfx("damage")
 	if _health <= 0 and _auto_bud_revive():
 		_health = HEALTH_MAX
+		_heart_worn = 0.0
 		_invuln = 2.0
 		if _hud != null:
 			_hud.health = _health
@@ -2540,6 +2542,7 @@ func _heal_full() -> bool:
 	if _health <= 0 or _health >= HEALTH_MAX or _failing:
 		return false
 	_health = HEALTH_MAX
+	_heart_worn = 0.0
 	if _hud != null:
 		_hud.health = _health
 		_hud.health_max = HEALTH_MAX
@@ -2610,6 +2613,7 @@ func _retry_trail() -> void:
 	_rng.seed = 1886 + _attempt * 31
 	_spawn_bandits()
 	_health = HEALTH_MAX
+	_heart_worn = 0.0
 	_horse_hp = HORSE_HP_MAX
 	Ep2HorseCoat.wear_his(_horse, armory)
 	_mounted = true
